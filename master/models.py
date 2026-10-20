@@ -1,0 +1,99 @@
+from django.conf import settings
+from django.db import models
+
+
+class Kelas(models.Model):
+    nama = models.CharField(max_length=10, unique=True)
+
+    class Meta:
+        verbose_name_plural = 'Kelas'
+        ordering = ['nama']
+
+    def __str__(self):
+        return self.nama
+
+
+class MataPelajaran(models.Model):
+    nama = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        verbose_name = 'Mata Pelajaran'
+        verbose_name_plural = 'Mata Pelajaran'
+        ordering = ['nama']
+
+    def __str__(self):
+        return self.nama
+
+
+class Periode(models.Model):
+    class Semester(models.IntegerChoices):
+        SATU = 1, 'Semester 1'
+        DUA = 2, 'Semester 2'
+
+    tahun_ajaran = models.CharField(max_length=9, help_text='Contoh: 2025/2026')
+    semester = models.PositiveSmallIntegerField(choices=Semester.choices)
+    aktif = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name_plural = 'Periode'
+        ordering = ['-tahun_ajaran', '-semester']
+        constraints = [
+            models.UniqueConstraint(fields=['tahun_ajaran', 'semester'], name='periode_unik'),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.aktif:
+            Periode.objects.exclude(pk=self.pk).update(aktif=False)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.tahun_ajaran} - {self.get_semester_display()}'
+
+
+class Siswa(models.Model):
+    class JenisKelamin(models.TextChoices):
+        LAKI_LAKI = 'L', 'Laki-laki'
+        PEREMPUAN = 'P', 'Perempuan'
+
+    nis = models.CharField('NIS', max_length=20, unique=True)
+    nama_lengkap = models.CharField(max_length=100)
+    jenis_kelamin = models.CharField(max_length=1, choices=JenisKelamin.choices)
+    kelas = models.ForeignKey(Kelas, on_delete=models.PROTECT, related_name='siswa')
+    aktif = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name_plural = 'Siswa'
+        ordering = ['kelas__nama', 'nama_lengkap']
+
+    def __str__(self):
+        return f'{self.nama_lengkap} ({self.nis})'
+
+
+class Jadwal(models.Model):
+    class Hari(models.IntegerChoices):
+        SENIN = 1, 'Senin'
+        SELASA = 2, 'Selasa'
+        RABU = 3, 'Rabu'
+        KAMIS = 4, 'Kamis'
+        JUMAT = 5, 'Jumat'
+        SABTU = 6, 'Sabtu'
+
+    periode = models.ForeignKey(Periode, on_delete=models.PROTECT, related_name='jadwal')
+    guru = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='jadwal',
+        limit_choices_to={'peran': 'guru'},
+    )
+    kelas = models.ForeignKey(Kelas, on_delete=models.PROTECT, related_name='jadwal')
+    mata_pelajaran = models.ForeignKey(MataPelajaran, on_delete=models.PROTECT, related_name='jadwal')
+    hari = models.PositiveSmallIntegerField(choices=Hari.choices)
+    jam_mulai = models.TimeField()
+    jam_selesai = models.TimeField()
+
+    class Meta:
+        verbose_name_plural = 'Jadwal'
+        ordering = ['hari', 'jam_mulai']
+
+    def __str__(self):
+        return f'{self.get_hari_display()} {self.jam_mulai:%H.%M} - {self.mata_pelajaran} ({self.kelas})'
