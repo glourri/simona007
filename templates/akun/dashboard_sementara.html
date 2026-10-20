@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ judul }} - SIAN 007</title>
+</head>
+<body style="font-family: sans-serif; padding: 40px;">
+    <h1>{{ judul }}</h1>
+    <p>Halo, <strong>{{ user.nama_lengkap }}</strong>!</p>
+    <p>Peran: {{ user.get_peran_display }}</p>
+
+    <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Keluar</button>
+    </form>
+</body>
+</html>

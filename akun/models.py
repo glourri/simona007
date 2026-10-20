@@ -1,0 +1,23 @@
+from django.db import models
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+
+class User(AbstractUser):
+    class Peran(models.TextChoices):
+        ADMIN = 'admin', 'Administrator'
+        GURU = 'guru', 'Guru'
+
+    peran = models.CharField(max_length=10, choices=Peran.choices, default=Peran.GURU)
+    nama_lengkap = models.CharField(max_length=100)
+    nip = models.CharField('NIP', max_length=30, blank=True)
+
+    REQUIRED_FIELDS = ['nama_lengkap']
+
+    def save(self, *args, **kwargs):
+        if self.is_superuser:
+            self.peran = self.Peran.ADMIN
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.nama_lengkap or self.username

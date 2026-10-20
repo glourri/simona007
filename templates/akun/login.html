@@ -1,0 +1,86 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk - SIAN 007</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+</head>
+<body>
+    <div class="halaman">
+
+        <!-- PANEL KIRI -->
+        <section class="panel-kiri">
+            <div class="logo">
+                <div class="logo-ikon">SD</div>
+                <div>
+                    <div class="logo-nama">SIAN <span>007</span></div>
+                    <div class="logo-sub">SDN 007 LOA JANAN</div>
+                </div>
+            </div>
+
+            <div class="sambutan">
+                <p class="label-kecil">SETIAP SISWA BERARTI.</p>
+                <h1>Lebih dekat dengan perkembangan <span>setiap siswa.</span></h1>
+                <p class="deskripsi">Sistem Informasi Absensi dan Rekap Nilai Siswa.<br>
+                Lebih mudah mencatat, lebih baik mendampingi.</p>
+            </div>
+
+            <div class="ilustrasi-sementara">Ilustrasi sekolah<br>(sementara)</div>
+
+            <p class="footer-kiri">SDN 007 Loa Janan · Tahun ajaran 2025/2026</p>
+        </section>
+
+        <!-- PANEL KANAN -->
+        <section class="panel-kanan">
+            <div class="kotak-form">
+                <p class="label-kecil hijau">SELAMAT DATANG DI SIAN 007</p>
+                <h2>Masuk ke akun Anda</h2>
+                <p class="subjudul">Mulai hari yang baik bersama siswa.</p>
+
+                {% if form.non_field_errors %}
+                    <div class="pesan-error">Username atau password salah. Silakan coba lagi.</div>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username"
+                           placeholder="Masukkan username Anda"
+                           value="{{ form.username.value|default:'' }}" required autofocus>
+
+                    <label for="password">Password</label>
+                    <div class="input-password">
+                        <input type="password" id="password" name="password"
+                               placeholder="Masukkan password Anda" required>
+                        <button type="button" class="tombol-mata" onclick="lihatPassword()">Lihat</button>
+                    </div>
+
+                    <button type="submit" class="tombol-masuk">→ Masuk</button>
+                </form>
+
+                <p class="footer-kanan">© 2026 SDN 007 Loa Janan. Belajar, tumbuh, bersama.</p>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        function lihatPassword() {
+            const kolom = document.getElementById('password');
+            const tombol = document.querySelector('.tombol-mata');
+            if (kolom.type === 'password') {
+                kolom.type = 'text';
+                tombol.textContent = 'Sembunyi';
+            } else {
+                kolom.type = 'password';
+                tombol.textContent = 'Lihat';
+            }
+        }
+    </script>
+</body>
+</html>
