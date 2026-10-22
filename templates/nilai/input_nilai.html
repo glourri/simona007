@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Input Nilai - SIAN 007</title>
+    <style>
+        body { font-family: sans-serif; padding: 24px; }
+        table { border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #ccc; padding: 6px 10px; }
+        input.nilai { width: 70px; }
+        .error-isian { border: 2px solid red; }
+        .teks-error { color: red; font-size: 12px; }
+        .pesan-sukses { color: green; }
+        .pesan-error { color: red; }
+        .kecil { font-size: 12px; color: #666; }
+    </style>
+</head>
+<body>
+    <h1>Input Nilai (tampilan sementara)</h1>
+    <p>Periode: {{ periode|default:"-" }}</p>
+
+    {% for pesan in messages %}
+        <p class="pesan-{{ pesan.tags }}">{{ pesan }}</p>
+    {% endfor %}
+
+    <!-- 1. PILIH KELAS, MAPEL, JENIS -->
+    <form method="get">
+        <label>Kelas & mapel:
+            <select name="pilihan" onchange="pilihTugas(this)">
+                <option value="">-- pilih --</option>
+                {% for k, m in tugas %}
+                    <option value="{{ k.id }}|{{ m.id }}"
+                        {% if k.id|stringformat:"s" == kelas_id and m.id|stringformat:"s" == mapel_id %}selected{% endif %}>
+                        {{ k.nama }} - {{ m.nama }}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        <input type="hidden" name="kelas" id="isian-kelas" value="{{ kelas_id }}">
+        <input type="hidden" name="mapel" id="isian-mapel" value="{{ mapel_id }}">
+
+        <label>Jenis penilaian:
+            <select name="jenis" onchange="this.form.submit()">
+                {% for nilai_jenis, label in pilihan_jenis %}
+                    <option value="{{ nilai_jenis }}" {% if nilai_jenis == jenis %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </form>
+
+    {% if not tugas %}
+        <p>Anda belum punya jadwal mengajar di periode ini. Hubungi admin.</p>
+    {% endif %}
+
+    {% if kelas %}
+        <h2>Input Nilai {{ mapel.nama }} - Kelas {{ kelas.nama }} ({{ jumlah_siswa }} siswa)</h2>
+        <p class="kecil">Isi nilai dengan angka 0-100. Boleh desimal (contoh: 85,5). Kotak kosong berarti belum dinilai, bukan 0.</p>
+
+        <!-- 2. TAMBAH KOLOM -->
+        <form method="post" action="{% url 'tambah_kolom' %}">
+            {% csrf_token %}
+            <input type="hidden" name="kelas" value="{{ kelas.id }}">
+            <input type="hidden" name="mapel" value="{{ mapel.id }}">
+            <input type="hidden" name="jenis" value="{{ jenis }}">
+            {% if jenis == 'HARIAN' %}
+                <input type="text" name="catatan" placeholder="Catatan (opsional), mis. Kuis perkalian">
+            {% endif %}
+            <button type="submit">+ Tambah kolom</button>
+        </form>
+
+        <!-- form hapus (tombolnya ada di judul kolom) -->
+        {% for kolom in kolom_list %}
+            <form id="hapus-{{ kolom.id }}" method="post" action="{% url 'hapus_kolom' kolom.id %}">
+                {% csrf_token %}
+            </form>
+        {% endfor %}
+
+        {% if kolom_list %}
+        <!-- 3. TABEL NILAI -->
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="kelas" value="{{ kelas.id }}">
+            <input type="hidden" name="mapel" value="{{ mapel.id }}">
+            <input type="hidden" name="jenis" value="{{ jenis }}">
+
+            <table>
+                <tr>
+                    <th>No</th>
+                    <th>Nama siswa</th>
+                    {% for kolom in kolom_list %}
+                        <th>
+                            {% if kolom.bab %}ST Bab {{ kolom.bab }}{% else %}{{ kolom.get_jenis_display }}{% endif %}
+                            {% if kolom.catatan %}<br><span class="kecil">{{ kolom.catatan }}</span>{% endif %}
+                            <br><span class="kecil">{{ kolom.terisi }}/{{ jumlah_siswa }} ({{ kolom.persen }}%)
+                                {% if kolom.persen < 100 %}- belum lengkap{% endif %}</span>
+                            <br><button type="submit" form="hapus-{{ kolom.id }}"
+                                onclick="return confirm('Yakin hapus kolom ini? Semua nilai di kolom ini ikut terhapus.')">Hapus</button>
+                        </th>
+                    {% endfor %}
+                </tr>
+                {% for baris in baris_list %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ baris.siswa.nama_lengkap }}<br><span class="kecil">NIS {{ baris.siswa.nis }}</span></td>
+                        {% for sel in baris.sel_list %}
+                            <td>
+                                <input type="text" inputmode="decimal" class="nilai {% if sel.error %}error-isian{% endif %}"
+                                       name="{{ sel.nama }}" value="{{ sel.isi }}">
+                                {% if sel.error %}<br><span class="teks-error">{{ sel.error }}</span>{% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </table>
+            <p><button type="submit">Simpan nilai</button></p>
+        </form>
+        {% else %}
+            <p>Belum ada kolom. Klik "+ Tambah kolom" untuk mulai.</p>
+        {% endif %}
+    {% endif %}
+
+    <script>
+        function pilihTugas(pilihan) {
+            const [kelas, mapel] = pilihan.value.split('|');
+            document.getElementById('isian-kelas').value = kelas || '';
+            document.getElementById('isian-mapel').value = mapel || '';
+            pilihan.form.submit();
+        }
+    </script>
+</body>
+</html>
