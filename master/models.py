@@ -5,6 +5,16 @@ from django.db import models
 class Kelas(models.Model):
     nama = models.CharField(max_length=10, unique=True)
 
+    #wali kelas foreign key = "nyambung ke tabel lain", di sini tabel akun (user)
+    wali_kelas = models.ForeignKey(
+        settings.AUTH_USER_MODEL, #tabel tujuan: akun pengguna (app akun)
+        on_delete=models.SET_NULL, #jika wali kelas dihapus, set null
+        null=True, #data boleh null
+        blank=True, #boleh kosong
+        related_name='kelas_perwalian',
+        limit_choices_to={'peran': 'guru'},
+    )
+
     class Meta:
         verbose_name_plural = 'Kelas'
         ordering = ['nama']

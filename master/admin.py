@@ -5,6 +5,7 @@ from .models import Jadwal, Kelas, MataPelajaran, Periode, Siswa
 
 @admin.register(Kelas)
 class KelasAdmin(admin.ModelAdmin):
+    list_display = ['nama', 'wali_kelas']
     search_fields = ['nama']
 
 
