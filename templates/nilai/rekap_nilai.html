@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Rekap Nilai - SIMONA</title>
+    <style>
+        body { font-family: sans-serif; padding: 24px; }
+        table { border-collapse: collapse; margin-top: 8px; }
+        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: center; }
+        td.kiri, th.kiri { text-align: left; }
+        .tp { font-weight: bold; background: #eef7f2; }
+        .belum { color: #b42318; }
+        .lengkap { color: #2f7d66; }
+        .kecil { font-size: 12px; color: #666; }
+    </style>
+</head>
+<body>
+    <h1>Rekap &amp; Riwayat Nilai (tampilan sementara)</h1>
+    <p>Periode: {{ periode|default:"-" }}</p>
+
+    <form method="get">
+        <label>Kelas & mapel:
+            <select onchange="pilihTugas(this)">
+                <option value="">-- pilih --</option>
+                {% for k, m in tugas %}
+                    <option value="{{ k.id }}|{{ m.id }}"
+                        {% if k.id|stringformat:"s" == kelas_id and m.id|stringformat:"s" == mapel_id %}selected{% endif %}>
+                        {{ k.nama }} - {{ m.nama }}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        <input type="hidden" name="kelas" id="isian-kelas" value="{{ kelas_id }}">
+        <input type="hidden" name="mapel" id="isian-mapel" value="{{ mapel_id }}">
+    </form>
+
+    {% if kelas %}
+        <h2>Rekap {{ mapel.nama }} - Kelas {{ kelas.nama }}</h2>
+        <p>{{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap.
+           <a href="{% url 'input_nilai' %}?kelas={{ kelas.id }}&mapel={{ mapel.id }}&jenis=ST">Buka Input Nilai</a></p>
+
+        <!-- TABEL UTAMA: yang masuk rapor -->
+        <h3>Nilai untuk rapor</h3>
+        <table>
+            <tr>
+                <th>No</th>
+                <th class="kiri">Nama siswa</th>
+                {% for kolom in kolom_st %}<th>ST Bab {{ kolom.bab }}</th>{% endfor %}
+                <th>Rata-rata ST</th>
+                <th>ASTS/PTS</th>
+                <th>ASAS/AAS</th>
+                <th class="tp">Nilai Akhir (TP)</th>
+                <th>Status</th>
+            </tr>
+            {% for baris in baris_utama %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td class="kiri">{{ baris.siswa.nama_lengkap }}<br><span class="kecil">NIS {{ baris.siswa.nis }}</span></td>
+                    {% for angka in baris.nilai_st %}
+                        <td>{% if angka is not None %}{{ angka|floatformat:"-2" }}{% else %}<span class="belum">–</span>{% endif %}</td>
+                    {% endfor %}
+                    <td>{{ baris.hasil.rata_st|floatformat:"-2"|default:"–" }}</td>
+                    <td>{{ baris.hasil.asts|floatformat:"-2"|default:"–" }}</td>
+                    <td>{{ baris.hasil.asas|floatformat:"-2"|default:"–" }}</td>
+                    <td class="tp">{{ baris.hasil.nilai_akhir|floatformat:"-2"|default:"–" }}</td>
+                    <td>
+                        {% if baris.lengkap %}<span class="lengkap">Lengkap</span>
+                        {% else %}<span class="belum">Belum lengkap</span>{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+        <p class="kecil">Nilai Akhir (TP) = (rata-rata ST + ASTS/PTS + ASAS/AAS) ÷ 3, dua angka di belakang koma tanpa pembulatan.
+           Tanda "–" berarti belum diisi.</p>
+
+        <!-- TABEL HARIAN: catatan saja -->
+        <h3>Nilai harian (catatan, tidak masuk perhitungan nilai akhir)</h3>
+        {% if kolom_harian %}
+            <table>
+                <tr>
+                    <th>No</th>
+                    <th class="kiri">Nama siswa</th>
+                    {% for kolom in kolom_harian %}
+                        <th>{{ kolom.tanggal|date:"j M" }}{% if kolom.catatan %}<br><span class="kecil">{{ kolom.catatan }}</span>{% endif %}</th>
+                    {% endfor %}
+                </tr>
+                {% for baris in baris_harian %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td class="kiri">{{ baris.siswa.nama_lengkap }}</td>
+                        {% for angka in baris.nilai %}
+                            <td>{% if angka is not None %}{{ angka|floatformat:"-2" }}{% else %}–{% endif %}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </table>
+        {% else %}
+            <p class="kecil">Belum ada nilai harian.</p>
+        {% endif %}
+    {% endif %}
+
+    <script>
+        function pilihTugas(pilihan) {
+            const [kelas, mapel] = pilihan.value.split('|');
+            document.getElementById('isian-kelas').value = kelas || '';
+            document.getElementById('isian-mapel').value = mapel || '';
+            pilihan.form.submit();
+        }
+    </script>
+</body>
+</html>

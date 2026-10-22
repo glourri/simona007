@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from master.models import Jadwal, Periode
+from .perhitungan import hitung_nilai_siswa
 
 from .models import Nilai, Penilaian
 
@@ -213,3 +214,73 @@ def hapus_kolom(request, pk):
     kolom.delete()
     messages.success(request, 'Kolom berhasil dihapus.')
     return redirect(alamat_kembali(kelas_id, mapel_id, jenis))
+
+
+@login_required
+def rekap_nilai(request):
+    if request.user.peran != 'guru':
+        return redirect('dashboard_admin')
+
+    periode = Periode.objects.filter(aktif=True).first()
+    tugas = ambil_tugas_guru(request.user, periode) if periode else []
+    kelas_id = request.GET.get('kelas', '')
+    mapel_id = request.GET.get('mapel', '')
+    kelas, mapel = cari_tugas_terpilih(tugas, kelas_id, mapel_id)
+
+    konteks = {
+        'periode': periode,
+        'tugas': tugas,
+        'kelas_id': kelas_id,
+        'mapel_id': mapel_id,
+        'kelas': kelas,
+        'mapel': mapel,
+    }
+    if kelas is None:
+        return render(request, 'nilai/rekap_nilai.html', konteks)
+
+    siswa_list = list(kelas.siswa.filter(aktif=True).order_by('nama_lengkap'))
+    semua_kolom = Penilaian.objects.filter(periode=periode, kelas=kelas, mata_pelajaran=mapel)
+    kolom_st = list(semua_kolom.filter(jenis=Penilaian.Jenis.ST).order_by('bab'))
+    kolom_harian = list(semua_kolom.filter(jenis=Penilaian.Jenis.HARIAN).order_by('tanggal', 'id'))
+    ada_asts = semua_kolom.filter(jenis=Penilaian.Jenis.ASTS).exists()
+    ada_asas = semua_kolom.filter(jenis=Penilaian.Jenis.ASAS).exists()
+
+    tersimpan = {
+        (n.penilaian_id, n.siswa_id): n.angka
+        for n in Nilai.objects.filter(penilaian__in=semua_kolom)
+    }
+
+    baris_utama = []
+    baris_harian = []
+    jumlah_lengkap = 0
+    for siswa in siswa_list:
+        hasil = hitung_nilai_siswa(siswa, kelas, mapel, periode)
+        nilai_st = [tersimpan.get((kolom.id, siswa.id)) for kolom in kolom_st]
+        lengkap = (
+            hasil['lengkap']
+            and None not in nilai_st
+            and ada_asts
+            and ada_asas
+        )
+        if lengkap:
+            jumlah_lengkap += 1
+        baris_utama.append({
+            'siswa': siswa,
+            'nilai_st': nilai_st,
+            'hasil': hasil,
+            'lengkap': lengkap,
+        })
+        baris_harian.append({
+            'siswa': siswa,
+            'nilai': [tersimpan.get((kolom.id, siswa.id)) for kolom in kolom_harian],
+        })
+
+    konteks.update({
+        'kolom_st': kolom_st,
+        'kolom_harian': kolom_harian,
+        'baris_utama': baris_utama,
+        'baris_harian': baris_harian,
+        'jumlah_siswa': len(siswa_list),
+        'jumlah_lengkap': jumlah_lengkap,
+    })
+    return render(request, 'nilai/rekap_nilai.html', konteks)
