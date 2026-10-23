@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from master.models import Jadwal, Periode
+from master.models import Jadwal, Kelas, MataPelajaran, Periode
 from .perhitungan import hitung_nilai_siswa
 
 from .models import Nilai, Penilaian
@@ -284,3 +284,66 @@ def rekap_nilai(request):
         'jumlah_lengkap': jumlah_lengkap,
     })
     return render(request, 'nilai/rekap_nilai.html', konteks)
+
+
+@login_required
+def nilai_rapor(request):
+    #siapa pun yang mengakses halaman ini, harus login dulu. Kalau bukan guru, langsung ke dashboard admin.
+    if request.user.peran == 'admin':
+        pilihan_kelas = Kelas.objects.all()                   # admin → semua kelas
+    else:
+        pilihan_kelas = request.user.kelas_perwalian.all()    # guru → kelas perwaliannya saja
+
+    periode = Periode.objects.filter(aktif=True).first()
+    kelas_id = request.GET.get('kelas', '')
+
+    #wali kelas memegang 1 kelas lanngsung dipilih otomatis
+    if not kelas_id and request.user.peran == 'admin' and pilihan_kelas.count() == 1:
+        kelas_id = str(request.user.kelas.id)
+
+    #ambil kelas yang dipilih, tapi hanya dari daftar pilihan_kelas
+    kelas = pilihan_kelas.filter(id=kelas_id).first() if kelas_id.isdigit() else None
+
+    konteks = {
+        'periode': periode,
+        'pilihan_kelas': pilihan_kelas,
+        'kelas_id': kelas_id,
+        'kelas': kelas,
+        'hanya_memantau': request.user.peran == 'admin', #true kalau admin tampilkan keterangan "mode pntau"
+    }
+    if kelas is None or periode is None:
+        return render(request, 'nilai/nilai_rapor.html', konteks)   
+
+    # Mapel = semua mapel yang ada di JADWAL kelas ini pada periode aktif (siapa pun gurunya)
+    # .distinct() supaya mapel yang muncul di beberapa hari jadwal cuma dihitung sekali
+    mapel_list = list(
+        MataPelajaran.objects.filter(jadwal__kelas=kelas, jadwal__periode=periode)
+        .distinct()
+        .order_by('nama')
+    )
+    siswa_list = list(kelas.siswa.filter(aktif=True).order_by('nama_lengkap'))
+
+    baris_list = []
+    lengkap_per_mapel = [0] * len(mapel_list)    # hitungan siswa yang TP-nya sudah ada, per mapel (mulai dari 0)
+    for siswa in siswa_list:
+        nilai_akhir_list = []
+        # enumerate memberi nomor urut (0, 1, 2, ...) sekaligus mapel-nya
+        for urutan, mapel in enumerate(mapel_list):
+            hasil = hitung_nilai_siswa(siswa, kelas, mapel, periode)   # fungsi perhitungan yang sama dengan Rekap
+            nilai_akhir_list.append(hasil['nilai_akhir'])
+            if hasil['nilai_akhir'] is not None:
+                lengkap_per_mapel[urutan] += 1     # tambah 1 di hitungan mapel ini
+        baris_list.append({
+            'siswa': siswa,
+            'nilai_akhir_list': nilai_akhir_list,
+            'lengkap': None not in nilai_akhir_list,   # lengkap kalau SEMUA mapel sudah ada TP-nya
+        })
+
+    konteks.update({
+        # zip menggabungkan dua daftar berpasangan: (Matematika, 1), (IPA, 0), ...
+        'kolom_mapel': list(zip(mapel_list, lengkap_per_mapel)),
+        'baris_list': baris_list,
+        'jumlah_siswa': len(siswa_list),
+        'jumlah_lengkap': sum(1 for baris in baris_list if baris['lengkap']),
+    })
+    return render(request, 'nilai/nilai_rapor.html', konteks)

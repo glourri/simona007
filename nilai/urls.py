@@ -7,4 +7,5 @@ urlpatterns = [
     path('guru/input-nilai/tambah-kolom/', views.tambah_kolom, name='tambah_kolom'),
     path('guru/input-nilai/hapus-kolom/<int:pk>/', views.hapus_kolom, name='hapus_kolom'),
     path('guru/rekap-nilai/', views.rekap_nilai, name='rekap_nilai'),
+    path('rapor/', views.nilai_rapor, name='nilai_rapor')
 ]
