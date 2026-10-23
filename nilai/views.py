@@ -1,35 +1,43 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Max
+from django.db.models import Count, Max, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from master.models import Jadwal, Kelas, MataPelajaran, Periode
-from .perhitungan import hitung_nilai_siswa
+from master.models import Jadwal, Kelas, MataPelajaran, Periode, Siswa
 
 from .models import Nilai, Penilaian
+from .perhitungan import hitung_nilai_siswa
 
+# Tabel akun (User) milik app akun. Dipakai untuk daftar guru di filter Monitoring
+User = get_user_model()
+
+
+# =====================================================================
+# FUNGSI PEMBANTU (dipakai oleh beberapa halaman)
+# =====================================================================
 
 def ambil_tugas_guru(guru, periode):
-    """Daftar pasangan (kelas, mapel) yang diajar guru ini di periode aktif."""
+    """Daftar pasangan (kelas, mapel) yang diajar guru ini di periode aktif, dibaca dari tabel Jadwal."""
     jadwal = (
         Jadwal.objects.filter(guru=guru, periode=periode)
-        .select_related('kelas', 'mata_pelajaran')
+        .select_related('kelas', 'mata_pelajaran')          # ambil data kelas & mapel sekaligus
         .order_by('kelas__nama', 'mata_pelajaran__nama')
     )
     tugas = []
     for j in jadwal:
         pasangan = (j.kelas, j.mata_pelajaran)
-        if pasangan not in tugas:
+        if pasangan not in tugas:                            # mapel yang jadwalnya beberapa hari cukup dicatat sekali
             tugas.append(pasangan)
     return tugas
 
 
 def cari_tugas_terpilih(tugas, kelas_id, mapel_id):
-    """Cari pasangan kelas & mapel yang dipilih, tapi hanya dari tugas milik guru ini."""
+    """Cari kelas & mapel yang dipilih, tapi HANYA dari tugas milik guru ini (supaya nggak bisa diakali lewat alamat)."""
     for kelas, mapel in tugas:
         if str(kelas.id) == kelas_id and str(mapel.id) == mapel_id:
             return kelas, mapel
@@ -45,26 +53,31 @@ def rapikan_angka(angka):
 
 
 def alamat_kembali(kelas_id, mapel_id, jenis):
+    """Alamat untuk kembali ke tabel input nilai yang sama setelah simpan/tambah/hapus."""
     return f"{reverse('input_nilai')}?kelas={kelas_id}&mapel={mapel_id}&jenis={jenis}"
 
 
 def baca_angka(teks):
-    """Ubah teks isian jadi angka. Hasil: (angka, pesan_error)."""
-    teks = teks.strip().replace(',', '.')
+    """Ubah teks isian jadi angka. Hasilnya pasangan: (angka, pesan_error)."""
+    teks = teks.strip().replace(',', '.')                    # koma diubah jadi titik: 85,5 -> 85.5
     if teks == '':
-        return None, None
+        return None, None                                    # kosong = belum dinilai (BUKAN 0)
     try:
         angka = Decimal(teks)
     except InvalidOperation:
-        return None, 'harus berupa angka'
+        return None, 'harus berupa angka'                    # contoh: "abc"
     if angka < 0 or angka > 100:
-        return None, 'harus di antara 0 sampai 100'
+        return None, 'harus di antara 0 sampai 100'          # contoh: 120
     return angka, None
 
 
+# =====================================================================
+# HALAMAN GURU: INPUT NILAI
+# =====================================================================
+
 @login_required
 def input_nilai(request):
-    if request.user.peran != 'guru':
+    if request.user.peran != 'guru':                         # penjaga pintu: hanya guru
         return redirect('dashboard_admin')
 
     periode = Periode.objects.filter(aktif=True).first()
@@ -72,6 +85,7 @@ def input_nilai(request):
         messages.error(request, 'Belum ada periode aktif. Hubungi admin.')
         return render(request, 'nilai/input_nilai.html', {'tugas': []})
 
+    # Baca pilihan guru. Saat Simpan, datanya datang lewat POST; saat memilih, lewat GET (alamat)
     tugas = ambil_tugas_guru(request.user, periode)
     data = request.POST if request.method == 'POST' else request.GET
     kelas_id = data.get('kelas', '')
@@ -94,13 +108,14 @@ def input_nilai(request):
     if kelas is None:
         return render(request, 'nilai/input_nilai.html', konteks)
 
+    # Data yang dibutuhkan tabel: siswa aktif, kolom penilaian, dan nilai yang sudah tersimpan
     siswa_list = list(kelas.siswa.filter(aktif=True).order_by('nama_lengkap'))
     kolom_list = list(
         Penilaian.objects.filter(periode=periode, kelas=kelas, mata_pelajaran=mapel, jenis=jenis)
         .order_by('bab', 'tanggal', 'id')
     )
     tersimpan = {
-        (n.penilaian_id, n.siswa_id): n
+        (n.penilaian_id, n.siswa_id): n                      # kunci: (id kolom, id siswa)
         for n in Nilai.objects.filter(penilaian__in=kolom_list)
     }
 
@@ -117,19 +132,20 @@ def input_nilai(request):
                 hasil[(kolom, siswa)] = angka
 
         if kesalahan:
+            # Ada yang salah -> TIDAK ADA yang disimpan, isian guru tetap ditampilkan untuk dibetulkan
             messages.error(request, f'{len(kesalahan)} nilai belum benar. Perbaiki kotak yang ditandai merah, lalu simpan lagi.')
         else:
             for (kolom, siswa), angka in hasil.items():
                 lama = tersimpan.get((kolom.id, siswa.id))
                 if angka is None:
                     if lama:
-                        lama.delete()
+                        lama.delete()                        # kotak dikosongkan -> nilai lama dihapus
                 elif lama:
                     if lama.angka != angka:
-                        lama.angka = angka
+                        lama.angka = angka                   # nilai berubah -> diperbarui
                         lama.save()
                 else:
-                    Nilai.objects.create(penilaian=kolom, siswa=siswa, angka=angka)
+                    Nilai.objects.create(penilaian=kolom, siswa=siswa, angka=angka)   # nilai baru
             messages.success(request, 'Nilai berhasil disimpan.')
             return redirect(alamat_kembali(kelas.id, mapel.id, jenis))
 
@@ -140,13 +156,14 @@ def input_nilai(request):
         for kolom in kolom_list:
             nama_isian = f'nilai_{kolom.id}_{siswa.id}'
             if request.method == 'POST':
-                isi = request.POST.get(nama_isian, '')
+                isi = request.POST.get(nama_isian, '')       # tampilkan lagi apa yang diketik guru
             else:
                 lama = tersimpan.get((kolom.id, siswa.id))
                 isi = rapikan_angka(lama.angka) if lama else ''
             sel_list.append({'nama': nama_isian, 'isi': isi, 'error': kesalahan.get(nama_isian)})
         baris_list.append({'siswa': siswa, 'sel_list': sel_list})
 
+    # Persentase terisi per kolom, contoh: 27/30 (90%)
     jumlah_siswa = len(siswa_list)
     for kolom in kolom_list:
         terisi = sum(1 for siswa in siswa_list if (kolom.id, siswa.id) in tersimpan)
@@ -179,6 +196,7 @@ def tambah_kolom(request):
     sudah_ada = Penilaian.objects.filter(periode=periode, kelas=kelas, mata_pelajaran=mapel, jenis=jenis)
     bab = None
     if jenis == Penilaian.Jenis.ST:
+        # Bab otomatis: bab terbesar yang sudah ada + 1 (kalau belum ada, mulai dari 1)
         bab_terakhir = sudah_ada.aggregate(terbesar=Max('bab'))['terbesar'] or 0
         bab = bab_terakhir + 1
     elif jenis in (Penilaian.Jenis.ASTS, Penilaian.Jenis.ASAS) and sudah_ada.exists():
@@ -206,15 +224,19 @@ def hapus_kolom(request, pk):
 
     kolom = get_object_or_404(Penilaian, pk=pk)
     tugas = ambil_tugas_guru(request.user, kolom.periode)
-    if (kolom.kelas, kolom.mata_pelajaran) not in tugas:
+    if (kolom.kelas, kolom.mata_pelajaran) not in tugas:      # hanya boleh hapus kolom kelas/mapel yang dia ajar
         messages.error(request, 'Anda tidak berhak menghapus kolom ini.')
         return redirect('input_nilai')
 
     kelas_id, mapel_id, jenis = kolom.kelas_id, kolom.mata_pelajaran_id, kolom.jenis
-    kolom.delete()
+    kolom.delete()                                           # semua nilai di kolom ini ikut terhapus (CASCADE)
     messages.success(request, 'Kolom berhasil dihapus.')
     return redirect(alamat_kembali(kelas_id, mapel_id, jenis))
 
+
+# =====================================================================
+# HALAMAN GURU: REKAP & RIWAYAT NILAI (per mapel)
+# =====================================================================
 
 @login_required
 def rekap_nilai(request):
@@ -254,8 +276,9 @@ def rekap_nilai(request):
     baris_harian = []
     jumlah_lengkap = 0
     for siswa in siswa_list:
-        hasil = hitung_nilai_siswa(siswa, kelas, mapel, periode)
+        hasil = hitung_nilai_siswa(siswa, kelas, mapel, periode)       # rata-rata ST, ASTS, ASAS, TP
         nilai_st = [tersimpan.get((kolom.id, siswa.id)) for kolom in kolom_st]
+        # Lengkap = TP bisa dihitung, semua kolom ST terisi, dan kolom ASTS & ASAS sudah ada
         lengkap = (
             hasil['lengkap']
             and None not in nilai_st
@@ -286,22 +309,26 @@ def rekap_nilai(request):
     return render(request, 'nilai/rekap_nilai.html', konteks)
 
 
+# =====================================================================
+# HALAMAN WALI KELAS (+ ADMIN MODE PANTAU): NILAI RAPOR (semua mapel)
+# =====================================================================
+
 @login_required
 def nilai_rapor(request):
-    #siapa pun yang mengakses halaman ini, harus login dulu. Kalau bukan guru, langsung ke dashboard admin.
+    # Siapa yang boleh membuka, dan kelas mana saja yang boleh dipilih
     if request.user.peran == 'admin':
-        pilihan_kelas = Kelas.objects.all()                   # admin → semua kelas
+        pilihan_kelas = Kelas.objects.all()                   # admin -> semua kelas (hanya memantau)
     else:
-        pilihan_kelas = request.user.kelas_perwalian.all()    # guru → kelas perwaliannya saja
+        pilihan_kelas = request.user.kelas_perwalian.all()    # guru -> kelas yang dia walikan saja
 
     periode = Periode.objects.filter(aktif=True).first()
     kelas_id = request.GET.get('kelas', '')
 
-    #wali kelas memegang 1 kelas lanngsung dipilih otomatis
-    if not kelas_id and request.user.peran == 'admin' and pilihan_kelas.count() == 1:
-        kelas_id = str(request.user.kelas.id)
+    # Wali kelas (BUKAN admin) yang cuma pegang 1 kelas -> kelasnya langsung dipilihkan
+    if not kelas_id and request.user.peran != 'admin' and pilihan_kelas.count() == 1:
+        kelas_id = str(pilihan_kelas.first().id)
 
-    #ambil kelas yang dipilih, tapi hanya dari daftar pilihan_kelas
+    # Ambil kelas yang dipilih, tapi HANYA dari pilihan_kelas (supaya nggak bisa diakali lewat alamat)
     kelas = pilihan_kelas.filter(id=kelas_id).first() if kelas_id.isdigit() else None
 
     konteks = {
@@ -309,13 +336,13 @@ def nilai_rapor(request):
         'pilihan_kelas': pilihan_kelas,
         'kelas_id': kelas_id,
         'kelas': kelas,
-        'hanya_memantau': request.user.peran == 'admin', #true kalau admin tampilkan keterangan "mode pntau"
+        'hanya_memantau': request.user.peran == 'admin',      # True kalau admin -> tampilkan "mode pantau"
     }
     if kelas is None or periode is None:
-        return render(request, 'nilai/nilai_rapor.html', konteks)   
+        return render(request, 'nilai/nilai_rapor.html', konteks)
 
-    # Mapel = semua mapel yang ada di JADWAL kelas ini pada periode aktif (siapa pun gurunya)
-    # .distinct() supaya mapel yang muncul di beberapa hari jadwal cuma dihitung sekali
+    # Mapel = semua mapel di JADWAL kelas ini pada periode aktif (siapa pun gurunya)
+    # .distinct() supaya mapel yang jadwalnya beberapa hari cuma muncul sekali
     mapel_list = list(
         MataPelajaran.objects.filter(jadwal__kelas=kelas, jadwal__periode=periode)
         .distinct()
@@ -324,26 +351,119 @@ def nilai_rapor(request):
     siswa_list = list(kelas.siswa.filter(aktif=True).order_by('nama_lengkap'))
 
     baris_list = []
-    lengkap_per_mapel = [0] * len(mapel_list)    # hitungan siswa yang TP-nya sudah ada, per mapel (mulai dari 0)
+    lengkap_per_mapel = [0] * len(mapel_list)                # hitungan siswa yang TP-nya sudah ada, per mapel
     for siswa in siswa_list:
         nilai_akhir_list = []
         # enumerate memberi nomor urut (0, 1, 2, ...) sekaligus mapel-nya
         for urutan, mapel in enumerate(mapel_list):
-            hasil = hitung_nilai_siswa(siswa, kelas, mapel, periode)   # fungsi perhitungan yang sama dengan Rekap
+            hasil = hitung_nilai_siswa(siswa, kelas, mapel, periode)
             nilai_akhir_list.append(hasil['nilai_akhir'])
             if hasil['nilai_akhir'] is not None:
-                lengkap_per_mapel[urutan] += 1     # tambah 1 di hitungan mapel ini
+                lengkap_per_mapel[urutan] += 1
         baris_list.append({
             'siswa': siswa,
             'nilai_akhir_list': nilai_akhir_list,
-            'lengkap': None not in nilai_akhir_list,   # lengkap kalau SEMUA mapel sudah ada TP-nya
+            'lengkap': None not in nilai_akhir_list,           # lengkap kalau SEMUA mapel sudah ada TP-nya
         })
 
     konteks.update({
-        # zip menggabungkan dua daftar berpasangan: (Matematika, 1), (IPA, 0), ...
+        # zip memasangkan dua daftar: (Matematika, 1), (IPA, 0), ...
         'kolom_mapel': list(zip(mapel_list, lengkap_per_mapel)),
         'baris_list': baris_list,
         'jumlah_siswa': len(siswa_list),
         'jumlah_lengkap': sum(1 for baris in baris_list if baris['lengkap']),
     })
     return render(request, 'nilai/nilai_rapor.html', konteks)
+
+
+# =====================================================================
+# HALAMAN ADMIN: MONITORING NILAI
+# =====================================================================
+
+@login_required
+def monitoring_nilai(request):
+    # Halaman ini khusus admin. Guru yang membuka dilempar ke dashboard guru
+    if request.user.peran != 'admin':
+        return redirect('dashboard_guru')
+
+    periode = Periode.objects.filter(aktif=True).first()
+    konteks = {'periode': periode}
+    if periode is None:
+        return render(request, 'nilai/monitoring_nilai.html', konteks)
+
+    # ---------- 1. BACA FILTER DARI ALAMAT (contoh: ?guru=2&kelas=1) ----------
+    # .get('guru', '') artinya: ambil isian "guru"; kalau nggak ada, pakai teks kosong
+    filter_aktif = {
+        'tanggal': request.GET.get('tanggal', ''),
+        'guru': request.GET.get('guru', ''),
+        'kelas': request.GET.get('kelas', ''),
+        'mapel': request.GET.get('mapel', ''),
+        'jenis': request.GET.get('jenis', ''),
+    }
+
+    # Ambil semua penilaian WAJIB (ST, ASTS, ASAS) di periode aktif. Nilai harian dikecualikan (opsional)
+    penilaian_list = (
+        Penilaian.objects.filter(periode=periode)
+        .exclude(jenis=Penilaian.Jenis.HARIAN)
+        .select_related('kelas', 'mata_pelajaran', 'dibuat_oleh')   # ambil data kelas/mapel/guru sekaligus
+        # annotate = tempelkan "kolom hitungan" bernama terisi:
+        # jumlah nilai di penilaian ini, khusus milik siswa yang masih aktif
+        .annotate(terisi=Count('daftar_nilai', filter=Q(daftar_nilai__siswa__aktif=True)))
+        .order_by('-tanggal', 'kelas__nama', 'mata_pelajaran__nama', 'jenis', 'bab')   # tanda - = terbaru dulu
+    )
+
+    # Terapkan filter yang diisi admin. Yang kosong diabaikan.
+    # Dropdown mengirim ID (angka); .isdigit() memastikan isinya angka supaya isian aneh nggak bikin error
+    if filter_aktif['tanggal']:
+        penilaian_list = penilaian_list.filter(tanggal=filter_aktif['tanggal'])
+    if filter_aktif['guru'].isdigit():
+        penilaian_list = penilaian_list.filter(dibuat_oleh_id=filter_aktif['guru'])
+    if filter_aktif['kelas'].isdigit():
+        penilaian_list = penilaian_list.filter(kelas_id=filter_aktif['kelas'])
+    if filter_aktif['mapel'].isdigit():
+        penilaian_list = penilaian_list.filter(mata_pelajaran_id=filter_aktif['mapel'])
+    if filter_aktif['jenis']:
+        penilaian_list = penilaian_list.filter(jenis=filter_aktif['jenis'])
+
+    # ---------- 2. HITUNG PROGRES TIAP PENILAIAN ----------
+    # Jumlah siswa aktif per kelas, dibentuk jadi dict: {id_kelas_4A: 30, id_kelas_1A: 25}
+    jumlah_siswa_per_kelas = dict(
+        Siswa.objects.filter(aktif=True).values('kelas').annotate(jumlah=Count('id')).values_list('kelas', 'jumlah')
+    )
+    baris_list = []
+    for penilaian in penilaian_list:
+        total = jumlah_siswa_per_kelas.get(penilaian.kelas_id, 0)            # total siswa di kelas penilaian ini
+        persen = round(penilaian.terisi * 100 / total) if total else 0       # hindari pembagian dengan nol
+        baris_list.append({
+            'penilaian': penilaian,
+            'terisi': penilaian.terisi,
+            'total': total,
+            'persen': persen,
+            'lengkap': total > 0 and penilaian.terisi >= total,              # lengkap kalau semua siswa sudah dinilai
+        })
+
+    # ---------- 3. MAPEL DI JADWAL YANG BELUM PUNYA PENILAIAN SAMA SEKALI ----------
+    # set = kumpulan tanpa duplikat. Isinya pasangan (id_kelas, id_mapel) yang SUDAH punya penilaian
+    sudah_ada = set(
+        Penilaian.objects.filter(periode=periode).values_list('kelas_id', 'mata_pelajaran_id')
+    )
+    belum_mulai = []
+    sudah_dicatat = set()          # supaya mapel yang jadwalnya beberapa hari cuma dicatat sekali
+    for jadwal in Jadwal.objects.filter(periode=periode).select_related('guru', 'kelas', 'mata_pelajaran'):
+        pasangan = (jadwal.kelas_id, jadwal.mata_pelajaran_id)
+        if pasangan not in sudah_ada and pasangan not in sudah_dicatat:
+            sudah_dicatat.add(pasangan)
+            belum_mulai.append(jadwal)
+
+    konteks.update({
+        'filter_aktif': filter_aktif,
+        'baris_list': baris_list,
+        'jumlah_belum_lengkap': sum(1 for baris in baris_list if not baris['lengkap']),
+        'belum_mulai': belum_mulai,
+        # Pilihan untuk dropdown filter
+        'pilihan_guru': User.objects.filter(peran='guru').order_by('nama_lengkap'),
+        'pilihan_kelas': Kelas.objects.all(),
+        'pilihan_mapel': MataPelajaran.objects.all().order_by('nama'),
+        'pilihan_jenis': [(nilai, label) for nilai, label in Penilaian.Jenis.choices if nilai != Penilaian.Jenis.HARIAN],
+    })
+    return render(request, 'nilai/monitoring_nilai.html', konteks)

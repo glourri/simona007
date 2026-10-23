@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Monitoring Nilai - SIAN 007</title>
+    <style>
+        body { font-family: sans-serif; padding: 24px; }
+        table { border-collapse: collapse; margin-top: 8px; }
+        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+        .belum { color: #b42318; }
+        .lengkap { color: #2f7d66; }
+        .kecil { font-size: 12px; color: #666; }
+        form label { margin-right: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Monitoring Nilai (tampilan sementara)</h1>
+    <p>Periode: {{ periode|default:"-" }}</p>
+
+    {% if periode %}
+        <!-- 1. FILTER: semua pilihan boleh dikosongkan (artinya tampilkan semua) -->
+        <!-- method="get" = isian filter dikirim lewat alamat, contoh ?kelas=1&jenis=ST -->
+        <form method="get">
+            <label>Tanggal: <input type="date" name="tanggal" value="{{ filter_aktif.tanggal }}"></label>
+            <label>Guru:
+                <select name="guru">
+                    <option value="">Semua</option>
+                    {% for guru in pilihan_guru %}
+                        <!-- selected = pilihan ini tetap terpilih setelah halaman dimuat ulang -->
+                        <option value="{{ guru.id }}" {% if guru.id|stringformat:"s" == filter_aktif.guru %}selected{% endif %}>{{ guru.nama_lengkap }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Kelas:
+                <select name="kelas">
+                    <option value="">Semua</option>
+                    {% for k in pilihan_kelas %}
+                        <option value="{{ k.id }}" {% if k.id|stringformat:"s" == filter_aktif.kelas %}selected{% endif %}>{{ k.nama }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Mapel:
+                <select name="mapel">
+                    <option value="">Semua</option>
+                    {% for m in pilihan_mapel %}
+                        <option value="{{ m.id }}" {% if m.id|stringformat:"s" == filter_aktif.mapel %}selected{% endif %}>{{ m.nama }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Jenis:
+                <select name="jenis">
+                    <option value="">Semua</option>
+                    {% for nilai_jenis, label in pilihan_jenis %}
+                        <option value="{{ nilai_jenis }}" {% if nilai_jenis == filter_aktif.jenis %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit">Terapkan</button>
+            <!-- Reset = buka halaman tanpa filter -->
+            <a href="{% url 'monitoring_nilai' %}">Reset</a>
+        </form>
+
+        <!-- 2. TABEL PROGRES -->
+        <h2>Progres input nilai</h2>
+        <p>{{ baris_list|length }} penilaian ditampilkan, {{ jumlah_belum_lengkap }} belum lengkap.</p>
+        {% if baris_list %}
+            <table>
+                <tr>
+                    <th>Tanggal</th><th>Guru</th><th>Kelas</th><th>Mapel</th><th>Jenis</th><th>Progres</th><th>Status</th>
+                </tr>
+                {% for baris in baris_list %}
+                    <tr>
+                        <td>{{ baris.penilaian.tanggal|date:"j M Y" }}</td>
+                        <td>{{ baris.penilaian.dibuat_oleh.nama_lengkap }}</td>
+                        <td>{{ baris.penilaian.kelas.nama }}</td>
+                        <td>{{ baris.penilaian.mata_pelajaran.nama }}</td>
+                        <!-- ST tampil dengan nomor bab; ASTS/ASAS tampil nama jenisnya -->
+                        <td>{% if baris.penilaian.bab %}ST Bab {{ baris.penilaian.bab }}{% else %}{{ baris.penilaian.get_jenis_display }}{% endif %}</td>
+                        <td>{{ baris.terisi }}/{{ baris.total }} ({{ baris.persen }}%)</td>
+                        <td>
+                            {% if baris.lengkap %}<span class="lengkap">Lengkap</span>
+                            {% else %}<span class="belum">Belum lengkap, segera lakukan pengecekan</span>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </table>
+        {% else %}
+            <p class="kecil">Tidak ada penilaian yang cocok dengan filter.</p>
+        {% endif %}
+
+        <!-- 3. MAPEL YANG BELUM DIMULAI: ada di jadwal, tapi belum ada kolom penilaian sama sekali -->
+        <h2>Belum ada penilaian sama sekali</h2>
+        {% if belum_mulai %}
+            <table>
+                <tr><th>Kelas</th><th>Mapel</th><th>Guru (dari jadwal)</th></tr>
+                {% for jadwal in belum_mulai %}
+                    <tr>
+                        <td>{{ jadwal.kelas.nama }}</td>
+                        <td>{{ jadwal.mata_pelajaran.nama }}</td>
+                        <td class="belum">{{ jadwal.guru.nama_lengkap }}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+        {% else %}
+            <p class="kecil">Semua mapel di jadwal sudah punya penilaian.</p>
+        {% endif %}
+    {% endif %}
+</body>
+</html>
