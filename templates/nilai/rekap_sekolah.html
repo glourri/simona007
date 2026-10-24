@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Rekap Nilai Sekolah - SIAN 007</title>
+    <style>
+        body { font-family: sans-serif; padding: 24px; }
+        table { border-collapse: collapse; margin-top: 8px; }
+        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: center; }
+        td.kiri, th.kiri { text-align: left; }
+        .tp { font-weight: bold; background: #eef7f2; }
+        .belum { color: #b42318; }
+        .lengkap { color: #2f7d66; }
+        .kecil { font-size: 12px; color: #666; }
+        .nonaktif { color: #999; }
+        .label-nonaktif { font-size: 11px; background: #eee; color: #666; padding: 1px 6px; border-radius: 4px; }
+        form label { margin-right: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Rekap Nilai Sekolah (tampilan sementara)</h1>
+
+    {# 1. FILTER: periode, kelas, mapel. Tabel muncul kalau ketiganya sudah dipilih #}
+    <form method="get">
+        <label>Periode:
+            <select name="periode">
+                {% for p in pilihan_periode %}
+                    <option value="{{ p.id }}" {% if periode and p.id == periode.id %}selected{% endif %}>
+                        {{ p }}{% if p.aktif %} (aktif){% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Kelas:
+            <select name="kelas">
+                <option value="">-- pilih --</option>
+                {% for k in pilihan_kelas %}
+                    <option value="{{ k.id }}" {% if kelas and k.id == kelas.id %}selected{% endif %}>{{ k.nama }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Mapel:
+            <select name="mapel">
+                <option value="">-- pilih --</option>
+                {% for m in pilihan_mapel %}
+                    <option value="{{ m.id }}" {% if mapel and m.id == mapel.id %}selected{% endif %}>{{ m.nama }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit">Tampilkan</button>
+    </form>
+
+    {% if periode and kelas and mapel %}
+        <h2>Rekap {{ mapel.nama }} - Kelas {{ kelas.nama }} - {{ periode }}</h2>
+        <p>{{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap.</p>
+
+        {# 2. TABEL UTAMA: nilai yang masuk rapor #}
+        <table>
+            <tr>
+                <th>No</th>
+                <th class="kiri">Nama siswa</th>
+                {% for kolom in kolom_st %}<th>ST Bab {{ kolom.bab }}</th>{% endfor %}
+                <th>Rata-rata ST</th>
+                <th>ASTS/PTS</th>
+                <th>ASAS/AAS</th>
+                <th class="tp">Nilai Akhir (TP)</th>
+                <th>Status</th>
+            </tr>
+            {% for baris in baris_utama %}
+                {# Baris siswa nonaktif diberi warna abu-abu #}
+                <tr {% if not baris.siswa.aktif %}class="nonaktif"{% endif %}>
+                    <td>{{ forloop.counter }}</td>
+                    <td class="kiri">
+                        {{ baris.siswa.nama_lengkap }}
+                        {% if not baris.siswa.aktif %}<span class="label-nonaktif">nonaktif</span>{% endif %}
+                        <br><span class="kecil">NIS {{ baris.siswa.nis }}</span>
+                    </td>
+                    {% for angka in baris.nilai_st %}
+                        <td>{% if angka is not None %}{{ angka|floatformat:"-2" }}{% else %}<span class="belum">–</span>{% endif %}</td>
+                    {% endfor %}
+                    <td>{{ baris.hasil.rata_st|floatformat:"-2"|default:"–" }}</td>
+                    <td>{{ baris.hasil.asts|floatformat:"-2"|default:"–" }}</td>
+                    <td>{{ baris.hasil.asas|floatformat:"-2"|default:"–" }}</td>
+                    <td class="tp">{{ baris.hasil.nilai_akhir|floatformat:"-2"|default:"–" }}</td>
+                    <td>
+                        {% if baris.lengkap %}<span class="lengkap">Lengkap</span>
+                        {% else %}<span class="belum">Belum lengkap</span>{% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                {# bagian empty tampil kalau daftar siswanya kosong #}
+                <tr><td colspan="10">Belum ada siswa di kelas ini.</td></tr>
+            {% endfor %}
+        </table>
+        <p class="kecil">Nilai Akhir (TP) = (rata-rata ST + ASTS/PTS + ASAS/AAS) ÷ 3, dua angka di belakang koma tanpa pembulatan.
+           Siswa nonaktif tetap ditampilkan untuk arsip.</p>
+    {% else %}
+        <p class="kecil">Pilih periode, kelas, dan mapel, lalu klik Tampilkan.</p>
+    {% endif %}
+</body>
+</html>

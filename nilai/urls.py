@@ -1,5 +1,4 @@
 from django.urls import path
-
 from . import views
 
 urlpatterns = [
@@ -8,5 +7,6 @@ urlpatterns = [
     path('guru/input-nilai/hapus-kolom/<int:pk>/', views.hapus_kolom, name='hapus_kolom'),
     path('guru/rekap-nilai/', views.rekap_nilai, name='rekap_nilai'),
     path('rapor/', views.nilai_rapor, name='nilai_rapor'),
-    path('monitoring-nilai/', views.monitoring_nilai, name='monitoring_nilai')
+    path('monitoring-nilai/', views.monitoring_nilai, name='monitoring_nilai'),
+    path('rekap-nilai-sekolah/', views.rekap_sekolah, name='rekap_sekolah'),   # ➕ DITAMBAH
 ]
