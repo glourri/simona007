@@ -15,10 +15,13 @@
         .nonaktif { color: #999; }
         .label-nonaktif { font-size: 11px; background: #eee; color: #666; padding: 1px 6px; border-radius: 4px; }
         form label { margin-right: 10px; }
+        .tombol {display: inline-block; padding: 6px 14px; background: #2f7d66; color: white; text-decoration: none; border-radius: 4px;}
     </style>
 </head>
 <body>
     <h1>Rekap Nilai Sekolah (tampilan sementara)</h1>
+    {#pesan dari view.py, misal: "Periode tidak ditemukan" #}
+    {% for pesan in massages %}<p class="belum">{{ pesan}}</p>{% endfor %}
 
     {# 1. FILTER: periode, kelas, mapel. Tabel muncul kalau ketiganya sudah dipilih #}
     <form method="get">
@@ -53,6 +56,8 @@
     {% if periode and kelas and mapel %}
         <h2>Rekap {{ mapel.nama }} - Kelas {{ kelas.nama }} - {{ periode }}</h2>
         <p>{{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap.</p>
+        {#tombol unduh : membawa pilihan periode, kelas, mapel ke alamat export#}
+        <p><a class="tombol" href="{% url 'export_rekap_sekolah'%}?periode={{ periode.id }}&kelas={{ kelas.id }}&mapel={{ mapel.id }}">Unduh Excel</a></p>
 
         {# 2. TABEL UTAMA: nilai yang masuk rapor #}
         <table>

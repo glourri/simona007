@@ -8,5 +8,6 @@ urlpatterns = [
     path('guru/rekap-nilai/', views.rekap_nilai, name='rekap_nilai'),
     path('rapor/', views.nilai_rapor, name='nilai_rapor'),
     path('monitoring-nilai/', views.monitoring_nilai, name='monitoring_nilai'),
-    path('rekap-nilai-sekolah/', views.rekap_sekolah, name='rekap_sekolah'),   # ➕ DITAMBAH
+    path('rekap-nilai-sekolah/', views.rekap_sekolah, name='rekap_sekolah'),
+    path('rekap-nilai-sekolah/export/', views.export_rekap_sekolah, name='export_rekap_sekolah'),   # ➕ export Excel
 ]

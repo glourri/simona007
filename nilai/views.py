@@ -4,9 +4,13 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Max, Q
+from django.http import HttpResponse  
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
+from openpyxl import Workbook   
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter 
 
 from master.models import Jadwal, Kelas, MataPelajaran, Periode, Siswa
 
@@ -522,3 +526,87 @@ def rekap_sekolah(request):
     if periode and kelas and mapel:
         konteks.update(susun_rekap(kelas, mapel, periode, termasuk_nonaktif=True))   # admin: siswa nonaktif ikut
     return render(request, 'nilai/rekap_sekolah.html', konteks)
+
+
+
+
+# =====================================================================
+# EXPORT EXCEL: unduh rekap nilai sekolah jadi file .xlsx (khusus admin)
+# =====================================================================
+
+@login_required
+def export_rekap_sekolah(request):
+    # Penjaga pintu: khusus admin
+    if request.user.peran != 'admin':
+        return redirect('dashboard_guru')
+
+    # Baca pilihan dari alamat (?periode=..&kelas=..&mapel=..), sama seperti rekap_sekolah
+    periode_id = request.GET.get('periode', '')
+    kelas_id = request.GET.get('kelas', '')
+    mapel_id = request.GET.get('mapel', '')
+    periode = Periode.objects.filter(id=periode_id).first() if periode_id.isdigit() else None
+    kelas = Kelas.objects.filter(id=kelas_id).first() if kelas_id.isdigit() else None
+    mapel = MataPelajaran.objects.filter(id=mapel_id).first() if mapel_id.isdigit() else None
+
+    # Kalau ada yang belum dipilih, kembalikan ke halaman rekap dengan pesan
+    if not (periode and kelas and mapel):
+        messages.error(request, 'Pilih periode, kelas, dan mapel dulu sebelum mengunduh Excel.')
+        return redirect('rekap_sekolah')
+
+    # Pakai mesin rekap yang sama dengan tabel di layar
+    rekap = susun_rekap(kelas, mapel, periode, termasuk_nonaktif=True)
+
+    # --- Mulai membuat file Excel ---
+    wb = Workbook()            # file Excel baru (masih kosong)
+    ws = wb.active             # sheet pertama
+    ws.title = 'Rekap Nilai'
+
+    # Baris judul di atas tabel
+    ws.append(['Rekap Nilai Siswa - SDN 007 Loa Janan'])
+    ws.append([f'Mata pelajaran: {mapel.nama}'])
+    ws.append([f'Kelas: {kelas.nama}'])
+    ws.append([f'Periode: {periode}'])
+    ws.append([])              # baris kosong sebagai jarak
+    ws['A1'].font = Font(bold=True, size=14)
+
+    # Baris kepala tabel (header)
+    header = ['No', 'NIS', 'Nama Siswa']
+    header += [f'ST Bab {kolom.bab}' for kolom in rekap['kolom_st']]
+    header += ['Rata-rata ST', 'ASTS/PTS', 'ASAS/AAS', 'Nilai Akhir (TP)', 'Status', 'Keterangan']
+    ws.append(header)
+    baris_header = ws.max_row  # nomor baris header (dipakai untuk menebalkan)
+    for sel in ws[baris_header]:
+        sel.font = Font(bold=True)
+        sel.fill = PatternFill('solid', fgColor='DDEFE8')
+        sel.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+
+    # Isi tabel: satu baris per siswa. Nilai kosong ditulis sel kosong (None), bukan 0
+    for nomor, baris in enumerate(rekap['baris_utama'], start=1):
+        hasil = baris['hasil']
+        isi = [nomor, baris['siswa'].nis, baris['siswa'].nama_lengkap]
+        isi += baris['nilai_st']
+        isi += [hasil['rata_st'], hasil['asts'], hasil['asas'], hasil['nilai_akhir']]
+        isi += ['Lengkap' if baris['lengkap'] else 'Belum lengkap']
+        isi += ['' if baris['siswa'].aktif else 'Nonaktif']
+        ws.append(isi)
+
+    # Lebar kolom supaya tidak sempit
+    ws.column_dimensions['A'].width = 5
+    ws.column_dimensions['B'].width = 12
+    ws.column_dimensions['C'].width = 28
+    for nomor_kolom in range(4, len(header) + 1):
+        ws.column_dimensions[get_column_letter(nomor_kolom)].width = 13
+
+    # Keterangan rumus di bawah tabel
+    ws.append([])
+    ws.append(['Nilai Akhir (TP) = (rata-rata ST + ASTS/PTS + ASAS/AAS) / 3, dua angka di belakang koma tanpa pembulatan.'])
+
+    # --- Kirim file ke browser sebagai unduhan ---
+    nama_file = f'Rekap_{mapel.nama}_{kelas.nama}_{periode.tahun_ajaran}_Smt{periode.semester}.xlsx'
+    nama_file = nama_file.replace(' ', '_').replace('/', '-')   # "/" tidak boleh ada di nama file
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+    response['Content-Disposition'] = f'attachment; filename="{nama_file}"'
+    wb.save(response)          # tulis isi Excel langsung ke response
+    return response
