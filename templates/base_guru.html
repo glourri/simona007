@@ -1,0 +1,156 @@
+{% load static %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block judul %}Ruang Guru{% endblock %} - SIAN 007</title>
+    {# Font dan ikon (sama dengan yang dipakai layout admin Kajol) #}
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/guru.css' %}">
+</head>
+<body>
+<div class="tata-letak">
+
+    {# ================= SIDEBAR ================= #}
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-ikon"><i class="bi bi-bank"></i></div>
+            <div>
+                <div class="logo-nama">SIMONA <span>007</span></div>
+                <div class="logo-sub">SDN 007 LOA JANAN</div>
+            </div>
+        </div>
+
+        <div class="sidebar-judul">
+            <span>RUANG GURU</span>
+            <span class="lencana">Guru</span>
+        </div>
+
+        {# Alamat tiap menu disimpan dulu ke variabel (as ...), lalu dibandingkan dengan alamat halaman sekarang #}
+        {% url 'dashboard_guru' as u_dashboard %}
+        {% url 'segera_hadir' 'isi-absensi' as u_isi_absensi %}
+        {% url 'segera_hadir' 'rekap-absensi' as u_rekap_absensi %}
+        {% url 'input_nilai' as u_input %}
+        {% url 'rekap_nilai' as u_rekap %}
+        {% url 'nilai_rapor' as u_rapor %}
+        {% url 'segera_hadir' 'profil' as u_profil %}
+
+        <nav class="menu">
+            <a href="{{ u_dashboard }}" class="{% if request.path == u_dashboard %}aktif{% endif %}"><i class="bi bi-grid"></i> Dashboard</a>
+            <a href="{{ u_isi_absensi }}" class="{% if request.path == u_isi_absensi %}aktif{% endif %}"><i class="bi bi-calendar-check"></i> Isi Absensi</a>
+            <a href="{{ u_rekap_absensi }}" class="{% if request.path == u_rekap_absensi %}aktif{% endif %}"><i class="bi bi-bar-chart"></i> Riwayat &amp; Rekap Absensi</a>
+            <a href="{{ u_input }}" class="{% if request.path == u_input %}aktif{% endif %}"><i class="bi bi-pencil"></i> Input Nilai</a>
+            <a href="{{ u_rekap }}" class="{% if request.path == u_rekap %}aktif{% endif %}"><i class="bi bi-journal-text"></i> Rekap &amp; Riwayat Nilai</a>
+            {# Menu Nilai Rapor hanya untuk guru yang menjadi wali kelas #}
+            {% if user.kelas_perwalian.exists %}
+                <a href="{{ u_rapor }}" class="{% if request.path == u_rapor %}aktif{% endif %}"><i class="bi bi-book"></i> Nilai Rapor</a>
+            {% endif %}
+            <a href="{{ u_profil }}" class="{% if request.path == u_profil %}aktif{% endif %}"><i class="bi bi-person"></i> Profil Saya</a>
+        </nav>
+
+        <div class="sidebar-bawah">
+            <div class="kotak-tahun">
+                <i class="bi bi-calendar3"></i>
+                <div>
+                    <div class="kecil-terang">Tahun Ajaran</div>
+                    <strong>{{ periode.tahun_ajaran|default:"-" }}</strong>
+                </div>
+                <span class="titik-hijau"></span>
+            </div>
+
+            <div class="kartu-pengguna">
+                <div class="avatar">{{ user.inisial }}</div>
+                <div>
+                    <strong>{{ user.nama_lengkap|default:user.username }}</strong>
+                    {% with kelas_saya=user.kelas_perwalian.first %}
+                        <div class="kecil-terang">{% if kelas_saya %}Wali Kelas {{ kelas_saya.nama }}{% else %}Guru{% endif %}</div>
+                    {% endwith %}
+                </div>
+            </div>
+
+            {# Logout di Django 5 wajib lewat POST, jadi pakai form + tombol #}
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="tombol-keluar"><i class="bi bi-box-arrow-left"></i> Keluar <i class="bi bi-arrow-right panah"></i></button>
+            </form>
+        </div>
+    </aside>
+    {# Lapisan gelap di belakang sidebar saat dibuka di HP. Diklik -> sidebar tertutup #}
+    <div class="lapisan" id="lapisan" onclick="tutupSidebar()"></div>
+
+    {# ================= AREA KANAN ================= #}
+    <div class="area-kanan">
+        <header class="topbar">
+            {# Tombol garis tiga (hamburger): hanya tampil di HP, untuk membuka sidebar #}
+            <button type="button" class="tombol-menu" onclick="bukaSidebar()" aria-label="Buka menu"><i class="bi bi-list"></i></button>
+            <div class="breadcrumb">Ruang Guru <span>/</span> <strong>{% block breadcrumb %}Dashboard{% endblock %}</strong></div>
+            <div class="topbar-kanan">
+                <span class="pil-semester"><span class="titik-hijau"></span> {{ periode|default:"Belum ada periode aktif" }}</span>
+                {# Tiga elemen di bawah belum berfungsi: diklik -> muncul pesan "segera hadir" #}
+                <button type="button" class="tombol-garis" data-segera><i class="bi bi-person"></i> Guru <i class="bi bi-chevron-down"></i></button>
+                <button type="button" class="tombol-ikon" data-segera title="Notifikasi"><i class="bi bi-bell"></i></button>
+                <div class="avatar avatar-kecil">{{ user.inisial }}</div>
+            </div>
+        </header>
+
+        <main class="konten">
+            {% block konten %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+{# ================= POP-UP PESAN (toast), dipakai semua halaman guru ================= #}
+<div id="wadah-toast">
+    {% for pesan in messages %}
+        <div class="toast toast-{{ pesan.tags }}">
+            <span>{{ pesan }}</span>
+            <button type="button" class="tutup-toast" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+</div>
+
+<script>
+    // Buka/tutup sidebar di HP: cukup tambah/hapus class "terbuka", animasinya diatur CSS
+    function bukaSidebar() {
+        document.getElementById('sidebar').classList.add('terbuka');
+        document.getElementById('lapisan').classList.add('terbuka');
+    }
+    function tutupSidebar() {
+        document.getElementById('sidebar').classList.remove('terbuka');
+        document.getElementById('lapisan').classList.remove('terbuka');
+    }
+
+    // Buat pop-up baru lewat JavaScript (dipakai tombol yang belum berfungsi)
+    function tampilkanToast(teks, jenis) {
+        const toast = document.createElement('div');
+        toast.className = 'toast toast-' + jenis;
+        toast.innerHTML = '<span></span><button type="button" class="tutup-toast">&times;</button>';
+        toast.querySelector('span').textContent = teks;
+        toast.querySelector('button').onclick = function () { toast.remove(); };
+        document.getElementById('wadah-toast').appendChild(toast);
+        hilangkanNanti(toast);
+    }
+
+    // Pop-up hilang sendiri setelah 5 detik (kecuali yang merah/error)
+    function hilangkanNanti(toast) {
+        if (toast.classList.contains('toast-error')) return;
+        setTimeout(function () {
+            toast.style.opacity = '0';
+            setTimeout(function () { toast.remove(); }, 500);
+        }, 5000);
+    }
+    document.querySelectorAll('.toast').forEach(hilangkanNanti);
+
+    // Semua tombol bertanda data-segera -> tampilkan pesan "segera hadir"
+    document.querySelectorAll('[data-segera]').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+            tampilkanToast('Fitur ini sedang disiapkan dan segera hadir.', 'info');
+        });
+    });
+</script>
+{% block script %}{% endblock %}
+</body>
+</html>

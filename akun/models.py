@@ -21,3 +21,9 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.nama_lengkap or self.username
+
+    @property
+    def inisial(self):
+        """Dua huruf awal untuk avatae bulat. contoh: 'Siti Aminah' -> 'SA'."""
+        kata = (self.nama_lengkap or self .username).split()
+        return ''.join(k[0] for k in kata[:2]).upper()
