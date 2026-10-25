@@ -360,6 +360,8 @@ def nilai_rapor(request):
     kelas = pilihan_kelas.filter(id=kelas_id).first() if kelas_id.isdigit() else None
 
     konteks = {
+        #BARU: kerangka halaman. guru -> layout guru (sidebar). admin -> kerangka polos sementara
+        'kerangka': 'base_polos.html' if request.user.peran == 'admin' else 'base_guru.html',
         'periode': periode,
         'pilihan_kelas': pilihan_kelas,
         'kelas_id': kelas_id,

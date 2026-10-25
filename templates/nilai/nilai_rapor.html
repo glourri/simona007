@@ -1,32 +1,33 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Nilai Rapor - SIAN 007</title>
-    <style>
-        body { font-family: sans-serif; padding: 24px; }
-        table { border-collapse: collapse; margin-top: 8px; }
-        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: center; }
-        td.kiri, th.kiri { text-align: left; }
-        .belum { color: #b42318; }
-        .lengkap { color: #2f7d66; }
-        .kecil { font-size: 12px; color: #666; }
-        .info { background: #eef3f8; padding: 8px 12px; border-radius: 6px; display: inline-block; }
-    </style>
-</head>
-<body>
-    <h1>Nilai Rapor (tampilan sementara)</h1>
-    <p>Periode: {{ periode|default:"-" }}</p>
+{# "kerangka" dikirim dari views: base_guru.html untuk guru, base_polos.html untuk admin #}
+{% extends kerangka %}
 
-    <!-- Keterangan khusus admin: halaman ini hanya untuk memantau -->
-    {% if hanya_memantau %}
-        <p class="info">Mode pantau (admin): nilai hanya bisa dilihat. Perubahan nilai dilakukan guru mapel lewat Input Nilai.</p>
-    {% endif %}
+{% block judul %}Nilai Rapor{% endblock %}
+{% block breadcrumb %}Nilai Rapor{% endblock %}
 
+{% block konten %}
+
+{# 1. JUDUL HALAMAN #}
+<div class="judul-halaman">
+    <div>
+        <h1>Nilai Rapor</h1>
+        <p>Nilai akhir semua mata pelajaran untuk {% if hanya_memantau %}kelas yang dipilih{% else %}kelas perwalian Anda{% endif %}.</p>
+    </div>
+    <span class="abu"><i class="bi bi-building"></i> SDN 007 Loa Janan</span>
+</div>
+
+{% if hanya_memantau %}
+    <div class="kotak-info">
+        <i class="bi bi-eye"></i>
+        <span>Mode pantau (admin): nilai hanya bisa dilihat. Perubahan nilai dilakukan guru mapel lewat Input Nilai.</span>
+    </div>
+{% endif %}
+
+{# 2. KARTU FILTER #}
+<section class="kartu">
     {% if pilihan_kelas %}
-        <!-- Dropdown kelas: wali kelas hanya melihat kelasnya sendiri, admin melihat semua -->
-        <form method="get">
-            <label>Kelas:
+        <form method="get" class="baris-filter">
+            <label class="isian-filter">
+                <span>Kelas</span>
                 <select name="kelas" onchange="this.form.submit()">
                     <option value="">-- pilih --</option>
                     {% for k in pilihan_kelas %}
@@ -34,46 +35,71 @@
                     {% endfor %}
                 </select>
             </label>
+            <div class="isian-filter">
+                <span>Semester</span>
+                <div class="label-semester"><i class="bi bi-calendar3"></i> {{ periode|default:"Belum ada periode aktif" }}</div>
+            </div>
         </form>
     {% else %}
-        <!-- Guru yang bukan wali kelas sampai ke sini -->
-        <p>Anda bukan wali kelas, jadi belum ada kelas yang bisa ditampilkan. Hubungi admin jika ini keliru.</p>
+        <div class="kosong-kecil">Anda bukan wali kelas, jadi belum ada kelas yang bisa ditampilkan. Hubungi admin jika ini keliru.</div>
     {% endif %}
+</section>
 
-    {% if kelas %}
-        <h2>Nilai Akhir (TP) Kelas {{ kelas.nama }}</h2>
-        <p>{{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap di semua mapel.</p>
+{% if kelas %}
+{# 3. KARTU TABEL NILAI AKHIR SEMUA MAPEL #}
+<section class="kartu kartu-tabel">
+    <div class="kepala-tabel">
+        <div>
+            <h3>Nilai Akhir Kelas {{ kelas.nama }}</h3>
+            <span class="abu">{{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap di semua mapel</span>
+        </div>
+    </div>
 
-        {% if kolom_mapel %}
-            <table>
-                <tr>
-                    <th>No</th>
-                    <th class="kiri">Nama siswa</th>
-                    <!-- Satu kolom per mapel, plus jumlah siswa yang TP-nya sudah ada -->
-                    {% for mapel, jumlah in kolom_mapel %}
-                        <th>{{ mapel.nama }}<br><span class="kecil">{{ jumlah }}/{{ jumlah_siswa }} siswa</span></th>
-                    {% endfor %}
-                    <th>Status</th>
-                </tr>
-                {% for baris in baris_list %}
+    {% if kolom_mapel %}
+        <div class="tabel-geser">
+            <table class="tabel-nilai tabel-rekap">
+                <thead>
                     <tr>
-                        <td>{{ forloop.counter }}</td>
-                        <td class="kiri">{{ baris.siswa.nama_lengkap }}<br><span class="kecil">NIS {{ baris.siswa.nis }}</span></td>
-                        {% for nilai_akhir in baris.nilai_akhir_list %}
-                            <!-- Tampilkan TP dengan koma; kalau belum ada, tampilkan "–" merah -->
-                            <td>{% if nilai_akhir is not None %}{{ nilai_akhir|floatformat:"-2" }}{% else %}<span class="belum">–</span>{% endif %}</td>
+                        <th class="kolom-no">No.</th>
+                        <th class="kolom-nama">Nama siswa</th>
+                        {% for mapel, jumlah in kolom_mapel %}
+                            <th class="tengah">{{ mapel.nama }}
+                                <div class="terisi {% if jumlah < jumlah_siswa %}kurang{% endif %}">{{ jumlah }}/{{ jumlah_siswa }} lengkap</div>
+                            </th>
                         {% endfor %}
-                        <td>
-                            {% if baris.lengkap %}<span class="lengkap">Lengkap</span>
-                            {% else %}<span class="belum">Belum lengkap</span>{% endif %}
-                        </td>
+                        <th>Status</th>
                     </tr>
-                {% endfor %}
+                </thead>
+                <tbody>
+                    {% for baris in baris_list %}
+                        <tr>
+                            <td class="kolom-no">{{ forloop.counter }}</td>
+                            <td class="kolom-nama">
+                                <strong>{{ baris.siswa.nama_lengkap }}</strong>
+                                <span class="abu">NIS {{ baris.siswa.nis }}</span>
+                            </td>
+                            {% for nilai_akhir in baris.nilai_akhir_list %}
+                                <td class="tengah">{% if nilai_akhir is not None %}<strong>{{ nilai_akhir|floatformat:"-2" }}</strong>{% else %}<span class="strip">–</span>{% endif %}</td>
+                            {% endfor %}
+                            <td>
+                                {% if baris.lengkap %}<span class="lencana-status ok"><i class="bi bi-check2"></i> Lengkap</span>
+                                {% else %}<span class="lencana-status belum"><i class="bi bi-clock"></i> Belum lengkap</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="20" class="kosong-kecil">Belum ada siswa aktif di kelas ini.</td></tr>
+                    {% endfor %}
+                </tbody>
             </table>
-            <p class="kecil">Angka = Nilai Akhir (TP) tiap mapel. Tanda "–" berarti nilai mapel itu belum lengkap (ST, ASTS, atau ASAS belum ada).</p>
-        {% else %}
+        </div>
+        <p class="catatan-bawah">Angka = Nilai Akhir tiap mapel. Tanda "–" berarti nilai mapel itu belum lengkap (ST, ASTS, atau ASAS belum ada).</p>
+    {% else %}
+        <div class="kotak-placeholder">
+            <i class="bi bi-calendar-x"></i>
             <p>Belum ada jadwal mapel untuk kelas ini di periode aktif.</p>
-        {% endif %}
+        </div>
     {% endif %}
-</body>
-</html>
+</section>
+{% endif %}
+
+{% endblock %}
