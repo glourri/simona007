@@ -1,185 +1,217 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Input Nilai - SIMONA 007</title>
-    <style>
-        body { font-family: sans-serif; padding: 24px; }
-        table { border-collapse: collapse; margin-top: 12px; }
-        th, td { border: 1px solid #ccc; padding: 6px 10px; }
-        input.nilai { width: 70px; }
-        .error-isian { border: 2px solid red; }
-        .teks-error { color: red; font-size: 12px; }
-        .pesan-sukses { color: green; }
-        .pesan-error { color: red; }
-        .kecil { font-size: 12px; color: #666; }
+{% extends 'base_guru.html' %}
 
-        /* POP UP PESAN */
-        #wadah-toast { position: fixed; top: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
-        .toast { min-width: 280px; max-width: 380px; padding: 12px 14px; border-radius: 8px; color: white;
-                display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; 
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); transition: opacity 0.5; }
-                .toast-success { background: #2f7d66; }   /* hijau toska: berhasil */
-        .toast-error   { background: #b42318; }   /* merah: gagal */
-        .toast-info    { background: #1f3a5f; }   /* navy: info, tidak ada perubahan */
-        .tutup-toast { background: none; border: none; color: white; font-size: 18px; cursor: pointer; line-height: 1; }  
-    </style>
-</head>
-<body>
-    <h1>Input Nilai (tampilan sementara)</h1>
-    <p>Periode: {{ periode|default:"-" }}</p>
+{% block judul %}Input Nilai{% endblock %}
+{% block breadcrumb %}Input Nilai{% endblock %}
 
-    {#POP-UP PESAN (toast) muncul di pojok kanan atas#}
-    {% if messages %}
-        <div id="wadah-toast">
-            {% for message in messages %}
-            <div class="toast toast-{{ message.tags }}">
-                <span> {{ message}}   </span>
-                <button type ="button" class="tutup-toast" onclick="this.parentElement.remove()">&times;</button>
-            </div>
-            {% endfor %}
-        </div>
-    {% endif %}
+{% block konten %}
 
-    <!-- 1. PILIH KELAS, MAPEL, JENIS -->
-    <form method="get">
-        <label>Kelas & mapel:
+{# 1. JUDUL HALAMAN #}
+<div class="judul-halaman">
+    <div>
+        <h1>Input Nilai</h1>
+        <p>Catat hasil belajar dan pantau perkembangan siswa.</p>
+    </div>
+    <span class="abu"><i class="bi bi-building"></i> SDN 007 Loa Janan</span>
+</div>
+
+{# 2. KARTU FILTER: kelas & mapel (dropdown gabungan), semester (label), jenis (tab) #}
+<section class="kartu filter-nilai">
+    <form method="get" class="baris-filter">
+        <label class="isian-filter">
+            <span>Kelas &amp; mata pelajaran</span>
             <select name="pilihan" onchange="pilihTugas(this)">
                 <option value="">-- pilih --</option>
                 {% for k, m in tugas %}
                     <option value="{{ k.id }}|{{ m.id }}"
                         {% if k.id|stringformat:"s" == kelas_id and m.id|stringformat:"s" == mapel_id %}selected{% endif %}>
-                        {{ k.nama }} - {{ m.nama }}
+                        {{ k.nama }} – {{ m.nama }}
                     </option>
                 {% endfor %}
             </select>
         </label>
+        {# Dua isian tersembunyi ini diisi JavaScript pilihTugas() dari pilihan dropdown di atas #}
         <input type="hidden" name="kelas" id="isian-kelas" value="{{ kelas_id }}">
         <input type="hidden" name="mapel" id="isian-mapel" value="{{ mapel_id }}">
+        <input type="hidden" name="jenis" value="{{ jenis }}">
 
-        <label>Jenis penilaian:
-            <select name="jenis" onchange="this.form.submit()">
-                {% for nilai_jenis, label in pilihan_jenis %}
-                    <option value="{{ nilai_jenis }}" {% if nilai_jenis == jenis %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-            </select>
-        </label>
+        <div class="isian-filter">
+            <span>Semester</span>
+            {# Semester tidak bisa dipilih: selalu mengikuti periode aktif #}
+            <div class="label-semester"><i class="bi bi-calendar3"></i> {{ periode|default:"Belum ada periode aktif" }}</div>
+        </div>
     </form>
 
-    {% if not tugas %}
-        <p>Anda belum punya jadwal mengajar di periode ini. Hubungi admin.</p>
-    {% endif %}
-
     {% if kelas %}
-        <h2>Input Nilai {{ mapel.nama }} - Kelas {{ kelas.nama }} ({{ jumlah_siswa }} siswa)</h2>
-        <p class="kecil">Isi nilai dengan angka 0-100. Boleh desimal (contoh: 85,5). Kotak kosong berarti belum dinilai, bukan 0.</p>
+        {# Tab jenis penilaian: setiap tab adalah link dengan kelas & mapel yang sama, jenis berbeda #}
+        <div class="tab-jenis">
+            {% for nilai_jenis, label in pilihan_jenis %}
+                <a href="?kelas={{ kelas.id }}&mapel={{ mapel.id }}&jenis={{ nilai_jenis }}"
+                   class="{% if nilai_jenis == jenis %}aktif{% endif %}">
+                    {% if nilai_jenis == 'HARIAN' %}Harian{% else %}{{ nilai_jenis }}{% endif %}
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>
 
-        <!-- 2. TAMBAH KOLOM -->
-        <form method="post" action="{% url 'tambah_kolom' %}">
-            {% csrf_token %}
-            <input type="hidden" name="kelas" value="{{ kelas.id }}">
-            <input type="hidden" name="mapel" value="{{ mapel.id }}">
-            <input type="hidden" name="jenis" value="{{ jenis }}">
-            {% if jenis == 'HARIAN' %}
-                <input type="text" name="catatan" placeholder="Catatan (opsional), mis. Kuis perkalian">
-            {% endif %}
-            <button type="submit">+ Tambah kolom</button>
-        </form>
+{# 3. KOTAK INFO #}
+<div class="kotak-info">
+    <i class="bi bi-info-circle"></i>
+    <span>Isi nilai 0–100, boleh desimal (contoh 85,5). Kotak kosong berarti belum dinilai, bukan 0.
+        ST = Sumatif Tes per bab, ASTS = Asesmen Tengah Semester, ASAS = Asesmen Akhir Semester.
+        Nilai harian tidak masuk nilai akhir.</span>
+</div>
 
-        <!-- form hapus (tombolnya ada di judul kolom) -->
-        {% for kolom in kolom_list %}
-            <form id="hapus-{{ kolom.id }}" method="post" action="{% url 'hapus_kolom' kolom.id %}">
+{% if not tugas %}
+    <section class="kartu"><div class="kosong-kecil">Anda belum punya jadwal mengajar di periode ini. Hubungi admin.</div></section>
+{% elif not kelas %}
+    <section class="kartu kotak-placeholder">
+        <i class="bi bi-hand-index"></i>
+        <p>Pilih kelas dan mata pelajaran di atas untuk mulai mengisi nilai.</p>
+    </section>
+{% else %}
+
+{# 4. KARTU TABEL NILAI #}
+<section class="kartu kartu-tabel">
+    <div class="kepala-tabel">
+        <div>
+            <h3>Input Nilai {{ mapel.nama }}</h3>
+            <span class="abu">Kelas {{ kelas.nama }} · {{ jumlah_siswa }} siswa · {% if jenis == 'HARIAN' %}Nilai Harian{% else %}{{ jenis }}{% endif %}</span>
+        </div>
+
+        {# Tombol tambah kolom. ASTS & ASAS cukup satu kolom per semester, jadi tombolnya hilang kalau sudah ada #}
+        {% if jenis == 'ST' or jenis == 'HARIAN' or not kolom_list %}
+            <form method="post" action="{% url 'tambah_kolom' %}" class="form-tambah">
                 {% csrf_token %}
+                <input type="hidden" name="kelas" value="{{ kelas.id }}">
+                <input type="hidden" name="mapel" value="{{ mapel.id }}">
+                <input type="hidden" name="jenis" value="{{ jenis }}">
+                {% if jenis == 'HARIAN' %}
+                    <input type="text" name="catatan" class="isian-catatan" placeholder="Catatan, mis. Kuis perkalian">
+                {% endif %}
+                <button type="submit" class="tombol-putih"><i class="bi bi-plus-lg"></i>
+                    Tambah {% if jenis == 'HARIAN' %}Nilai Harian{% else %}{{ jenis }}{% endif %}</button>
             </form>
-        {% endfor %}
+        {% endif %}
+    </div>
 
-        {% if kolom_list %}
-        <!-- 3. TABEL NILAI -->
-        <form method="post" id="form-nilai">
-            {% csrf_token %}
-            <input type="hidden" name="kelas" value="{{ kelas.id }}">
-            <input type="hidden" name="mapel" value="{{ mapel.id }}">
-            <input type="hidden" name="jenis" value="{{ jenis }}">
+    {# Form hapus kolom (tersembunyi). Tombol tong sampahnya ada di judul kolom tabel #}
+    {% for kolom in kolom_list %}
+        <form id="hapus-{{ kolom.id }}" method="post" action="{% url 'hapus_kolom' kolom.id %}">{% csrf_token %}</form>
+    {% endfor %}
 
-            <table>
-                <tr>
-                    <th>No</th>
-                    <th>Nama siswa</th>
-                    {% for kolom in kolom_list %}
-                        <th>
-                            {% if kolom.bab %}ST Bab {{ kolom.bab }}{% else %}{{ kolom.get_jenis_display }}{% endif %}
-                            {% if kolom.catatan %}<br><span class="kecil">{{ kolom.catatan }}</span>{% endif %}
-                            <br><span class="kecil">{{ kolom.terisi }}/{{ jumlah_siswa }} ({{ kolom.persen }}%)
-                                {% if kolom.persen < 100 %}- belum lengkap{% endif %}</span>
-                            <br><button type="submit" form="hapus-{{ kolom.id }}"
-                                onclick="return confirm('Yakin hapus kolom ini? Semua nilai di kolom ini ikut terhapus.')">Hapus</button>
-                        </th>
-                    {% endfor %}
-                </tr>
-                {% for baris in baris_list %}
+    {% if kolom_list %}
+    <form method="post" id="form-nilai">
+        {% csrf_token %}
+        <input type="hidden" name="kelas" value="{{ kelas.id }}">
+        <input type="hidden" name="mapel" value="{{ mapel.id }}">
+        <input type="hidden" name="jenis" value="{{ jenis }}">
+
+        {# Pembungkus tabel: kalau tabel lebih lebar dari layar, bisa digeser ke samping #}
+        <div class="tabel-geser">
+            <table class="tabel-nilai">
+                <thead>
                     <tr>
-                        <td>{{ forloop.counter }}</td>
-                        <td>{{ baris.siswa.nama_lengkap }}<br><span class="kecil">NIS {{ baris.siswa.nis }}</span></td>
-                        {% for sel in baris.sel_list %}
-                            <td>
-                                <input type="text" inputmode="decimal" class="nilai {% if sel.error %}error-isian{% endif %}"
-                                       name="{{ sel.nama }}" value="{{ sel.isi }}">
-                                {% if sel.error %}<br><span class="teks-error">{{ sel.error }}</span>{% endif %}
-                            </td>
+                        <th class="kolom-no">No.</th>
+                        <th class="kolom-nama">Nama siswa</th>
+                        {% for kolom in kolom_list %}
+                            <th class="kolom-angka">
+                                <div class="judul-kolom">
+                                    {% if kolom.bab %}ST Bab {{ kolom.bab }}{% else %}{{ kolom.get_jenis_display }}{% endif %}
+                                    <button type="submit" form="hapus-{{ kolom.id }}" class="tombol-hapus" title="Hapus kolom"
+                                        onclick="return confirm('Yakin hapus kolom ini? Semua nilai di kolom ini ikut terhapus.')"><i class="bi bi-trash"></i></button>
+                                </div>
+                                {% if kolom.catatan %}<div class="catatan-kolom">{{ kolom.catatan }}</div>{% endif %}
+                                <div class="terisi {% if kolom.persen < 100 %}kurang{% endif %}">{{ kolom.terisi }}/{{ jumlah_siswa }} terisi</div>
+                            </th>
                         {% endfor %}
                     </tr>
-                {% endfor %}
+                </thead>
+                <tbody>
+                    {% for baris in baris_list %}
+                        <tr>
+                            <td class="kolom-no">{{ forloop.counter }}</td>
+                            <td class="kolom-nama">
+                                <strong>{{ baris.siswa.nama_lengkap }}</strong>
+                                <span class="abu">NIS {{ baris.siswa.nis }}</span>
+                            </td>
+                            {% for sel in baris.sel_list %}
+                                <td class="kolom-angka">
+                                    <input type="text" inputmode="decimal" autocomplete="off"
+                                           class="isian-nilai {% if sel.error %}error-isian{% endif %}"
+                                           name="{{ sel.nama }}" value="{{ sel.isi }}">
+                                    {% if sel.error %}<div class="teks-error">{{ sel.error }}</div>{% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
             </table>
-            <p><button type="submit">Simpan nilai</button></p>
-        </form>
-        {% else %}
-            <p>Belum ada kolom. Klik "+ Tambah kolom" untuk mulai.</p>
-        {% endif %}
+        </div>
+
+        {# Bilah simpan yang menempel di bawah layar #}
+        <div class="bilah-simpan">
+            <span id="status-simpan" class="status-simpan">Semua nilai sudah tersimpan.</span>
+            <button type="submit" class="tombol-utama"><i class="bi bi-check2"></i> Simpan nilai</button>
+        </div>
+    </form>
+    {% else %}
+        <div class="kotak-placeholder">
+            <i class="bi bi-table"></i>
+            <p>Belum ada kolom {% if jenis == 'HARIAN' %}nilai harian{% else %}{{ jenis }}{% endif %}. Klik tombol <strong>Tambah</strong> untuk mulai.</p>
+        </div>
     {% endif %}
+</section>
+{% endif %}
 
-    <script>
-        // POP UP HILANG SENDIRI 5 DETIK MEMUDAR
-        // PESAN MERAH EROR TIDAK HILANG SENDIRI
-        document.querySelectorAll('.toast:not(.toast-error)').forEach(function(toast) {
-            setTimeout(function() {
-                toast.style.opacity = '0';
-                setTimeout(function() { toast.remove(); }, 500);
-            }, 5000);
-        });
+{% endblock %}
 
-        // PERINGATAN BELUM DISIMPAN
-        // adaPerubahan = penanda: true kalau guru sudah mengetik tapi belum klik simpan
-        const formNilai = document.getElementById('form-nilai');
-        let adaPerubahan = document.querySelector('.error-isian') !== null; //ada kotak merah belum tersimpan
 
-        if (formNilai){
-            // setiap guru ngetik di kotak nilai tandai ada perubahan
-            formNilai.addEventListener('input', function() {
-                adaPerubahan = true;
-            });
+{% block script %}
+<script>
+    // Dropdown "4A – Matematika" berisi "idKelas|idMapel". Dipisah, lalu dimasukkan ke dua isian tersembunyi
+    function pilihTugas(pilihan) {
+        const [kelas, mapel] = pilihan.value.split('|');
+        document.getElementById('isian-kelas').value = kelas || '';
+        document.getElementById('isian-mapel').value = mapel || '';
+        pilihan.form.submit();
+    }
 
-            // kalau yang ditekan tombol simpan,peringatan dimatikan
-            formNilai.addEventListener('submit', function() {
-                adaPerubahan = false;
-            });
+    // PERINGATAN BELUM DISIMPAN + teks status di bilah simpan
+    const formNilai = document.getElementById('form-nilai');
+    const statusSimpan = document.getElementById('status-simpan');
+    let adaPerubahan = document.querySelector('.error-isian') !== null;   // ada kotak merah = isian belum tersimpan
+
+    function perbaruiStatus() {
+        if (!statusSimpan) return;
+        if (document.querySelector('.error-isian')) {
+            statusSimpan.textContent = 'Ada nilai yang perlu diperbaiki (kotak merah).';
+            statusSimpan.className = 'status-simpan status-error';
+        } else if (adaPerubahan) {
+            statusSimpan.textContent = 'Ada perubahan yang belum disimpan.';
+            statusSimpan.className = 'status-simpan status-berubah';
+        } else {
+            statusSimpan.textContent = 'Semua nilai sudah tersimpan.';
+            statusSimpan.className = 'status-simpan';
         }
+    }
 
-        // pas guru mau pindah halaman
-        window.addEventListener('beforeunload', function (event) {
-            if (adaPerubahan) {
-                event.preventDefault();   // minta browser menampilkan peringatan "Leave site?"
-                event.returnValue = '';   // diperlukan oleh sebagian browser (Chrome)
-            }
+    if (formNilai) {
+        formNilai.addEventListener('input', function () {      // guru mengetik -> tandai ada perubahan
+            adaPerubahan = true;
+            perbaruiStatus();
         });
+        formNilai.addEventListener('submit', function () {     // klik Simpan -> matikan peringatan
+            adaPerubahan = false;
+        });
+        perbaruiStatus();
+    }
 
-
-
-        function pilihTugas(pilihan) {
-            const [kelas, mapel] = pilihan.value.split('|');
-            document.getElementById('isian-kelas').value = kelas || '';
-            document.getElementById('isian-mapel').value = mapel || '';
-            pilihan.form.submit();
+    window.addEventListener('beforeunload', function (event) {
+        if (adaPerubahan) {
+            event.preventDefault();
+            event.returnValue = '';
         }
-    </script>
-</body>
-</html>
+    });
+</script>
+{% endblock %}

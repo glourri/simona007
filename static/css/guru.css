@@ -220,3 +220,101 @@ button { font-family: inherit; }
     #wadah-toast { left: 16px; right: 16px; }
     .toast { min-width: 0; max-width: none; }
 }
+
+/*===================================================================
+    HALAMAN INPUT NILAI
+===================================================================*/
+
+/* Kartu filter */
+.baris-filter { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.isian-filter { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5d6b67; }
+.isian-filter select, .label-semester {
+    height: 40px; padding: 0 12px; border: 1px solid #d9e2de; border-radius: 8px;
+    font-family: inherit; font-size: 13px; color: #1f3a35; background: #fff;
+}
+.label-semester { display: flex; align-items: center; gap: 8px; background: #f7f6f2; }
+
+/* Tab jenis penilaian */
+.tab-jenis { display: flex; gap: 6px; margin-top: 16px; flex-wrap: wrap; }
+.tab-jenis a {
+    padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 600;
+    border: 1px solid #d9e2de; color: #5d6b67; background: #fff;
+}
+.tab-jenis a:hover { border-color: #5bbf9f; }
+.tab-jenis a.aktif { background: #2f7d66; border-color: #2f7d66; color: #fff; }
+
+/* Kotak info hijau */
+.kotak-info {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: #e3eee8; border: 1px solid #cfe0d7; border-radius: 10px;
+    padding: 12px 16px; font-size: 12px; color: #3d5a52; line-height: 1.6;
+}
+.kotak-info i { color: #2f7d66; margin-top: 1px; }
+
+/* Kartu tabel */
+.kartu-tabel { padding: 0; }
+.kepala-tabel { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 22px; flex-wrap: wrap; }
+.form-tambah { display: flex; gap: 8px; flex-wrap: wrap; }
+.isian-catatan { height: 40px; padding: 0 12px; border: 1px solid #d9e2de; border-radius: 8px; font-family: inherit; min-width: 220px; }
+
+/* Tabel bisa digeser ke samping */
+.tabel-geser { overflow-x: auto; border-top: 1px solid #ece9e1; }
+.tabel-nilai { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tabel-nilai th {
+    background: #f7f6f2; color: #5d6b67; font-weight: 600; font-size: 12px;
+    text-align: left; padding: 12px 14px; border-bottom: 1px solid #ece9e1; white-space: nowrap;
+}
+.tabel-nilai td { padding: 10px 14px; border-bottom: 1px solid #f0eee8; background: #fff; vertical-align: middle; }
+.tabel-nilai tbody tr:hover td { background: #fafaf7; }
+
+/* Kolom No & Nama tetap diam saat tabel digeser (sticky) */
+.kolom-no { width: 48px; min-width: 48px; position: sticky; left: 0; z-index: 2; }
+.kolom-nama { min-width: 190px; position: sticky; left: 48px; z-index: 2; box-shadow: 1px 0 0 #ece9e1; }
+th.kolom-no, th.kolom-nama { z-index: 3; }
+.kolom-angka { min-width: 110px; }
+
+.judul-kolom { display: flex; align-items: center; gap: 6px; }
+.tombol-hapus { background: none; border: none; color: #c0392b; cursor: pointer; font-size: 13px; padding: 2px; }
+.tombol-hapus:hover { color: #8e1f13; }
+.catatan-kolom { font-weight: 400; color: #7a8a86; font-size: 11px; margin-top: 2px; white-space: normal; }
+.terisi { font-weight: 500; font-size: 11px; color: #2f7d66; margin-top: 2px; }
+.terisi.kurang { color: #b06f00; }
+
+.isian-nilai {
+    width: 70px; height: 38px; text-align: center;
+    border: 1px solid #d9e2de; border-radius: 8px; background: #f7faf8;
+    font-family: inherit; font-size: 14px; font-weight: 600; color: #1f3a35;
+}
+.isian-nilai:focus { outline: none; border-color: #2f7d66; background: #fff; box-shadow: 0 0 0 3px rgba(47,125,102,0.15); }
+.error-isian { border: 2px solid #b42318; background: #fdf1f0; }
+.teks-error { color: #b42318; font-size: 11px; margin-top: 4px; max-width: 140px; white-space: normal; }
+
+/* Bilah simpan menempel di bawah layar */
+.bilah-simpan {
+    position: sticky; bottom: 0; z-index: 5;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 14px 22px; background: #fff; border-top: 1px solid #ece9e1;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.04); border-radius: 0 0 12px 12px;
+}
+.status-simpan { font-size: 12px; color: #2f7d66; }
+.status-berubah { color: #b06f00; font-weight: 600; }
+.status-error { color: #b42318; font-weight: 600; }
+.tombol-utama {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #2f7d66; color: #fff; border: none; border-radius: 8px;
+    padding: 10px 20px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.tombol-utama:hover { background: #276a56; }
+
+.kartu-tabel .kotak-placeholder { margin: 0 22px 22px; }
+
+@media (max-width: 900px) {
+    .baris-filter { grid-template-columns: 1fr; }
+    .kepala-tabel { padding: 16px; }
+    .form-tambah, .isian-catatan { width: 100%; }
+    .kolom-nama { min-width: 150px; }
+    .kolom-no { width: 36px; min-width: 36px; }
+    .kolom-nama { left: 36px; }
+    .bilah-simpan { padding: 12px 16px; }
+    .status-simpan { font-size: 11px; }
+}
