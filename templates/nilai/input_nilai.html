@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Input Nilai - SIAN 007</title>
+    <title>Input Nilai - SIMONA 007</title>
     <style>
         body { font-family: sans-serif; padding: 24px; }
         table { border-collapse: collapse; margin-top: 12px; }
@@ -13,15 +13,33 @@
         .pesan-sukses { color: green; }
         .pesan-error { color: red; }
         .kecil { font-size: 12px; color: #666; }
+
+        /* POP UP PESAN */
+        #wadah-toast { position: fixed; top: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
+        .toast { min-width: 280px; max-width: 380px; padding: 12px 14px; border-radius: 8px; color: white;
+                display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; 
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); transition: opacity 0.5; }
+                .toast-success { background: #2f7d66; }   /* hijau toska: berhasil */
+        .toast-error   { background: #b42318; }   /* merah: gagal */
+        .toast-info    { background: #1f3a5f; }   /* navy: info, tidak ada perubahan */
+        .tutup-toast { background: none; border: none; color: white; font-size: 18px; cursor: pointer; line-height: 1; }  
     </style>
 </head>
 <body>
     <h1>Input Nilai (tampilan sementara)</h1>
     <p>Periode: {{ periode|default:"-" }}</p>
 
-    {% for pesan in messages %}
-        <p class="pesan-{{ pesan.tags }}">{{ pesan }}</p>
-    {% endfor %}
+    {#POP-UP PESAN (toast) muncul di pojok kanan atas#}
+    {% if messages %}
+        <div id="wadah-toast">
+            {% for message in messages %}
+            <div class="toast toast-{{ message.tags }}">
+                <span> {{ message}}   </span>
+                <button type ="button" class="tutup-toast" onclick="this.parentElement.remove()">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
 
     <!-- 1. PILIH KELAS, MAPEL, JENIS -->
     <form method="get">
@@ -77,7 +95,7 @@
 
         {% if kolom_list %}
         <!-- 3. TABEL NILAI -->
-        <form method="post">
+        <form method="post" id="form-nilai">
             {% csrf_token %}
             <input type="hidden" name="kelas" value="{{ kelas.id }}">
             <input type="hidden" name="mapel" value="{{ mapel.id }}">
@@ -120,6 +138,42 @@
     {% endif %}
 
     <script>
+        // POP UP HILANG SENDIRI 5 DETIK MEMUDAR
+        // PESAN MERAH EROR TIDAK HILANG SENDIRI
+        document.querySelectorAll('.toast:not(.toast-error)').forEach(function(toast) {
+            setTimeout(function() {
+                toast.style.opacity = '0';
+                setTimeout(function() { toast.remove(); }, 500);
+            }, 5000);
+        });
+
+        // PERINGATAN BELUM DISIMPAN
+        // adaPerubahan = penanda: true kalau guru sudah mengetik tapi belum klik simpan
+        const formNilai = document.getElementById('form-nilai');
+        let adaPerubahan = document.querySelector('.error-isian') !== null; //ada kotak merah belum tersimpan
+
+        if (formNilai){
+            // setiap guru ngetik di kotak nilai tandai ada perubahan
+            formNilai.addEventListener('input', function() {
+                adaPerubahan = true;
+            });
+
+            // kalau yang ditekan tombol simpan,peringatan dimatikan
+            formNilai.addEventListener('submit', function() {
+                adaPerubahan = false;
+            });
+        }
+
+        // pas guru mau pindah halaman
+        window.addEventListener('beforeunload', function (event) {
+            if (adaPerubahan) {
+                event.preventDefault();   // minta browser menampilkan peringatan "Leave site?"
+                event.returnValue = '';   // diperlukan oleh sebagian browser (Chrome)
+            }
+        });
+
+
+
         function pilihTugas(pilihan) {
             const [kelas, mapel] = pilihan.value.split('|');
             document.getElementById('isian-kelas').value = kelas || '';

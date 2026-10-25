@@ -139,18 +139,27 @@ def input_nilai(request):
             # Ada yang salah -> TIDAK ADA yang disimpan, isian guru tetap ditampilkan untuk dibetulkan
             messages.error(request, f'{len(kesalahan)} nilai belum benar. Perbaiki kotak yang ditandai merah, lalu simpan lagi.')
         else:
+            baru = diubah = dihapus = 0
             for (kolom, siswa), angka in hasil.items():
                 lama = tersimpan.get((kolom.id, siswa.id))
                 if angka is None:
                     if lama:
-                        lama.delete()                        # kotak dikosongkan -> nilai lama dihapus
+                        lama.delete()          # hapus nilai yang sudah ada
+                        dihapus += 1
                 elif lama:
                     if lama.angka != angka:
-                        lama.angka = angka                   # nilai berubah -> diperbarui
+                        lama.angka = angka
                         lama.save()
+                        diubah += 1
                 else:
-                    Nilai.objects.create(penilaian=kolom, siswa=siswa, angka=angka)   # nilai baru
-            messages.success(request, 'Nilai berhasil disimpan.')
+                    Nilai.objects.create(penilaian=kolom, siswa=siswa, angka=angka)
+                    baru += 1
+
+            # BARU : PESAN POP UP BUAT APA SAJA
+            if baru + diubah + dihapus == 0:
+                messages.info(request, 'Tidak ada perubahan nilai. Semua nilai sudah tersimpan sebelumnya.')
+            else:
+                messages.success(request, f'Nilai berhasil disimpan. Baru: {baru}, Diubah: {diubah}, Dihapus: {dihapus}.')
             return redirect(alamat_kembali(kelas.id, mapel.id, jenis))
 
     # ---------- SIAPKAN TABEL ----------
