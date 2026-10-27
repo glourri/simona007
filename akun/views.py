@@ -1,12 +1,16 @@
+from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone                          # ➕ BARU: untuk jam & tanggal sekarang
 
 from master.models import Jadwal, Periode                  # ➕ BARU
-from nilai.models import Penilaian                         # ➕ BARU
-from nilai.views import ambil_tugas_guru, susun_rekap      # ➕ BARU: pinjam fungsi dari app nilai
+from nilai.models import Penilaian                         
+from nilai.views import ambil_tugas_guru, susun_rekap  
+from .forms import DataDiriForm, FotoForm 
 
 
 class MasukView(LoginView):
@@ -108,3 +112,86 @@ def segera_hadir(request, fitur):
         'fitur': fitur,
     }
     return render(request, 'akun/segera_hadir.html', konteks)
+
+
+
+
+# =====================================================================
+# 🆕 BARU — HALAMAN PROFIL SAYA
+# Satu halaman, empat form. Setiap tombol mengirim "aksi" yang berbeda,
+# jadi views tahu form mana yang sedang dikirim.
+# =====================================================================
+
+NAMA_HARI = {1: 'Senin', 2: 'Selasa', 3: 'Rabu', 4: 'Kamis', 5: 'Jumat', 6: 'Sabtu'}
+
+
+@login_required
+def profil(request):
+    pengguna = request.user
+    aksi = request.POST.get('aksi', '')
+
+    # Form kosong/terisi data lama untuk ditampilkan. Kalau ada form yang dikirim, diganti di bawah
+    form_data = DataDiriForm(instance=pengguna)
+    form_foto = FotoForm(instance=pengguna)
+    form_password = PasswordChangeForm(pengguna)
+
+    if request.method == 'POST':
+        if aksi == 'data':
+            form_data = DataDiriForm(request.POST, instance=pengguna)
+            if form_data.is_valid():
+                form_data.save()
+                messages.success(request, 'Data diri berhasil diperbarui.')
+                return redirect('profil')
+
+        elif aksi == 'foto':
+            foto_lama = pengguna.foto.name if pengguna.foto else ''
+            form_foto = FotoForm(request.POST, request.FILES, instance=pengguna)   # FILES = file yang di-upload
+            if form_foto.is_valid():
+                form_foto.save()
+                if foto_lama and foto_lama != pengguna.foto.name:
+                    pengguna.foto.storage.delete(foto_lama)        # hapus file foto lama supaya tidak menumpuk
+                messages.success(request, 'Foto profil berhasil diganti.')
+                return redirect('profil')
+
+        elif aksi == 'hapus_foto':
+            if pengguna.foto:
+                pengguna.foto.delete(save=True)                    # hapus file + kosongkan kolom foto
+                messages.success(request, 'Foto profil dihapus.')
+            return redirect('profil')
+
+        elif aksi == 'password':
+            form_password = PasswordChangeForm(pengguna, request.POST)
+            if form_password.is_valid():
+                form_password.save()
+                update_session_auth_hash(request, form_password.user)   # supaya tidak otomatis logout
+                messages.success(request, 'Password berhasil diganti.')
+                return redirect('profil')
+
+        # Sampai sini berarti ada form yang tidak valid -> tampilkan lagi beserta pesan errornya
+        messages.error(request, 'Ada isian yang belum benar. Periksa kembali.')
+
+    # Jadwal mengajar mingguan (guru saja), dikelompokkan per hari
+    periode = Periode.objects.filter(aktif=True).first()
+    jadwal_per_hari = []
+    if periode and pengguna.peran == 'guru':
+        semua_jadwal = (
+            Jadwal.objects.filter(guru=pengguna, periode=periode)
+            .select_related('kelas', 'mata_pelajaran')
+            .order_by('hari', 'jam_mulai')
+        )
+        for nomor, nama in NAMA_HARI.items():
+            jadwal_per_hari.append({
+                'nama': nama,
+                'daftar': [j for j in semua_jadwal if j.hari == nomor],
+            })
+
+    konteks = {
+        'periode': periode,
+        'form_data': form_data,
+        'form_foto': form_foto,
+        'form_password': form_password,
+        'jadwal_per_hari': jadwal_per_hari,
+        'mapel_diajar': ambil_tugas_guru(pengguna, periode) if periode and pengguna.peran == 'guru' else [],
+        'kerangka': 'base_polos.html' if pengguna.peran == 'admin' else 'base_guru.html',
+    }
+    return render(request, 'akun/profil.html', konteks)

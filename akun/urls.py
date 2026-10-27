@@ -10,6 +10,7 @@ urlpatterns = [
     path('logout/', LogoutView.as_view(next_page='login'), name='logout'),
     path('dashboard/admin/', views.dashboard_admin, name='dashboard_admin'),
     path('dashboard/guru/', views.dashboard_guru, name='dashboard_guru'),
-        path('segera-hadir/<slug:fitur>/', views.segera_hadir, name='segera_hadir'),
+    path('profil/', views.profil, name='profil'),
+    path('segera-hadir/<slug:fitur>/', views.segera_hadir, name='segera_hadir'),
                                          
 ]

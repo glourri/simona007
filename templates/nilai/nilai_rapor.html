@@ -62,8 +62,9 @@
                     <tr>
                         <th class="kolom-no">No.</th>
                         <th class="kolom-nama">Nama siswa</th>
-                        {% for mapel, jumlah in kolom_mapel %}
+                        {% for mapel, jumlah, guru in kolom_mapel %}
                             <th class="tengah">{{ mapel.nama }}
+                                <div class="catatan-kolom">{{ guru }}</div>
                                 <div class="terisi {% if jumlah < jumlah_siswa %}kurang{% endif %}">{{ jumlah }}/{{ jumlah_siswa }} lengkap</div>
                             </th>
                         {% endfor %}

@@ -1,45 +1,97 @@
 /* =====================================================================
-   guru.css — tampilan halaman guru (sidebar, topbar, dashboard)
-   Warna mengikuti Figma: navy #1f3a5f, hijau toska #2f7d66 / #5bbf9f, krem #f5f4ef
+   guru.css — SEMUA TAMPILAN HALAMAN GURU
+   Dipakai oleh: base_guru.html, dashboard_guru.html, segera_hadir.html,
+                 input_nilai.html, rekap_nilai.html, nilai_rapor.html, profil.html
+
+   DAFTAR BAGIAN (cari pakai Ctrl + F, ketik nomornya, mis. "BAGIAN 8"):
+     BAGIAN 0  Warna utama (ganti di sini, semua halaman ikut berubah)
+     BAGIAN 1  Dasar halaman
+     BAGIAN 2  Tata letak (sidebar kiri + area kanan)
+     BAGIAN 3  Sidebar
+     BAGIAN 4  Avatar (lingkaran foto/inisial)
+     BAGIAN 5  Topbar (bilah putih paling atas)
+     BAGIAN 6  Judul halaman & tombol
+     BAGIAN 7  Kartu putih & kotak kosong
+     BAGIAN 8  Pop-up pesan (toast)
+     BAGIAN 9  Dashboard guru
+     BAGIAN 10 Kartu filter & tab jenis (Input, Rekap, Rapor)
+     BAGIAN 11 Tabel nilai (Input, Rekap, Rapor)
+     BAGIAN 12 Bilah simpan (Input Nilai)
+     BAGIAN 13 Tambahan Rekap & Rapor
+     BAGIAN 14 Profil Saya
+     BAGIAN 15 Tampilan HP & tablet
    ===================================================================== */
 
-* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* =====================================================================
+   BAGIAN 0 — WARNA UTAMA
+   Variabel CSS: ditulis sekali di sini, dipakai di bawah dengan var(--nama).
+   Kalau mau ganti warna tema, cukup ubah kode warna di bagian ini.
+   ===================================================================== */
+:root {
+    --navy: #1f3a5f;          /* sidebar */
+    --hijau: #2f7d66;         /* tombol utama, teks berhasil */
+    --hijau-terang: #5bbf9f;  /* menu aktif, garis, bar progres */
+    --hijau-muda: #e3efe9;    /* latar ikon & lencana hijau */
+    --krem: #f5f4ef;          /* latar seluruh halaman */
+    --teks: #1f3a35;          /* warna teks utama */
+    --abu: #7a8a86;           /* teks keterangan */
+    --garis: #e8e6df;         /* garis pinggir kartu */
+    --oranye: #b06f00;        /* status "belum" */
+    --merah: #b42318;         /* error */
+}
+
+
+/* =====================================================================
+   BAGIAN 1 — DASAR HALAMAN
+   ===================================================================== */
+* { margin: 0; padding: 0; box-sizing: border-box; }       /* hapus jarak bawaan browser */
 
 body {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    background: #f5f4ef;
-    color: #1f3a35;
+    font-family: 'Plus Jakarta Sans', sans-serif;          /* jenis huruf seluruh halaman */
+    background: var(--krem);                               /* warna latar halaman */
+    color: var(--teks);
     font-size: 14px;
 }
 
-a { color: inherit; text-decoration: none; }
+a { color: inherit; text-decoration: none; }               /* link tanpa garis bawah & warna biru */
 button { font-family: inherit; }
 
-.abu { display: block; color: #7a8a86; font-size: 12px; margin-top: 2px; }
+/* Teks kecil abu-abu (keterangan di bawah judul, NIS, dll.) */
+.abu { display: block; color: var(--abu); font-size: 12px; margin-top: 2px; }
 
-/* ===== TATA LETAK: sidebar kiri + area kanan ===== */
-.tata-letak { display: flex; min-height: 100vh; }
-.area-kanan { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.konten { padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; }
 
-/* ===== SIDEBAR ===== */
+/* =====================================================================
+   BAGIAN 2 — TATA LETAK: sidebar di kiri, isi halaman di kanan
+   ===================================================================== */
+.tata-letak { display: flex; min-height: 100vh; }          /* pembungkus seluruh halaman */
+.area-kanan { flex: 1; min-width: 0; display: flex; flex-direction: column; }   /* topbar + isi */
+.konten { padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; } /* isi tiap halaman; gap = jarak antar kartu */
+
+
+/* =====================================================================
+   BAGIAN 3 — SIDEBAR (menu biru tua di kiri)
+   ===================================================================== */
 .sidebar {
-    width: 240px; flex-shrink: 0;
-    background: #1f3a5f; color: #ffffff;
+    width: 240px; flex-shrink: 0;                          /* lebar sidebar */
+    background: var(--navy); color: #ffffff;
     padding: 24px 16px;
     display: flex; flex-direction: column;
-    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;   /* sidebar diam saat halaman di-scroll */
 }
+
+/* 3a. Logo "SIMONA 007" di atas sidebar */
 .sidebar-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; padding: 0 8px; }
-.logo-ikon {
+.logo-ikon {                                               /* kotak ikon gedung */
     width: 38px; height: 38px; border-radius: 8px;
     background: rgba(255, 255, 255, 0.15);
     display: flex; align-items: center; justify-content: center; font-size: 18px;
 }
-.logo-nama { font-size: 19px; font-weight: 800; }
-.logo-nama span { color: #7fd1b9; }
-.logo-sub { font-size: 9px; letter-spacing: 1px; opacity: 0.7; font-weight: 600; }
+.logo-nama { font-size: 19px; font-weight: 800; }          /* tulisan SIMONA */
+.logo-nama span { color: #7fd1b9; }                        /* angka 007 hijau */
+.logo-sub { font-size: 9px; letter-spacing: 1px; opacity: 0.7; font-weight: 600; }   /* SDN 007 LOA JANAN */
 
+/* 3b. Tulisan "RUANG GURU" + lencana "Guru" */
 .sidebar-judul {
     display: flex; justify-content: space-between; align-items: center;
     font-size: 10px; letter-spacing: 1px; opacity: 0.8; font-weight: 700;
@@ -47,67 +99,137 @@ button { font-family: inherit; }
 }
 .lencana { border: 1px solid rgba(255,255,255,0.4); border-radius: 4px; padding: 1px 8px; font-weight: 500; letter-spacing: 0; }
 
+/* 3c. Daftar menu (Dashboard, Isi Absensi, Input Nilai, ...) */
 .menu { display: flex; flex-direction: column; gap: 4px; }
-.menu a {
+.menu a {                                                  /* satu tombol menu */
     display: flex; align-items: center; gap: 10px;
     padding: 11px 12px; border-radius: 8px;
     font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.85);
 }
-.menu a:hover { background: rgba(255, 255, 255, 0.08); }
-.menu a.aktif { background: #5bbf9f; color: #12332b; }   /* menu yang sedang dibuka */
+.menu a:hover { background: rgba(255, 255, 255, 0.08); }  /* saat mouse di atas menu */
+.menu a.aktif { background: var(--hijau-terang); color: #12332b; }   /* menu halaman yang sedang dibuka */
 
+/* 3d. Bagian bawah sidebar: kotak tahun ajaran, kartu nama, tombol keluar */
 .sidebar-bawah { margin-top: auto; display: flex; flex-direction: column; gap: 14px; padding-top: 20px; }
-.kotak-tahun {
+.kotak-tahun {                                             /* kotak "Tahun Ajaran 2025/2026" */
     display: flex; align-items: center; gap: 10px;
     border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 12px;
 }
 .kotak-tahun .titik-hijau { margin-left: auto; }
-.kecil-terang { font-size: 11px; opacity: 0.75; }
-.kartu-pengguna { display: flex; align-items: center; gap: 10px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 14px; font-size: 12px; }
-.tombol-keluar {
+.kecil-terang { font-size: 11px; opacity: 0.75; }          /* teks kecil di sidebar */
+.kartu-pengguna {                                          /* foto + nama guru, bisa diklik ke Profil */
+    display: flex; align-items: center; gap: 10px; color: #fff;
+    border-top: 1px solid rgba(255,255,255,0.15); padding-top: 14px; font-size: 12px;
+}
+.kartu-pengguna:hover strong { text-decoration: underline; }
+.tombol-keluar {                                           /* tombol "Keluar" */
     width: 100%; display: flex; align-items: center; gap: 10px;
     background: none; border: none; color: #ffffff; font-size: 13px; cursor: pointer; padding: 4px 0;
 }
-.panah { margin-left: auto; }
+.panah { margin-left: auto; }                              /* ikon panah didorong ke kanan */
 
+
+/* =====================================================================
+   BAGIAN 4 — AVATAR (lingkaran berisi foto atau inisial "YS")
+   ===================================================================== */
 .avatar {
-    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-    background: #e3efe9; color: #2f7d66;
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;   /* border-radius 50% = bulat */
+    background: var(--hijau-muda); color: var(--hijau);
     display: flex; align-items: center; justify-content: center;
-    font-size: 12px; font-weight: 700;
+    font-size: 12px; font-weight: 700; overflow: hidden;
 }
-.avatar-kecil { width: 30px; height: 30px; font-size: 11px; border: 1px solid #d9e2de; }
-.titik-hijau { width: 7px; height: 7px; border-radius: 50%; background: #5bbf9f; display: inline-block; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }   /* foto dipotong rapi mengisi lingkaran */
+.avatar-kecil { width: 30px; height: 30px; font-size: 11px; border: 1px solid #d9e2de; }   /* avatar di topbar */
+.titik-hijau { width: 7px; height: 7px; border-radius: 50%; background: var(--hijau-terang); display: inline-block; }
 
-/* ===== TOPBAR ===== */
+
+/* =====================================================================
+   BAGIAN 5 — TOPBAR (bilah putih paling atas)
+   ===================================================================== */
 .topbar {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 16px 32px; background: #ffffff; border-bottom: 1px solid #e8e6df;
+    padding: 16px 32px; background: #ffffff; border-bottom: 1px solid var(--garis);
 }
-.breadcrumb { color: #7a8a86; font-size: 13px; }
+.breadcrumb { color: var(--abu); font-size: 13px; }        /* "Ruang Guru / Dashboard" */
 .breadcrumb span { margin: 0 6px; }
-.breadcrumb strong { color: #1f3a35; font-weight: 600; }
-.topbar-kanan { display: flex; align-items: center; gap: 14px; }
+.breadcrumb strong { color: var(--teks); font-weight: 600; }
+.breadcrumb a:hover { text-decoration: underline; }
+.topbar-kanan { display: flex; align-items: center; gap: 14px; }   /* semester, tombol Guru, lonceng, avatar */
 .pil-semester { font-size: 12px; color: #5d6b67; display: flex; align-items: center; gap: 6px; }
-.tombol-garis {
+.tombol-garis {                                            /* tombol "Guru ▾" */
     display: flex; align-items: center; gap: 6px;
     background: #fff; border: 1px solid #d9e2de; border-radius: 6px;
-    padding: 6px 10px; font-size: 12px; cursor: pointer; color: #1f3a35;
+    padding: 6px 10px; font-size: 12px; cursor: pointer; color: var(--teks);
 }
-.tombol-ikon { background: none; border: none; font-size: 17px; cursor: pointer; color: #1f3a35; }
+.tombol-ikon { background: none; border: none; font-size: 17px; cursor: pointer; color: var(--teks); }   /* lonceng */
+.tombol-menu { display: none; width: 36px; height: 36px; flex-shrink: 0; background: none; border: none;
+               font-size: 24px; cursor: pointer; color: var(--teks); }   /* tombol ☰, hanya muncul di HP */
+.lapisan { display: none; }                                /* latar gelap saat sidebar dibuka di HP */
 
-/* ===== JUDUL HALAMAN ===== */
+
+/* =====================================================================
+   BAGIAN 6 — JUDUL HALAMAN & TOMBOL
+   ===================================================================== */
 .judul-halaman { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.judul-halaman h1 { font-size: 26px; font-weight: 800; }
-.judul-halaman p { color: #7a8a86; margin-top: 4px; }
-.tombol-putih {
+.judul-halaman h1 { font-size: 26px; font-weight: 800; }   /* judul besar, mis. "Input Nilai" */
+.judul-halaman p { color: var(--abu); margin-top: 4px; }   /* kalimat di bawah judul */
+
+.tombol-putih {                                            /* tombol putih bergaris (Tambah ST, Pilih foto, dll.) */
     display: inline-flex; align-items: center; gap: 8px;
     background: #fff; border: 1px solid #d9e2de; border-radius: 8px;
-    padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer; color: #1f3a35;
+    padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--teks);
 }
 .tombol-putih:hover { background: #f7faf8; }
 
-/* ===== BANNER SAPAAN ===== */
+.tombol-utama {                                            /* tombol hijau (Simpan nilai, Simpan data, dll.) */
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--hijau); color: #fff; border: none; border-radius: 8px;
+    padding: 10px 20px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.tombol-utama:hover { background: #276a56; }
+
+.tombol-teks-merah { background: none; border: none; color: var(--merah); font-size: 12px; cursor: pointer; text-decoration: underline; }   /* "Hapus foto" */
+
+
+/* =====================================================================
+   BAGIAN 7 — KARTU PUTIH & KOTAK KOSONG
+   ===================================================================== */
+.kartu { background: #fff; border: 1px solid var(--garis); border-radius: 12px; padding: 20px 22px; }   /* kotak putih bersudut bulat */
+.kartu h3 { font-size: 15px; font-weight: 700; }           /* judul di dalam kartu */
+
+.kosong-kecil { color: var(--abu); font-size: 12px; margin-top: 12px; line-height: 1.6; }   /* teks "belum ada data" */
+.kotak-placeholder {                                       /* kotak bergaris putus-putus (grafik/halaman belum ada) */
+    margin-top: 16px; min-height: 200px; border: 2px dashed #d9e2de; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    color: var(--abu); text-align: center; padding: 20px;
+}
+.kotak-placeholder i { font-size: 28px; color: #9cc5b0; }
+.kotak-placeholder.besar { min-height: 320px; }
+
+.chip { font-size: 11px; padding: 3px 8px; border-radius: 20px; background: #f0eee8; color: #5d6b67; }   /* label kecil bulat */
+.chip-ok { background: var(--hijau-muda); color: var(--hijau); }
+.chip-belum { background: #fbf0dc; color: var(--oranye); }
+
+
+/* =====================================================================
+   BAGIAN 8 — POP-UP PESAN (toast) di pojok kanan atas
+   ===================================================================== */
+#wadah-toast { position: fixed; top: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+    min-width: 280px; max-width: 380px; padding: 12px 14px; border-radius: 8px; color: white;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: opacity 0.5s;
+}
+.toast-success { background: var(--hijau); }               /* hijau: berhasil */
+.toast-error   { background: var(--merah); }               /* merah: gagal */
+.toast-info    { background: var(--navy); }                /* navy: info */
+.tutup-toast { background: none; border: none; color: white; font-size: 18px; cursor: pointer; line-height: 1; }   /* tombol × */
+
+
+/* =====================================================================
+   BAGIAN 9 — DASHBOARD GURU
+   ===================================================================== */
+/* 9a. Banner hijau "Selamat pagi, ..." */
 .banner {
     display: flex; justify-content: space-between; align-items: center; gap: 20px;
     background: #e3eee8; border: 1px solid #cfe0d7; border-radius: 14px; padding: 26px 30px;
@@ -115,224 +237,240 @@ button { font-family: inherit; }
 .banner-label { font-size: 10px; letter-spacing: 1px; font-weight: 700; color: #3d6e5f; margin-bottom: 8px; }
 .banner h2 { font-size: 24px; font-weight: 800; margin-bottom: 10px; }
 .banner p { color: #4d5d59; line-height: 1.7; }
-.banner-info { display: flex; gap: 10px; font-size: 12px; color: #5d6b67; margin-top: 14px; }
-.banner-gambar { width: 230px; flex-shrink: 0; }
+.banner-info { display: flex; gap: 10px; font-size: 12px; color: #5d6b67; margin-top: 14px; }   /* tanggal + tahun ajaran */
+.banner-gambar { width: 230px; flex-shrink: 0; }           /* gambar sekolah */
 
-/* ===== KARTU ===== */
-.kartu {
-    background: #fff; border: 1px solid #e8e6df; border-radius: 12px; padding: 20px 22px;
-}
-.kartu h3 { font-size: 15px; font-weight: 700; }
+/* 9b. Susunan kartu: 3 kolom (Absensi, Input Nilai, Kehadiran) dan 2 kolom (Tren, Jadwal) */
 .baris-kartu { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
 .baris-dua { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
 
+/* 9c. Kartu pintasan yang bisa diklik */
 .kartu-pintasan { display: flex; align-items: center; gap: 14px; transition: border-color 0.2s; }
-.kartu-pintasan:hover { border-color: #5bbf9f; }
+.kartu-pintasan:hover { border-color: var(--hijau-terang); }
 .kartu-pintasan strong { font-size: 15px; }
 
+/* 9d. Kotak ikon kecil berwarna */
 .ikon-kotak {
     width: 38px; height: 38px; border-radius: 8px; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center; font-size: 17px;
 }
-.ikon-kotak.hijau { background: #e3efe9; color: #2f7d66; }
+.ikon-kotak.hijau { background: var(--hijau-muda); color: var(--hijau); }
 .ikon-kotak.kuning { background: #fbf0dc; color: #c58a1d; }
 .ikon-kotak.hijau-muda { background: #eef5f1; color: #3d6e5f; }
 
-.kosong-kecil { color: #7a8a86; font-size: 12px; margin-top: 12px; line-height: 1.6; }
-.kotak-placeholder {
-    margin-top: 16px; min-height: 200px; border: 2px dashed #d9e2de; border-radius: 10px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    color: #7a8a86; text-align: center; padding: 20px;
-}
-.kotak-placeholder i { font-size: 28px; color: #9cc5b0; }
-.kotak-placeholder.besar { min-height: 320px; }
-
-/* Jadwal hari ini */
+/* 9e. Daftar Jadwal Mengajar Hari Ini */
 .baris-jadwal { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #f0eee8; }
 .baris-jadwal:last-child { border-bottom: none; }
-.lencana-tautan {
+.lencana-tautan {                                          /* tombol kecil hijau "Input nilai" / "Buka" */
     margin-left: auto; font-size: 11px; font-weight: 600; white-space: nowrap;
-    color: #2f7d66; background: #e3efe9; border: 1px solid #c6e0d4; border-radius: 6px; padding: 4px 10px;
+    color: var(--hijau); background: var(--hijau-muda); border: 1px solid #c6e0d4; border-radius: 6px; padding: 4px 10px;
 }
 .lencana-tautan:hover { background: #d3e8de; }
 
-/* Progres nilai */
+/* 9f. Progres Nilai Semester Ini */
 .baris-progres {
     display: grid; grid-template-columns: 1.2fr 1.6fr 1.6fr auto; align-items: center; gap: 16px;
     padding: 14px 0; border-bottom: 1px solid #f0eee8;
 }
 .baris-progres:last-child { border-bottom: none; }
-.progres-detail { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { font-size: 11px; padding: 3px 8px; border-radius: 20px; background: #f0eee8; color: #5d6b67; }
-.chip-ok { background: #e3efe9; color: #2f7d66; }
-.chip-belum { background: #fbf0dc; color: #b06f00; }
-.progres-bar { height: 8px; background: #f0eee8; border-radius: 8px; overflow: hidden; }
-.progres-bar progress { width: 100%; height: 100%; display: block; border: none; appearance: none; }
-.progres-bar progress::-webkit-progress-bar { background: #f0eee8; }
-.progres-bar progress::-webkit-progress-value { background: #5bbf9f; border-radius: 8px; }
-.progres-bar progress::-moz-progress-bar { background: #5bbf9f; border-radius: 8px; }
+.progres-detail { display: flex; gap: 6px; flex-wrap: wrap; }   /* chip ST / ASTS / ASAS */
+.progres-bar { height: 8px; background: #f0eee8; border-radius: 8px; overflow: hidden; }   /* bar abu */
+.progres-bar div { height: 100%; background: var(--hijau-terang); border-radius: 8px; }   /* isi bar hijau */
 
-/* ===== POP-UP PESAN (toast) ===== */
-#wadah-toast { position: fixed; top: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
-.toast {
-    min-width: 280px; max-width: 380px; padding: 12px 14px; border-radius: 8px; color: white;
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: opacity 0.5s;
-}
-.toast-success { background: #2f7d66; }
-.toast-error   { background: #b42318; }
-.toast-info    { background: #1f3a5f; }
-.tutup-toast { background: none; border: none; color: white; font-size: 18px; cursor: pointer; line-height: 1; }
 
-/* ===== LAYAR KECIL (HP / tablet) ===== */
-/* Tombol hamburger & lapisan gelap: disembunyikan di laptop */
-.tombol-menu { display: none; width: 36px; height: 36px; flex-shrink: 0; background: none; border: none; font-size: 24px; cursor: pointer; color: #1f3a35; }
-.lapisan { display: none; }
-
-/* ===== LAYAR KECIL: tablet & HP (lebar layar 900px ke bawah) ===== */
-@media (max-width: 900px) {
-    /* Sidebar disembunyikan ke kiri layar, muncul kalau diberi class "terbuka" */
-    .sidebar {
-        position: fixed; left: 0; top: 0; z-index: 60;
-        transform: translateX(-100%);           /* geser keluar layar sebesar lebarnya sendiri */
-        transition: transform 0.25s;
-    }
-    .sidebar.terbuka { transform: translateX(0); }
-    .lapisan.terbuka { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 50; }
-    .tombol-menu { display: block; }
-
-    .topbar { padding: 12px 16px; gap: 10px; }
-    .topbar-kanan { gap: 10px; }
-    .pil-semester, .tombol-garis { display: none; }   /* topbar sempit: sembunyikan yang kurang penting */
-    .breadcrumb { margin-right: auto; }
-
-    .konten { padding: 20px 16px; }
-    .judul-halaman { flex-direction: column; }
-    .judul-halaman h1 { font-size: 22px; }
-    .banner { padding: 20px; }
-    .banner h2 { font-size: 20px; }
-    .banner-info { flex-direction: column; gap: 4px; }
-    .banner-gambar { display: none; }
-
-    .baris-kartu, .baris-dua { grid-template-columns: 1fr; }
-    .baris-progres { grid-template-columns: 1fr; gap: 8px; }
-    .baris-progres .lencana-tautan { margin-left: 0; justify-self: start; }
-    #wadah-toast { left: 16px; right: 16px; }
-    .toast { min-width: 0; max-width: none; }
-}
-
-/*===================================================================
-    HALAMAN INPUT NILAI
-===================================================================*/
-
-/* Kartu filter */
-.baris-filter { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+/* =====================================================================
+   BAGIAN 10 — KARTU FILTER & TAB JENIS (Input Nilai, Rekap, Rapor)
+   ===================================================================== */
+.baris-filter { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }   /* dropdown kelas (lebar) + semester */
 .isian-filter { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5d6b67; }
-.isian-filter select, .label-semester {
+.isian-filter select, .label-semester {                    /* kotak dropdown & label semester */
     height: 40px; padding: 0 12px; border: 1px solid #d9e2de; border-radius: 8px;
-    font-family: inherit; font-size: 13px; color: #1f3a35; background: #fff;
+    font-family: inherit; font-size: 13px; color: var(--teks); background: #fff;
 }
 .label-semester { display: flex; align-items: center; gap: 8px; background: #f7f6f2; }
 
-/* Tab jenis penilaian */
+/* Tab ST | ASTS | ASAS | Harian */
 .tab-jenis { display: flex; gap: 6px; margin-top: 16px; flex-wrap: wrap; }
 .tab-jenis a {
     padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 600;
     border: 1px solid #d9e2de; color: #5d6b67; background: #fff;
 }
-.tab-jenis a:hover { border-color: #5bbf9f; }
-.tab-jenis a.aktif { background: #2f7d66; border-color: #2f7d66; color: #fff; }
+.tab-jenis a:hover { border-color: var(--hijau-terang); }
+.tab-jenis a.aktif { background: var(--hijau); border-color: var(--hijau); color: #fff; }   /* tab yang dipilih */
 
-/* Kotak info hijau */
+/* Kotak info hijau ("Isi nilai 0–100 ...", "Mode pantau") */
 .kotak-info {
     display: flex; gap: 10px; align-items: flex-start;
     background: #e3eee8; border: 1px solid #cfe0d7; border-radius: 10px;
     padding: 12px 16px; font-size: 12px; color: #3d5a52; line-height: 1.6;
 }
-.kotak-info i { color: #2f7d66; margin-top: 1px; }
+.kotak-info i { color: var(--hijau); margin-top: 1px; }
 
-/* Kartu tabel */
+
+/* =====================================================================
+   BAGIAN 11 — TABEL NILAI (Input Nilai, Rekap, Rapor)
+   ===================================================================== */
+/* 11a. Kartu yang berisi tabel + bagian judulnya */
 .kartu-tabel { padding: 0; }
 .kepala-tabel { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 22px; flex-wrap: wrap; }
-.form-tambah { display: flex; gap: 8px; flex-wrap: wrap; }
+.form-tambah { display: flex; gap: 8px; flex-wrap: wrap; }  /* tombol "Tambah ST" (+ isian catatan harian) */
 .isian-catatan { height: 40px; padding: 0 12px; border: 1px solid #d9e2de; border-radius: 8px; font-family: inherit; min-width: 220px; }
+.kartu-tabel .kotak-placeholder { margin: 0 22px 22px; }
 
-/* Tabel bisa digeser ke samping */
+/* 11b. Pembungkus tabel: bisa digeser ke samping kalau tabel lebar */
 .tabel-geser { overflow-x: auto; border-top: 1px solid #ece9e1; }
+.kartu-tabel > .tabel-geser:last-child { border-radius: 0 0 12px 12px; }
+
+/* 11c. Tabelnya */
 .tabel-nilai { width: 100%; border-collapse: collapse; font-size: 13px; }
-.tabel-nilai th {
+.tabel-nilai th {                                          /* baris judul kolom (abu muda) */
     background: #f7f6f2; color: #5d6b67; font-weight: 600; font-size: 12px;
     text-align: left; padding: 12px 14px; border-bottom: 1px solid #ece9e1; white-space: nowrap;
 }
 .tabel-nilai td { padding: 10px 14px; border-bottom: 1px solid #f0eee8; background: #fff; vertical-align: middle; }
-.tabel-nilai tbody tr:hover td { background: #fafaf7; }
+.tabel-nilai tbody tr:hover td { background: #fafaf7; }    /* baris disorot saat mouse di atasnya */
 
-/* Kolom No & Nama tetap diam saat tabel digeser (sticky) */
+/* 11d. Kolom No & Nama tetap diam saat tabel digeser */
 .kolom-no { width: 48px; min-width: 48px; position: sticky; left: 0; z-index: 2; }
 .kolom-nama { min-width: 190px; position: sticky; left: 48px; z-index: 2; box-shadow: 1px 0 0 #ece9e1; }
 th.kolom-no, th.kolom-nama { z-index: 3; }
 .kolom-angka { min-width: 110px; }
 
+/* 11e. Isi judul kolom: "ST Bab 1 🗑", catatan, "5/5 terisi" */
 .judul-kolom { display: flex; align-items: center; gap: 6px; }
-.tombol-hapus { background: none; border: none; color: #c0392b; cursor: pointer; font-size: 13px; padding: 2px; }
+.tombol-hapus { background: none; border: none; color: #c0392b; cursor: pointer; font-size: 13px; padding: 2px; }   /* ikon tong sampah */
 .tombol-hapus:hover { color: #8e1f13; }
-.catatan-kolom { font-weight: 400; color: #7a8a86; font-size: 11px; margin-top: 2px; white-space: normal; }
-.terisi { font-weight: 500; font-size: 11px; color: #2f7d66; margin-top: 2px; }
-.terisi.kurang { color: #b06f00; }
+.catatan-kolom { font-weight: 400; color: var(--abu); font-size: 11px; margin-top: 2px; white-space: normal; }
+.terisi { font-weight: 500; font-size: 11px; color: var(--hijau); margin-top: 2px; }   /* "5/5 terisi" hijau */
+.terisi.kurang { color: var(--oranye); }                   /* belum penuh -> oranye */
 
+/* 11f. Kotak isian angka nilai */
 .isian-nilai {
     width: 70px; height: 38px; text-align: center;
     border: 1px solid #d9e2de; border-radius: 8px; background: #f7faf8;
-    font-family: inherit; font-size: 14px; font-weight: 600; color: #1f3a35;
+    font-family: inherit; font-size: 14px; font-weight: 600; color: var(--teks);
 }
-.isian-nilai:focus { outline: none; border-color: #2f7d66; background: #fff; box-shadow: 0 0 0 3px rgba(47,125,102,0.15); }
-.error-isian { border: 2px solid #b42318; background: #fdf1f0; }
-.teks-error { color: #b42318; font-size: 11px; margin-top: 4px; max-width: 140px; white-space: normal; }
+.isian-nilai:focus { outline: none; border-color: var(--hijau); background: #fff; box-shadow: 0 0 0 3px rgba(47,125,102,0.15); }
+.error-isian { border: 2px solid var(--merah); background: #fdf1f0; }   /* kotak merah kalau nilai salah */
+.teks-error { color: var(--merah); font-size: 11px; margin-top: 4px; max-width: 140px; white-space: normal; }
 
-/* Bilah simpan menempel di bawah layar */
+
+/* =====================================================================
+   BAGIAN 12 — BILAH SIMPAN (Input Nilai), menempel di bawah layar
+   ===================================================================== */
 .bilah-simpan {
     position: sticky; bottom: 0; z-index: 5;
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
     padding: 14px 22px; background: #fff; border-top: 1px solid #ece9e1;
     box-shadow: 0 -4px 12px rgba(0,0,0,0.04); border-radius: 0 0 12px 12px;
 }
-.status-simpan { font-size: 12px; color: #2f7d66; }
-.status-berubah { color: #b06f00; font-weight: 600; }
-.status-error { color: #b42318; font-weight: 600; }
-.tombol-utama {
-    display: inline-flex; align-items: center; gap: 8px;
-    background: #2f7d66; color: #fff; border: none; border-radius: 8px;
-    padding: 10px 20px; font-size: 13px; font-weight: 700; cursor: pointer;
-}
-.tombol-utama:hover { background: #276a56; }
-
-.kartu-tabel .kotak-placeholder { margin: 0 22px 22px; }
-
-@media (max-width: 900px) {
-    .baris-filter { grid-template-columns: 1fr; }
-    .kepala-tabel { padding: 16px; }
-    .form-tambah, .isian-catatan { width: 100%; }
-    .kolom-nama { min-width: 150px; }
-    .kolom-no { width: 36px; min-width: 36px; }
-    .kolom-nama { left: 36px; }
-    .bilah-simpan { padding: 12px 16px; }
-    .status-simpan { font-size: 11px; }
-}
-
+.status-simpan { font-size: 12px; color: var(--hijau); }   /* "Semua nilai sudah tersimpan." */
+.status-berubah { color: var(--oranye); font-weight: 600; }   /* "Ada perubahan yang belum disimpan." */
+.status-error { color: var(--merah); font-weight: 600; }   /* "Ada nilai yang perlu diperbaiki." */
 
 
 /* =====================================================================
-   HALAMAN REKAP NILAI (memakai juga gaya tabel dari Input Nilai)
+   BAGIAN 13 — TAMBAHAN REKAP & RAPOR
    ===================================================================== */
 .tabel-rekap td { padding: 14px; }
-.tengah { text-align: center !important; }
-.kolom-tp { background: #eef6f2 !important; font-weight: 700; color: #1f5c4a; }
-.strip { color: #c0c7c4; }
-.lencana-status {
+.tengah { text-align: center !important; }                 /* isi kolom di tengah */
+.kolom-tp { background: #eef6f2 !important; font-weight: 700; color: #1f5c4a; }   /* kolom Nilai Akhir hijau muda */
+.strip { color: #c0c7c4; }                                 /* tanda "–" untuk nilai kosong */
+.lencana-status {                                          /* lencana "Lengkap" / "Belum lengkap" */
     display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
     font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
 }
-.lencana-status.ok { background: #e3efe9; color: #2f7d66; }
-.lencana-status.belum { background: #fbf0dc; color: #b06f00; }
-.catatan-bawah { font-size: 11px; color: #7a8a86; padding: 12px 22px 16px; border-top: 1px solid #f0eee8; }
-.kartu-tabel > .tabel-geser:last-child { border-radius: 0 0 12px 12px; }   /* sudut bawah tabel ikut membulat */
+.lencana-status.ok { background: var(--hijau-muda); color: var(--hijau); }
+.lencana-status.belum { background: #fbf0dc; color: var(--oranye); }
+.catatan-bawah { font-size: 11px; color: var(--abu); padding: 12px 22px 16px; border-top: 1px solid #f0eee8; }   /* keterangan rumus */
+
+
+/* =====================================================================
+   BAGIAN 14 — PROFIL SAYA
+   ===================================================================== */
+/* 14a. Susunan: kartu identitas (kiri, 320px) + form (kanan) */
+.grid-profil { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+.kolom-form { display: flex; flex-direction: column; gap: 16px; }
+
+/* 14b. Kartu identitas: foto besar, nama, daftar data */
+.kartu-identitas { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.foto-besar {                                              /* lingkaran foto besar */
+    width: 110px; height: 110px; border-radius: 50%; overflow: hidden; margin-bottom: 8px;
+    background: var(--hijau-muda); color: var(--hijau); font-size: 36px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; border: 4px solid #f0f6f3;
+}
+.foto-besar img { width: 100%; height: 100%; object-fit: cover; }
+.daftar-data {                                             /* Username / NIP / Mengajar, dua kolom */
+    width: 100%; text-align: left; margin: 14px 0; font-size: 13px;
+    display: grid; grid-template-columns: 90px 1fr; gap: 8px 10px;
+    border-top: 1px solid #f0eee8; padding-top: 14px;
+}
+.daftar-data dt { color: var(--abu); }                     /* label kiri (abu) */
+.daftar-data dd { font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px; }   /* isi kanan (tebal) */
+.form-foto { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pilih-file { cursor: pointer; }
+
+/* 14c. Form Data Diri & Ganti Password: label di atas, kotak isian lebar penuh */
+.form-tumpuk { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+.isian-form { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5d6b67; }
+.isian-form input {
+    height: 40px; padding: 0 12px; border: 1px solid #d9e2de; border-radius: 8px;
+    font-family: inherit; font-size: 14px; color: var(--teks); width: 100%;
+}
+.isian-form input:focus { outline: none; border-color: var(--hijau); box-shadow: 0 0 0 3px rgba(47,125,102,0.15); }
+.isian-form .helptext, .isian-form ul { font-size: 11px; color: var(--abu); padding-left: 16px; }   /* petunjuk bawaan Django */
+
+/* 14d. Jadwal mingguan: 6 kolom Senin–Sabtu */
+.isian-form .teks-error { max-width: none; }               /* pesan error di form profil boleh selebar kotaknya */
+.grid-jadwal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 16px; }
+.nama-hari { font-size: 12px; font-weight: 700; color: #5d6b67; padding-bottom: 8px; border-bottom: 2px solid var(--hijau-muda); margin-bottom: 8px; }
+.slot-jadwal { background: #f3f8f5; border-left: 3px solid var(--hijau-terang); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 12px; }
+.slot-kosong { color: #c0c7c4; font-size: 12px; }
+
+
+/* =====================================================================
+   BAGIAN 15 — TAMPILAN HP & TABLET (layar 900px ke bawah)
+   Aturan di dalam @media hanya berlaku di layar kecil.
+   ===================================================================== */
+@media (max-width: 900px) {
+    /* Sidebar disembunyikan ke kiri, muncul saat tombol ☰ diklik (class "terbuka") */
+    .sidebar { position: fixed; left: 0; top: 0; z-index: 60; transform: translateX(-100%); transition: transform 0.25s; }
+    .sidebar.terbuka { transform: translateX(0); }
+    .lapisan.terbuka { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 50; }
+    .tombol-menu { display: block; }
+
+    /* Topbar & isi halaman lebih rapat */
+    .topbar { padding: 12px 16px; gap: 10px; }
+    .topbar-kanan { gap: 10px; }
+    .pil-semester, .tombol-garis { display: none; }
+    .breadcrumb { margin-right: auto; }
+    .konten { padding: 20px 16px; }
+    .judul-halaman { flex-direction: column; }
+    .judul-halaman h1 { font-size: 22px; }
+
+    /* Dashboard: kartu tersusun ke bawah, gambar sekolah disembunyikan */
+    .banner { padding: 20px; }
+    .banner h2 { font-size: 20px; }
+    .banner-info { flex-direction: column; gap: 4px; }
+    .banner-gambar { display: none; }
+    .baris-kartu, .baris-dua { grid-template-columns: 1fr; }
+    .baris-progres { grid-template-columns: 1fr; gap: 8px; }
+    .baris-progres .lencana-tautan { margin-left: 0; justify-self: start; }
+
+    /* Pop-up selebar layar */
+    #wadah-toast { left: 16px; right: 16px; }
+    .toast { min-width: 0; max-width: none; }
+
+    /* Input/Rekap/Rapor */
+    .baris-filter { grid-template-columns: 1fr; }
+    .kepala-tabel { padding: 16px; }
+    .form-tambah, .isian-catatan { width: 100%; }
+    .kolom-no { width: 36px; min-width: 36px; }
+    .kolom-nama { min-width: 150px; left: 36px; }
+    .bilah-simpan { padding: 12px 16px; }
+    .status-simpan { font-size: 11px; }
+
+    /* Profil: kartu identitas di atas, form di bawah; jadwal 2 kolom */
+    .grid-profil { grid-template-columns: 1fr; }
+    .grid-jadwal { grid-template-columns: 1fr 1fr; }
+}

@@ -1,0 +1,18 @@
+{% extends 'base_guru.html' %}
+
+{% block judul %}{{ nama_fitur }}{% endblock %}
+{% block breadcrumb %}{{ nama_fitur }}{% endblock %}
+
+{% block konten %}
+<div class="judul-halaman">
+    <div>
+        <h1>{{ nama_fitur }}</h1>
+        <p>Halaman ini sedang disiapkan.</p>
+    </div>
+</div>
+<section class="kartu kotak-placeholder besar">
+    <i class="bi bi-tools"></i>
+    <p><strong>{{ nama_fitur }}</strong> segera hadir.</p>
+    <a class="tombol-putih" href="{% url 'dashboard_guru' %}"><i class="bi bi-arrow-left"></i> Kembali ke Dashboard</a>
+</section>
+{% endblock %}

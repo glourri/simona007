@@ -4,13 +4,13 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Max, Q
-from django.http import HttpResponse  
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
-from openpyxl import Workbook   
+from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.utils import get_column_letter 
+from openpyxl.utils import get_column_letter
 
 from master.models import Jadwal, Kelas, MataPelajaran, Periode, Siswa
 
@@ -139,27 +139,27 @@ def input_nilai(request):
             # Ada yang salah -> TIDAK ADA yang disimpan, isian guru tetap ditampilkan untuk dibetulkan
             messages.error(request, f'{len(kesalahan)} nilai belum benar. Perbaiki kotak yang ditandai merah, lalu simpan lagi.')
         else:
-            baru = diubah = dihapus = 0
+            baru = diubah = dihapus = 0                      # BARU: penghitung untuk isi pesan pop-up
             for (kolom, siswa), angka in hasil.items():
                 lama = tersimpan.get((kolom.id, siswa.id))
                 if angka is None:
                     if lama:
-                        lama.delete()          # hapus nilai yang sudah ada
+                        lama.delete()                        # kotak dikosongkan -> nilai lama dihapus
                         dihapus += 1
                 elif lama:
                     if lama.angka != angka:
-                        lama.angka = angka
+                        lama.angka = angka                   # nilai berubah -> diperbarui
                         lama.save()
                         diubah += 1
                 else:
-                    Nilai.objects.create(penilaian=kolom, siswa=siswa, angka=angka)
+                    Nilai.objects.create(penilaian=kolom, siswa=siswa, angka=angka)   # nilai baru
                     baru += 1
 
-            # BARU : PESAN POP UP BUAT APA SAJA
+            # BARU: pesan pop-up menyebut apa saja yang berubah
             if baru + diubah + dihapus == 0:
-                messages.info(request, 'Tidak ada perubahan nilai. Semua nilai sudah tersimpan sebelumnya.')
+                messages.info(request, 'Tidak ada perubahan. Semua nilai sudah tersimpan sebelumnya.')
             else:
-                messages.success(request, f'Nilai berhasil disimpan. Baru: {baru}, Diubah: {diubah}, Dihapus: {dihapus}.')
+                messages.success(request, f'Nilai berhasil disimpan: {baru} baru, {diubah} diubah, {dihapus} dihapus.')
             return redirect(alamat_kembali(kelas.id, mapel.id, jenis))
 
     # ---------- SIAPKAN TABEL ----------
@@ -248,24 +248,21 @@ def hapus_kolom(request, pk):
 
 
 # =====================================================================
-# 🆕 BARU — MESIN REKAP: dipakai Rekap guru, Rekap Nilai Sekolah (admin), dan Export Excel
+# MESIN REKAP: dipakai Rekap guru, Rekap Nilai Sekolah (admin), dan Export Excel
 # =====================================================================
 
 def susun_rekap(kelas, mapel, periode, termasuk_nonaktif=False):
     """Susun tabel rekap satu kelas + satu mapel + satu periode.
     termasuk_nonaktif=True dipakai admin: siswa nonaktif tetap ditampilkan (dengan keterangan)."""
-    # Admin: semua siswa di kelas. Guru: siswa aktif saja
     siswa_qs = kelas.siswa.all() if termasuk_nonaktif else kelas.siswa.filter(aktif=True)
     siswa_list = list(siswa_qs.order_by('-aktif', 'nama_lengkap'))   # siswa aktif dulu, nonaktif di bawah
 
-    # Semua kolom penilaian untuk kelas + mapel + periode ini, dipisah per jenis
     semua_kolom = Penilaian.objects.filter(periode=periode, kelas=kelas, mata_pelajaran=mapel)
     kolom_st = list(semua_kolom.filter(jenis=Penilaian.Jenis.ST).order_by('bab'))
     kolom_harian = list(semua_kolom.filter(jenis=Penilaian.Jenis.HARIAN).order_by('tanggal', 'id'))
     ada_asts = semua_kolom.filter(jenis=Penilaian.Jenis.ASTS).exists()
     ada_asas = semua_kolom.filter(jenis=Penilaian.Jenis.ASAS).exists()
 
-    # Ambil semua nilai sekaligus. Kunci: (id kolom, id siswa) -> angka
     tersimpan = {
         (n.penilaian_id, n.siswa_id): n.angka
         for n in Nilai.objects.filter(penilaian__in=semua_kolom)
@@ -309,7 +306,7 @@ def susun_rekap(kelas, mapel, periode, termasuk_nonaktif=False):
 
 
 # =====================================================================
-# ✏️ DIUBAH — HALAMAN GURU: REKAP & RIWAYAT NILAI (per mapel)
+# HALAMAN GURU: REKAP & RIWAYAT NILAI (per mapel)
 # =====================================================================
 
 @login_required
@@ -332,8 +329,7 @@ def rekap_nilai(request):
         'mapel': mapel,
     }
     if kelas is not None:
-        # DIUBAH: dulu tabelnya disusun di sini (panjang), sekarang cukup panggil mesin rekap
-        konteks.update(susun_rekap(kelas, mapel, periode))   # termasuk_nonaktif=False -> siswa aktif saja
+        konteks.update(susun_rekap(kelas, mapel, periode))   # pakai mesin rekap (siswa aktif saja)
     return render(request, 'nilai/rekap_nilai.html', konteks)
 
 
@@ -360,13 +356,14 @@ def nilai_rapor(request):
     kelas = pilihan_kelas.filter(id=kelas_id).first() if kelas_id.isdigit() else None
 
     konteks = {
-        #BARU: kerangka halaman. guru -> layout guru (sidebar). admin -> kerangka polos sementara
-        'kerangka': 'base_polos.html' if request.user.peran == 'admin' else 'base_guru.html',
         'periode': periode,
         'pilihan_kelas': pilihan_kelas,
         'kelas_id': kelas_id,
         'kelas': kelas,
         'hanya_memantau': request.user.peran == 'admin',      # True kalau admin -> tampilkan "mode pantau"
+        # BARU: kerangka halaman. Guru -> layout guru (sidebar). Admin -> kerangka polos sementara,
+        # nanti diganti 'base_admin.html' setelah layout admin Kajol masuk
+        'kerangka': 'base_polos.html' if request.user.peran == 'admin' else 'base_guru.html',
     }
     if kelas is None or periode is None:
         return render(request, 'nilai/nilai_rapor.html', konteks)
@@ -396,9 +393,18 @@ def nilai_rapor(request):
             'lengkap': None not in nilai_akhir_list,           # lengkap kalau SEMUA mapel sudah ada TP-nya
         })
 
+    # BARU: nama guru pengampu tiap mapel di kelas ini (dari Jadwal), supaya wali kelas tahu harus menghubungi siapa
+    guru_per_mapel = []
+    for mapel in mapel_list:
+        nama_guru = sorted({
+            j.guru.nama_lengkap or j.guru.username
+            for j in Jadwal.objects.filter(kelas=kelas, periode=periode, mata_pelajaran=mapel).select_related('guru')
+        })
+        guru_per_mapel.append(', '.join(nama_guru))
+
     konteks.update({
-        # zip memasangkan dua daftar: (Matematika, 1), (IPA, 0), ...
-        'kolom_mapel': list(zip(mapel_list, lengkap_per_mapel)),
+        # zip memasangkan tiga daftar: (Matematika, 1, 'Bu Siti'), (IPA, 0, 'Pak Budi'), ...
+        'kolom_mapel': list(zip(mapel_list, lengkap_per_mapel, guru_per_mapel)),
         'baris_list': baris_list,
         'jumlah_siswa': len(siswa_list),
         'jumlah_lengkap': sum(1 for baris in baris_list if baris['lengkap']),
@@ -499,15 +505,12 @@ def monitoring_nilai(request):
     return render(request, 'nilai/monitoring_nilai.html', konteks)
 
 
-    
-
 # =====================================================================
-# BARU — HALAMAN ADMIN: REKAP NILAI SEKOLAH
+# HALAMAN ADMIN: REKAP NILAI SEKOLAH
 # =====================================================================
 
 @login_required
 def rekap_sekolah(request):
-    # Penjaga pintu: khusus admin
     if request.user.peran != 'admin':
         return redirect('dashboard_guru')
 
@@ -519,7 +522,6 @@ def rekap_sekolah(request):
     else:
         periode = pilihan_periode.filter(aktif=True).first()
 
-    # Kelas dan mapel yang dipilih (None kalau belum dipilih)
     kelas_id = request.GET.get('kelas', '')
     mapel_id = request.GET.get('mapel', '')
     kelas = Kelas.objects.filter(id=kelas_id).first() if kelas_id.isdigit() else None
@@ -535,14 +537,12 @@ def rekap_sekolah(request):
     }
     # Tabel baru disusun kalau periode, kelas, dan mapel sudah dipilih semua
     if periode and kelas and mapel:
-        konteks.update(susun_rekap(kelas, mapel, periode, termasuk_nonaktif=True))   # admin: siswa nonaktif ikut
+        konteks.update(susun_rekap(kelas, mapel, periode, termasuk_nonaktif=True))
     return render(request, 'nilai/rekap_sekolah.html', konteks)
 
 
-
-
 # =====================================================================
-# EXPORT EXCEL: unduh rekap nilai sekolah jadi file .xlsx (khusus admin)
+# 🆕 BARU — EXPORT EXCEL: unduh rekap nilai sekolah jadi file .xlsx (khusus admin)
 # =====================================================================
 
 @login_required

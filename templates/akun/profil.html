@@ -1,0 +1,117 @@
+{# "kerangka" dikirim dari views: base_guru.html untuk guru, base_polos.html untuk admin #}
+{% extends kerangka %}
+
+{% block judul %}Profil Saya{% endblock %}
+{% block breadcrumb %}Profil Saya{% endblock %}
+
+{% block konten %}
+
+<div class="judul-halaman">
+    <div>
+        <h1>Profil Saya</h1>
+        <p>Kelola data diri, foto, dan password akun Anda.</p>
+    </div>
+</div>
+
+<div class="grid-profil">
+
+    {# ================= KOLOM KIRI: kartu identitas + foto ================= #}
+    <section class="kartu kartu-identitas">
+        <div class="foto-besar">
+            {% if user.foto %}<img src="{{ user.foto.url }}" alt="Foto profil">{% else %}{{ user.inisial }}{% endif %}
+        </div>
+        <h3>{{ user.nama_lengkap|default:user.username }}</h3>
+        <span class="abu">{{ user.get_peran_display }}{% with kelas_saya=user.kelas_perwalian.first %}{% if kelas_saya %} · Wali Kelas {{ kelas_saya.nama }}{% endif %}{% endwith %}</span>
+
+        <dl class="daftar-data">
+            <dt>Username</dt><dd>{{ user.username }}</dd>
+            <dt>NIP</dt><dd>{{ user.nip|default:"–" }}</dd>
+            {% if mapel_diajar %}
+                <dt>Mengajar</dt>
+                <dd>{% for k, m in mapel_diajar %}<span class="chip">{{ m.nama }} {{ k.nama }}</span> {% endfor %}</dd>
+            {% endif %}
+        </dl>
+
+        {# Form ganti foto. enctype multipart wajib supaya file bisa ikut terkirim #}
+        <form method="post" enctype="multipart/form-data" class="form-foto">
+            {% csrf_token %}
+            <input type="hidden" name="aksi" value="foto">
+            <label class="tombol-putih pilih-file">
+                <i class="bi bi-camera"></i> Pilih foto
+                <input type="file" name="foto" accept="image/*" onchange="this.form.submit()" hidden>
+            </label>
+            {% for e in form_foto.foto.errors %}<div class="teks-error">{{ e }}</div>{% endfor %}
+            <span class="abu">JPG/PNG, maksimal 2 MB</span>
+        </form>
+        {% if user.foto %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="aksi" value="hapus_foto">
+                <button type="submit" class="tombol-teks-merah" onclick="return confirm('Hapus foto profil?')">Hapus foto</button>
+            </form>
+        {% endif %}
+    </section>
+
+    {# ================= KOLOM KANAN: edit data + ganti password ================= #}
+    <div class="kolom-form">
+        <section class="kartu">
+            <h3>Data Diri</h3>
+            <span class="abu">Perbarui nama lengkap dan NIP Anda.</span>
+            <form method="post" class="form-tumpuk">
+                {% csrf_token %}
+                <input type="hidden" name="aksi" value="data">
+                {# Satu per satu isian form ditampilkan dengan label + kotak + pesan error #}
+                {% for isian in form_data %}
+                    <label class="isian-form">
+                        <span>{{ isian.label }}</span>
+                        {{ isian }}
+                        {% for e in isian.errors %}<span class="teks-error">{{ e }}</span>{% endfor %}
+                    </label>
+                {% endfor %}
+                <div><button type="submit" class="tombol-utama"><i class="bi bi-check2"></i> Simpan data</button></div>
+            </form>
+        </section>
+
+        <section class="kartu">
+            <h3>Ganti Password</h3>
+            <span class="abu">Masukkan password lama, lalu password baru dua kali.</span>
+            <form method="post" class="form-tumpuk">
+                {% csrf_token %}
+                <input type="hidden" name="aksi" value="password">
+                {% for isian in form_password %}
+                    <label class="isian-form">
+                        <span>{{ isian.label }}</span>
+                        {{ isian }}
+                        {% for e in isian.errors %}<span class="teks-error">{{ e }}</span>{% endfor %}
+                    </label>
+                {% endfor %}
+                <div><button type="submit" class="tombol-utama"><i class="bi bi-key"></i> Ganti password</button></div>
+            </form>
+        </section>
+    </div>
+</div>
+
+{# ================= JADWAL MENGAJAR MINGGUAN (guru saja) ================= #}
+{% if jadwal_per_hari %}
+<section class="kartu">
+    <h3>Jadwal Mengajar Mingguan</h3>
+    <span class="abu">{{ periode }}</span>
+    <div class="grid-jadwal">
+        {% for hari in jadwal_per_hari %}
+            <div class="kolom-hari">
+                <div class="nama-hari">{{ hari.nama }}</div>
+                {% for j in hari.daftar %}
+                    <div class="slot-jadwal">
+                        <strong>{{ j.mata_pelajaran.nama }}</strong>
+                        <span class="abu">{{ j.jam_mulai|time:"H.i" }}–{{ j.jam_selesai|time:"H.i" }} · {{ j.kelas.nama }}</span>
+                    </div>
+                {% empty %}
+                    <div class="slot-kosong">–</div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}

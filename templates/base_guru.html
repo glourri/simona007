@@ -1,11 +1,10 @@
 {% load static %}
-{% load static %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block judul %}Ruang Guru{% endblock %} - SIAN 007</title>
+    <title>{% block judul %}Ruang Guru{% endblock %} - SIMONA 007</title>
     {# Font dan ikon (sama dengan yang dipakai layout admin Kajol) #}
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -16,13 +15,14 @@
 
     {# ================= SIDEBAR ================= #}
     <aside class="sidebar" id="sidebar">
-        <div class="sidebar-logo">
+        {# Logo bisa diklik -> kembali ke Dashboard #}
+        <a class="sidebar-logo" href="{% url 'dashboard_guru' %}">
             <div class="logo-ikon"><i class="bi bi-bank"></i></div>
             <div>
                 <div class="logo-nama">SIMONA <span>007</span></div>
                 <div class="logo-sub">SDN 007 LOA JANAN</div>
             </div>
-        </div>
+        </a>
 
         <div class="sidebar-judul">
             <span>RUANG GURU</span>
@@ -36,7 +36,7 @@
         {% url 'input_nilai' as u_input %}
         {% url 'rekap_nilai' as u_rekap %}
         {% url 'nilai_rapor' as u_rapor %}
-        {% url 'segera_hadir' 'profil' as u_profil %}
+        {% url 'profil' as u_profil %}
 
         <nav class="menu">
             <a href="{{ u_dashboard }}" class="{% if request.path == u_dashboard %}aktif{% endif %}"><i class="bi bi-grid"></i> Dashboard</a>
@@ -61,15 +61,16 @@
                 <span class="titik-hijau"></span>
             </div>
 
-            <div class="kartu-pengguna">
-                <div class="avatar">{{ user.inisial }}</div>
+            <a class="kartu-pengguna" href="{% url 'profil' %}">
+                {# Avatar: pakai foto kalau ada, kalau tidak pakai inisial #}
+                <div class="avatar">{% if user.foto %}<img src="{{ user.foto.url }}" alt="">{% else %}{{ user.inisial }}{% endif %}</div>
                 <div>
                     <strong>{{ user.nama_lengkap|default:user.username }}</strong>
                     {% with kelas_saya=user.kelas_perwalian.first %}
                         <div class="kecil-terang">{% if kelas_saya %}Wali Kelas {{ kelas_saya.nama }}{% else %}Guru{% endif %}</div>
                     {% endwith %}
                 </div>
-            </div>
+            </a>
 
             {# Logout di Django 5 wajib lewat POST, jadi pakai form + tombol #}
             <form method="post" action="{% url 'logout' %}">
@@ -78,6 +79,7 @@
             </form>
         </div>
     </aside>
+
     {# Lapisan gelap di belakang sidebar saat dibuka di HP. Diklik -> sidebar tertutup #}
     <div class="lapisan" id="lapisan" onclick="tutupSidebar()"></div>
 
@@ -86,13 +88,13 @@
         <header class="topbar">
             {# Tombol garis tiga (hamburger): hanya tampil di HP, untuk membuka sidebar #}
             <button type="button" class="tombol-menu" onclick="bukaSidebar()" aria-label="Buka menu"><i class="bi bi-list"></i></button>
-            <div class="breadcrumb">Ruang Guru <span>/</span> <strong>{% block breadcrumb %}Dashboard{% endblock %}</strong></div>
+            <div class="breadcrumb"><a href="{% url 'dashboard_guru' %}">Ruang Guru</a> <span>/</span> <strong>{% block breadcrumb %}Dashboard{% endblock %}</strong></div>
             <div class="topbar-kanan">
                 <span class="pil-semester"><span class="titik-hijau"></span> {{ periode|default:"Belum ada periode aktif" }}</span>
                 {# Tiga elemen di bawah belum berfungsi: diklik -> muncul pesan "segera hadir" #}
                 <button type="button" class="tombol-garis" data-segera><i class="bi bi-person"></i> Guru <i class="bi bi-chevron-down"></i></button>
                 <button type="button" class="tombol-ikon" data-segera title="Notifikasi"><i class="bi bi-bell"></i></button>
-                <div class="avatar avatar-kecil">{{ user.inisial }}</div>
+                <a class="avatar avatar-kecil" href="{% url 'profil' %}" title="Profil Saya">{% if user.foto %}<img src="{{ user.foto.url }}" alt="">{% else %}{{ user.inisial }}{% endif %}</a>
             </div>
         </header>
 
@@ -118,13 +120,13 @@
         document.getElementById('sidebar').classList.add('terbuka');
         document.getElementById('lapisan').classList.add('terbuka');
     }
-    function tutupSidebar() {
+    function tutupSidebar(){
         document.getElementById('sidebar').classList.remove('terbuka');
         document.getElementById('lapisan').classList.remove('terbuka');
     }
 
-    // Buat pop-up baru lewat JavaScript (dipakai tombol yang belum berfungsi)
-    function tampilkanToast(teks, jenis) {
+    // buat pop up baru lewat JavaScript buat tombol yang belum berfungsi
+    function tampilkanToast(teks, jenis){
         const toast = document.createElement('div');
         toast.className = 'toast toast-' + jenis;
         toast.innerHTML = '<span></span><button type="button" class="tutup-toast">&times;</button>';
@@ -134,8 +136,8 @@
         hilangkanNanti(toast);
     }
 
-    // Pop-up hilang sendiri setelah 5 detik (kecuali yang merah/error)
-    function hilangkanNanti(toast) {
+    //pop up hilang sendiri setelah 5 detik kecuali yang merah/error
+    function hilangkanNanti (toast){
         if (toast.classList.contains('toast-error')) return;
         setTimeout(function () {
             toast.style.opacity = '0';
