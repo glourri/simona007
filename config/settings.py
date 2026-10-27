@@ -64,6 +64,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'beranda.context_processors.periode_aktif',    # <-- BARIS BARU (tambahan Kajol)
             ],
         },
     },

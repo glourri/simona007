@@ -1,0 +1,85 @@
+{# Pakai bingkai base_admin.html, jadi sidebar & bar atas tidak perlu ditulis lagi #}
+{% extends 'base_admin.html' %}
+
+{# Isi lubang judul tab browser #}
+{% block title %}Dashboard Admin{% endblock %}
+{# Isi lubang di bar atas: "Ruang Admin / Dashboard" #}
+{% block remah_roti %}Dashboard{% endblock %}
+
+{# Isi lubang konten utama #}
+{% block konten %}
+
+{# ===== Judul halaman + tombol unduh (belum aktif) ===== #}
+<div class="kepala-halaman">
+    <div>
+        <h1>Dashboard Admin</h1>
+        <p class="subjudul">Gambaran sekolah, untuk keputusan yang lebih baik.</p>
+    </div>
+    <button class="tombol-putih" disabled title="Segera hadir">
+        <i class="bi bi-download"></i> Unduh Laporan
+    </button>
+</div>
+
+{# ===== Banner sapaan ===== #}
+<section class="banner">
+    <div>
+        <p class="label-kecil">✦ SEMANGAT UNTUK HARI YANG BAIK</p>
+        {# salam & nama diambil dari view (Langkah 2) #}
+        <h2>{{ salam }}, {{ user.nama_lengkap }}<span>.</span></h2>
+        <p>Pantau kehadiran dan perkembangan belajar siswa.<br>
+           Semua informasi sekolah, dalam satu tempat.</p>
+        <p class="info-tanggal">
+            {# Format tanggal: "Selasa, 27 Oktober 2026" (bahasa ikut settings 'id') #}
+            <i class="bi bi-calendar3"></i> {{ hari_ini|date:"l, j F Y" }}
+            {% if periode_aktif %} · Tahun ajaran {{ periode_aktif.tahun_ajaran }}{% endif %}
+        </p>
+    </div>
+    {# Kotak sementara pengganti ilustrasi sekolah #}
+    <div class="ilustrasi-sementara">Ilustrasi sekolah<br>(sementara)</div>
+</section>
+
+{# ===== 4 kartu angka ===== #}
+<section class="kumpulan-kartu">
+
+    {# Kartu 1: angka asli dari database #}
+    <div class="kartu-angka">
+        <div class="kartu-atas">
+            <span>Total Siswa</span>
+            <i class="bi bi-people ikon-hijau"></i>
+        </div>
+        <div class="angka">{{ total_siswa }} <small>siswa</small></div>
+        <p class="keterangan">Tersebar di {{ total_kelas }} kelas</p>
+    </div>
+
+    {# Kartu 2: angka asli dari database #}
+    <div class="kartu-angka">
+        <div class="kartu-atas">
+            <span>Total Guru</span>
+            <i class="bi bi-person ikon-biru"></i>
+        </div>
+        <div class="angka">{{ total_guru }} <small>guru</small></div>
+        <p class="keterangan">Guru aktif mengajar</p>
+    </div>
+
+    {# Kartu 3: sementara "–" karena fitur absensi belum jadi (jangan pakai angka karangan) #}
+    <div class="kartu-angka">
+        <div class="kartu-atas">
+            <span>Kehadiran Hari Ini</span>
+            <i class="bi bi-calendar-check ikon-hijau"></i>
+        </div>
+        <div class="angka">–</div>
+        <p class="keterangan">Menunggu fitur absensi</p>
+    </div>
+
+    {# Kartu 4: sementara "–" karena fitur nilai belum tersambung #}
+    <div class="kartu-angka">
+        <div class="kartu-atas">
+            <span>Rata-rata Nilai Sekolah</span>
+            <i class="bi bi-book ikon-oranye"></i>
+        </div>
+        <div class="angka">–</div>
+        <p class="keterangan">Menunggu fitur nilai</p>
+    </div>
+
+</section>
+{% endblock %}

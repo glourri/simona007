@@ -1,0 +1,398 @@
+/* ===== RESET: hapus jarak bawaan browser ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: #f5f4ef;   /* krem */
+    color: #1f3a35;
+    font-size: 14px;
+}
+
+/* ===== TATA LETAK: sidebar kiri + area kanan berdampingan ===== */
+.tata-letak {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+    width: 240px;
+    background: #1f3a5f;   /* biru tua, sama dengan halaman login Lulu */
+    color: #ffffff;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;      /* sidebar diam di tempat saat isi halaman di-scroll */
+    top: 0;
+    height: 100vh;
+}
+
+.sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+    padding: 0 8px;
+}
+
+.logo-ikon {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.logo-nama {
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.logo-nama span {
+    color: #7fd1b9;
+}
+
+.logo-sub {
+    font-size: 8px;
+    letter-spacing: 1.5px;
+    opacity: 0.8;
+}
+
+.sidebar-ruang {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    opacity: 0.85;
+    padding: 0 8px;
+    margin-bottom: 12px;
+}
+
+.lencana {
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 4px;
+    padding: 2px 6px;
+    letter-spacing: 0;
+}
+
+.menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 13px;
+    opacity: 0.9;
+}
+
+.menu-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* Menu yang sedang dibuka: pil hijau */
+.menu-item.aktif {
+    background: #5cc8a8;
+    color: #0f3d33;
+    font-weight: 700;
+    opacity: 1;
+}
+
+/* Dorong kartu tahun ajaran, pengguna, dan Keluar ke paling bawah */
+.sidebar-bawah {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.kartu-tahun,
+.kartu-pengguna {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+}
+
+.kartu-tahun {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.kecil {
+    font-size: 10px;
+    opacity: 0.8;
+}
+
+.tebal {
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #e4efe9;
+    color: #1f3a35;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.tombol-keluar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: none;
+    background: none;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0.85;
+}
+
+.tombol-keluar:hover {
+    opacity: 1;
+}
+
+/* ===== AREA KANAN ===== */
+.area-utama {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 32px;
+    background: #fbfaf6;
+    border-bottom: 1px solid #e8e6df;
+}
+
+.remah-roti {
+    font-size: 12px;
+    color: #8a9a95;
+}
+
+.remah-roti span {
+    margin: 0 6px;
+}
+
+.remah-roti strong {
+    color: #1f3a35;
+}
+
+.topbar-kanan {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 11px;
+}
+
+.info-periode {
+    color: #4b7a6d;
+}
+
+.lencana-peran {
+    border: 1px solid #e2e2dc;
+    border-radius: 6px;
+    padding: 6px 10px;
+    background: #ffffff;
+}
+
+.ikon-lonceng {
+    font-size: 16px;
+    color: #4b5a56;
+}
+
+.kecil-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 10px;
+}
+
+.konten {
+    padding: 28px 32px;
+}
+
+/* ===== ISI DASHBOARD ===== */
+.kepala-halaman {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.kepala-halaman h1 {
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.subjudul {
+    color: #6b7b76;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.tombol-putih {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border: 1px solid #e2e2dc;
+    border-radius: 8px;
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1f3a35;
+    cursor: not-allowed;
+}
+
+.banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    background: #e4efe9;
+    border: 1px solid #d3e4da;
+    border-radius: 14px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+}
+
+.label-kecil {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: #4b7a6d;
+    margin-bottom: 8px;
+}
+
+.banner h2 {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.banner h2 span {
+    color: #5cc8a8;
+}
+
+.banner p {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #4b5a56;
+}
+
+.info-tanggal {
+    margin-top: 10px;
+    font-size: 11px !important;
+}
+
+.ilustrasi-sementara {
+    width: 220px;
+    height: 120px;
+    border: 2px dashed #b9d3c6;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 12px;
+    color: #7a9a8f;
+    flex-shrink: 0;
+}
+
+/* 4 kartu angka sejajar, lebar sama */
+.kumpulan-kartu {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.kartu-angka {
+    background: #ffffff;
+    border: 1px solid #ebe9e2;
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.kartu-atas {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #4b5a56;
+    margin-bottom: 12px;
+}
+
+.kartu-atas i {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+}
+
+.ikon-hijau { background: #e4efe9; color: #2f7d66; }
+.ikon-biru { background: #e6edf7; color: #3b5b8a; }
+.ikon-oranye { background: #fbefdf; color: #b7792b; }
+
+.angka {
+    font-size: 30px;
+    font-weight: 800;
+}
+
+.angka small {
+    font-size: 12px;
+    font-weight: 500;
+    color: #8a9a95;
+}
+
+.keterangan {
+    font-size: 11px;
+    color: #8a9a95;
+    margin-top: 6px;
+}
+
+/* ===== LAYAR KECIL: kartu jadi 2 kolom, ilustrasi disembunyikan ===== */
+@media (max-width: 1000px) {
+    .kumpulan-kartu {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .ilustrasi-sementara {
+        display: none;
+    }
+}
+/* ===== BARU (perbaikan): sidebar bisa di-scroll kalau isinya lebih tinggi dari layar ===== */
+.sidebar {
+    overflow-y: auto;
+}
