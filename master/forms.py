@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Siswa
+from .models import Kelas, Siswa
 
 
 # =====================================================================
@@ -26,3 +26,11 @@ class SiswaForm(forms.ModelForm):
             'kelas': 'Kelas',
             'aktif': 'Siswa aktif',
         }
+
+
+class KelasForm(forms.ModelForm):
+    """🆕 BARU — Form tambah/ubah kelas (dipakai di pop-up tab Kelas)."""
+    class Meta:
+        model = Kelas
+        fields = ['nama', 'wali_kelas']
+        labels = {'nama': 'Nama kelas', 'wali_kelas': 'Wali kelas'}
