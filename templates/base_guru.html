@@ -35,7 +35,8 @@
         {% url 'dashboard_guru' as u_dashboard %}
         {# DIUBAH (Kajol): Isi Absensi sekarang ke halaman asli, bukan "segera hadir" #}
         {% url 'isi_absensi' as u_isi_absensi %}
-        {% url 'segera_hadir' 'rekap-absensi' as u_rekap_absensi %}
+        {# DIUBAH (Kajol, Langkah E): Riwayat & Rekap Absensi ke halaman asli #}
+        {% url 'rekap_absensi' as u_rekap_absensi %}
         {% url 'input_nilai' as u_input %}
         {% url 'rekap_nilai' as u_rekap %}
         {% url 'nilai_rapor' as u_rapor %}

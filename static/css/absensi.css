@@ -184,3 +184,46 @@
     .abs-baris-periksa { font-size: 15px; }
     .abs-sukses-tombol a { width: 100%; justify-content: center; }
 }
+
+/* ===== BARU (Langkah E): halaman Riwayat & Rekap ===== */
+.abs-filter-rekap { margin-bottom: 20px; padding: 24px 32px; }
+.abs-filter-rekap .abs-isian-grid { margin: 0; }
+.abs-teks-kunci {
+    height: 56px; display: flex; align-items: center; padding: 0 18px;
+    border: 1px solid #d9d7cf; border-radius: 12px; background: #f7f6f1; font-size: 18px;
+}
+.abs-rekap-panel { margin-bottom: 20px; }
+.abs-gulir { overflow-x: auto; }   /* tabel bisa digeser ke samping di HP */
+.abs-tabel-rekap { width: 100%; border-collapse: collapse; min-width: 640px; }
+.abs-tabel-rekap th {
+    background: #f7f6f1; color: #6b7b76; font-weight: 600; font-size: 15px;
+    text-align: center; padding: 14px 16px;
+}
+.abs-tabel-rekap td { border-top: 1px solid #efede6; padding: 14px 16px; text-align: center; font-size: 16px; }
+.abs-tabel-rekap .kiri { text-align: left; }
+.abs-nama-kecil { font-weight: 700; }
+.abs-teks-h { color: #15803d; font-weight: 700; }
+.abs-teks-s { color: #1d4ed8; font-weight: 700; }
+.abs-teks-i { color: #b45309; font-weight: 700; }
+.abs-teks-a { color: #b91c1c; font-weight: 700; }
+
+/* Bar persentase hadir */
+.abs-bar-wrap { display: flex; align-items: center; gap: 10px; }
+.abs-bar { width: 120px; height: 8px; border-radius: 999px; background: #efede6; overflow: hidden; flex-shrink: 0; }
+.abs-bar span { display: block; height: 100%; border-radius: 999px; }
+.abs-bar .baik { background: #15803d; }     /* >= 90% */
+.abs-bar .sedang { background: #d97706; }   /* 75-89% */
+.abs-bar .kurang { background: #b91c1c; }   /* < 75% */
+
+/* Label status di riwayat */
+.abs-status { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 4px 10px; border-radius: 8px; }
+.abs-status-selesai { background: #dcfce7; color: #15803d; border: 1px solid #15803d; }
+.abs-status-draft { background: #fef3c7; color: #b45309; border: 1px solid #b45309; }
+.abs-lihat { color: #0f766e; font-weight: 700; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+.abs-kosong-sel { padding: 28px; color: #6b7b76; }
+
+@media (max-width: 900px) {
+    .abs-filter-rekap { padding: 20px; }
+    .abs-tabel-rekap th, .abs-tabel-rekap td { font-size: 14px; padding: 12px 10px; }
+    .abs-bar { width: 70px; }
+}

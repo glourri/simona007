@@ -14,7 +14,7 @@
     <span class="abs-sekolah"><i class="bi bi-building"></i> SDN 007 Loa Janan</span>
 </div>
 
-{# ===== STEPPER: DIUBAH, sekarang tiap langkah bisa "selesai" (centang) ===== #}
+{# ===== STEPPER: tiap langkah bisa "selesai" (centang) ===== #}
 <div class="abs-stepper">
     <div class="abs-langkah {% if langkah > 1 %}selesai{% elif langkah == 1 %}aktif{% endif %}">
         <span class="abs-bulatan">{% if langkah > 1 %}<i class="bi bi-check-lg"></i>{% else %}1{% endif %}</span>
@@ -81,7 +81,6 @@
 {# ================= LANGKAH 2: isi kehadiran ================= #}
 {% csrf_token %}
 
-{# BARU: peringatan dari server kalau ada siswa yang belum diisi #}
 {% if tampilkan_peringatan %}
     <div class="abs-peringatan">
         <i class="bi bi-exclamation-triangle"></i>
@@ -115,7 +114,6 @@
         </div>
 
         {% for b in baris %}
-            {# DIUBAH: siswa kosong diberi tanda merah kalau peringatan sedang tampil #}
             <div class="abs-baris abs-siswa{% if tampilkan_peringatan and not b.status %} abs-belum{% endif %}"
                  data-siswa="{{ b.siswa.pk }}" data-status="{{ b.status }}">
                 <span class="abs-no">{{ forloop.counter }}</span>
@@ -144,7 +142,6 @@
 
     <div class="abs-panel-bawah abs-antara">
         <a class="abs-tombol-garis" href="?kelas={{ kelas.pk }}&tanggal={{ tanggal|date:'Y-m-d' }}">Kembali</a>
-        {# DIUBAH: sekarang menuju langkah 3 (JavaScript mengecek dulu sebelum pindah) #}
         <a class="abs-tombol-utama" id="abs-konfirmasi"
            href="?kelas={{ kelas.pk }}&tanggal={{ tanggal|date:'Y-m-d' }}&langkah=3">
             <i class="bi bi-arrow-right"></i> Konfirmasi Absensi
@@ -153,7 +150,7 @@
 </div>
 
 {% elif langkah == 3 %}
-{# ================= LANGKAH 3: konfirmasi & simpan (BARU) ================= #}
+{# ================= LANGKAH 3: konfirmasi & simpan ================= #}
 <div class="abs-ringkas-grid">
     {% for r in ringkasan %}
         <div class="abs-kartu-ringkas">
@@ -185,7 +182,6 @@
         {% endfor %}
     </div>
 
-    {# Form POST: mengirim kelas & tanggal ke simpan_permanen #}
     <form method="post" action="{% url 'simpan_permanen' %}" class="abs-panel-bawah">
         {% csrf_token %}
         <input type="hidden" name="kelas" value="{{ kelas.pk }}">
@@ -196,7 +192,7 @@
 </div>
 
 {% else %}
-{# ================= LAYAR SELESAI (BARU) ================= #}
+{# ================= LAYAR SELESAI ================= #}
 <div class="abs-panel abs-sukses">
     <div class="abs-sukses-ikon"><i class="bi bi-check-lg"></i></div>
     <h2>Absensi berhasil disimpan!</h2>
@@ -205,8 +201,8 @@
         Data sudah masuk ke rekap kehadiran.
     </p>
     <div class="abs-sukses-tombol">
-        {# Halaman rekap dibuat di Langkah E, sementara ke "segera hadir" #}
-        <a class="abs-tombol-utama" href="{% url 'segera_hadir' 'rekap-absensi' %}"><i class="bi bi-bar-chart"></i> Lihat Rekap Absensi</a>
+        {# DIUBAH (Langkah E): sekarang ke halaman rekap asli #}
+        <a class="abs-tombol-utama" href="{% url 'rekap_absensi' %}?kelas={{ kelas.pk }}"><i class="bi bi-bar-chart"></i> Lihat Rekap Absensi</a>
         <a class="abs-tombol-garis" href="{% url 'isi_absensi' %}">Isi Absensi Lainnya</a>
     </div>
 </div>
@@ -220,9 +216,9 @@
         const semuaBaris = daftar.querySelectorAll('.abs-siswa');
         const infoSimpan = document.getElementById('abs-info-simpan');
         const tokenCsrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
-        let kirimanBerjalan = [];   // BARU: daftar kiriman yang belum selesai
+        let kirimanBerjalan = [];
 
-        // FUNGSI LAMA: hitung ulang "x/n sudah diisi"
+        // Hitung ulang "x/n sudah diisi"
         function hitungTerisi() {
             let terisi = 0;
             semuaBaris.forEach(function (baris) {
@@ -231,13 +227,13 @@
             document.getElementById('abs-terisi').textContent = terisi;
         }
 
-        // FUNGSI LAMA: ganti tulisan penanda simpan
+        // Ganti tulisan penanda simpan
         function tandaiSimpan(keadaan, teks) {
             infoSimpan.className = 'abs-info-simpan ' + keadaan;
             infoSimpan.textContent = teks;
         }
 
-        // FUNGSI DIUBAH: kirim draft + catat kirimannya supaya Konfirmasi bisa menunggu
+        // Kirim draft ke server + catat kirimannya
         function kirimDraft(perubahan) {
             tandaiSimpan('menyimpan', 'Menyimpan…');
             const kiriman = fetch(daftar.dataset.url, {
@@ -267,7 +263,7 @@
             kirimanBerjalan.push(kiriman);
         }
 
-        // FUNGSI DIUBAH: pilih status (tanda merah "belum" ikut hilang)
+        // Pilih status untuk satu siswa
         function pilihStatus(baris, status, langsungKirim) {
             baris.dataset.status = status;
             baris.classList.remove('abs-belum');
@@ -303,7 +299,7 @@
             if (perubahan.length) kirimDraft(perubahan);
         });
 
-        // BARU: tombol Konfirmasi -> cek di browser dulu, tunggu kiriman selesai, baru pindah ke langkah 3
+        // Tombol Konfirmasi: cek di browser, tunggu kiriman selesai, baru pindah ke langkah 3
         document.getElementById('abs-konfirmasi').addEventListener('click', function (e) {
             e.preventDefault();
             const tujuan = this.href;
