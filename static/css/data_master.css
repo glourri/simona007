@@ -177,3 +177,10 @@
     padding: 14px 18px; border-top: 1px solid #f0eee8; background: #fafaf7; border-radius: 0 0 12px 12px;
 }
 a.dm-tombol-putih { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+
+
+/* =====================================================================
+   🆕 BAGIAN 10 — TAB MATA PELAJARAN & JADWAL
+   ===================================================================== */
+.dm-tengah { align-self: center; }                      /* teks "Periode: ..." sejajar dengan dropdown */
+.dm-tombol-hijau:disabled { background: #a9c7bc; cursor: not-allowed; }   /* tombol mati kalau belum ada periode aktif */

@@ -11,4 +11,9 @@ urlpatterns = [
     path('data-master/kelas/simpan/', views.kelas_simpan, name='kelas_simpan'),
     path('data-master/kelas/<int:pk>/hapus/', views.kelas_hapus, name='kelas_hapus'),
     path('data-master/kelas/<int:pk>/', views.kelas_detail, name='kelas_detail'),
+    # 🆕 BARU — mata pelajaran & jadwal
+    path('data-master/mapel/simpan/', views.mapel_simpan, name='mapel_simpan'),
+    path('data-master/mapel/<int:pk>/hapus/', views.mapel_hapus, name='mapel_hapus'),
+    path('data-master/jadwal/simpan/', views.jadwal_simpan, name='jadwal_simpan'),
+    path('data-master/jadwal/<int:pk>/hapus/', views.jadwal_hapus, name='jadwal_hapus'),
 ]

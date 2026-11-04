@@ -7,8 +7,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from .forms import KelasForm, SiswaForm
-from .models import Jadwal, Kelas, MataPelajaran, Siswa
+from .forms import NAMA_HARI, JadwalForm, KelasForm, MapelForm, SiswaForm
+from .models import Jadwal, Kelas, MataPelajaran, Periode, Siswa
 
 User = get_user_model()
 
@@ -95,6 +95,39 @@ def data_master(request):
                             .annotate(jumlah_siswa=Count('siswa', filter=Q(siswa__aktif=True)))
                             .order_by('nama'),
             'pilihan_guru': User.objects.filter(peran='guru', is_active=True).order_by('nama_lengkap'),
+        })
+
+    # ---------- 🆕 TAB MATA PELAJARAN ----------
+    elif tab == 'mapel':
+        konteks['daftar_mapel'] = (
+            MataPelajaran.objects
+            # jumlah KELAS berbeda yang punya jadwal mapel ini (distinct = tidak dihitung dobel)
+            .annotate(jumlah_kelas=Count('jadwal__kelas', distinct=True))
+            .order_by('nama')
+        )
+
+    # ---------- 🆕 TAB JADWAL (hanya periode aktif) ----------
+    elif tab == 'jadwal':
+        periode = Periode.objects.filter(aktif=True).first()
+        kelas_id = request.GET.get('kelas', '')
+        daftar = Jadwal.objects.none()
+        if periode:
+            daftar = (Jadwal.objects.filter(periode=periode)
+                      .select_related('kelas', 'mata_pelajaran', 'guru')
+                      .order_by('kelas__nama', 'hari', 'jam_mulai'))
+            if kelas_id.isdigit():
+                daftar = daftar.filter(kelas_id=kelas_id)
+            daftar = list(daftar)
+            for j in daftar:
+                j.nama_hari = dict(NAMA_HARI).get(j.hari, j.hari)   # 1 -> 'Senin', 2 -> 'Selasa', dst.
+        konteks.update({
+            'periode': periode,
+            'daftar_jadwal': daftar,
+            'kelas_id': kelas_id,
+            'pilihan_kelas': Kelas.objects.all(),
+            'pilihan_mapel': MataPelajaran.objects.order_by('nama'),
+            'pilihan_guru': User.objects.filter(peran='guru', is_active=True).order_by('nama_lengkap'),
+            'pilihan_hari': NAMA_HARI,
         })
 
     return render(request, 'master/data_master.html', konteks)
@@ -269,3 +302,82 @@ def kelas_detail(request, pk):
         'baris_list': baris_list,
     }
     return render(request, 'master/kelas_detail.html', konteks)
+
+
+# =====================================================================
+# 🆕 BARU — MATA PELAJARAN: simpan & hapus
+# =====================================================================
+
+@login_required
+@require_POST
+def mapel_simpan(request):
+    if bukan_admin(request):
+        return redirect('dashboard_guru')
+
+    mapel_id = request.POST.get('id', '')
+    mapel = get_object_or_404(MataPelajaran, pk=mapel_id) if mapel_id.isdigit() else None
+    form = MapelForm(request.POST, instance=mapel)
+    if form.is_valid():
+        mapel = form.save()
+        aksi = 'diperbarui' if mapel_id else 'ditambahkan'
+        messages.success(request, f'Mata pelajaran {mapel.nama} berhasil {aksi}.')
+    else:
+        messages.error(request, 'Gagal menyimpan. ' + gabung_error(form))
+    return redirect(alamat_kembali(request, 'mapel'))
+
+
+@login_required
+@require_POST
+def mapel_hapus(request, pk):
+    # Mapel yang sudah dipakai di jadwal atau sudah punya nilai TIDAK boleh dihapus (PROTECT)
+    if bukan_admin(request):
+        return redirect('dashboard_guru')
+
+    mapel = get_object_or_404(MataPelajaran, pk=pk)
+    nama = mapel.nama
+    try:
+        mapel.delete()
+        messages.success(request, f'Mata pelajaran {nama} berhasil dihapus.')
+    except ProtectedError:
+        messages.error(request, f'{nama} sudah dipakai di jadwal atau sudah punya nilai, jadi tidak bisa dihapus.')
+    return redirect(alamat_kembali(request, 'mapel'))
+
+
+# =====================================================================
+# 🆕 BARU — JADWAL: simpan (dengan cek bentrok) & hapus
+# =====================================================================
+
+@login_required
+@require_POST
+def jadwal_simpan(request):
+    if bukan_admin(request):
+        return redirect('dashboard_guru')
+
+    periode = Periode.objects.filter(aktif=True).first()
+    if periode is None:
+        messages.error(request, 'Belum ada periode aktif. Atur dulu di menu Pengaturan.')
+        return redirect(alamat_kembali(request, 'jadwal'))
+
+    jadwal_id = request.POST.get('id', '')
+    jadwal = get_object_or_404(Jadwal, pk=jadwal_id) if jadwal_id.isdigit() else Jadwal(periode=periode)
+    form = JadwalForm(request.POST, instance=jadwal)       # cek bentrok ada di JadwalForm.clean()
+    if form.is_valid():
+        jadwal = form.save()
+        aksi = 'diperbarui' if jadwal_id else 'ditambahkan'
+        messages.success(request, f'Jadwal {jadwal.mata_pelajaran.nama} kelas {jadwal.kelas.nama} berhasil {aksi}.')
+    else:
+        messages.error(request, 'Gagal menyimpan. ' + gabung_error(form))
+    return redirect(alamat_kembali(request, 'jadwal'))
+
+
+@login_required
+@require_POST
+def jadwal_hapus(request, pk):
+    if bukan_admin(request):
+        return redirect('dashboard_guru')
+
+    jadwal = get_object_or_404(Jadwal.objects.select_related('kelas', 'mata_pelajaran'), pk=pk)
+    keterangan = f'{jadwal.mata_pelajaran.nama} kelas {jadwal.kelas.nama}'
+    jadwal.delete()                                          # nilai yang sudah diinput TIDAK ikut terhapus
+    messages.success(request, f'Jadwal {keterangan} dihapus.')
+    return redirect(alamat_kembali(request, 'jadwal'))

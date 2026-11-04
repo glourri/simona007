@@ -214,6 +214,152 @@
     </form>
 </dialog>
 
+{% elif tab == 'mapel' %}
+{# ================= 🆕 BAGIAN 3M: TAB MATA PELAJARAN ================= #}
+<section class="dm-kartu">
+    <div class="dm-alat">
+        <span class="dm-keterangan">Daftar mata pelajaran yang diajarkan di sekolah.</span>
+        <button type="button" class="dm-tombol-hijau" onclick="bukaPopupMapel()"><i class="bi bi-plus-lg"></i> Tambah Mapel</button>
+    </div>
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead><tr><th>No.</th><th>Nama mata pelajaran</th><th>Diajarkan di</th><th>Aksi</th></tr></thead>
+            <tbody>
+                {% for m in daftar_mapel %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ m.nama }}</strong></td>
+                        <td>{% if m.jumlah_kelas %}{{ m.jumlah_kelas }} kelas{% else %}<span class="dm-abu">Belum ada jadwal</span>{% endif %}</td>
+                        <td class="dm-aksi">
+                            <button type="button" class="dm-tombol-teks" data-id="{{ m.id }}" data-nama="{{ m.nama }}"
+                                    onclick="bukaPopupMapel(this)"><i class="bi bi-pencil"></i> Ubah</button>
+                            <form method="post" action="{% url 'mapel_hapus' m.id %}" onsubmit="return confirm('Hapus mapel {{ m.nama|escapejs }}?')">
+                                {% csrf_token %}
+                                <input type="hidden" name="kembali" value="{{ kembali }}">
+                                <button type="submit" class="dm-tombol-hapus" title="Hapus"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="dm-kosong">Belum ada mata pelajaran. Klik "Tambah Mapel".</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# 🆕 POP-UP TAMBAH / UBAH MAPEL #}
+<dialog id="popup-mapel" class="dm-popup">
+    <form method="post" action="{% url 'mapel_simpan' %}">
+        {% csrf_token %}
+        <input type="hidden" name="id" id="mapel-id">
+        <input type="hidden" name="kembali" value="{{ kembali }}">
+        <div class="dm-popup-kepala">
+            <h3 id="judul-popup-mapel">Tambah Mata Pelajaran</h3>
+            <button type="button" class="dm-tutup" onclick="this.closest('dialog').close()">&times;</button>
+        </div>
+        <div class="dm-popup-isi">
+            <label class="dm-isian"><span>Nama mata pelajaran</span>
+                <input type="text" name="nama" id="mapel-nama" required></label>
+        </div>
+        <div class="dm-popup-kaki">
+            <button type="button" class="dm-tombol-putih" onclick="this.closest('dialog').close()">Batal</button>
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-check2"></i> Simpan</button>
+        </div>
+    </form>
+</dialog>
+
+{% elif tab == 'jadwal' %}
+{# ================= 🆕 BAGIAN 3J: TAB JADWAL (periode aktif) ================= #}
+<section class="dm-kartu">
+    <div class="dm-alat">
+        <form method="get" class="dm-cari-form">
+            <input type="hidden" name="tab" value="jadwal">
+            <select name="kelas" class="dm-pilih" onchange="this.form.submit()">
+                <option value="">Semua kelas</option>
+                {% for k in pilihan_kelas %}
+                    <option value="{{ k.id }}" {% if k.id|stringformat:"s" == kelas_id %}selected{% endif %}>{{ k.nama }}</option>
+                {% endfor %}
+            </select>
+            <span class="dm-keterangan dm-tengah">Periode: {{ periode|default:"belum ada periode aktif" }}</span>
+        </form>
+        <button type="button" class="dm-tombol-hijau" onclick="bukaPopupJadwal()" {% if not periode %}disabled{% endif %}><i class="bi bi-plus-lg"></i> Tambah Jadwal</button>
+    </div>
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead><tr><th>No.</th><th>Kelas</th><th>Hari</th><th>Jam</th><th>Mata pelajaran</th><th>Guru</th><th>Aksi</th></tr></thead>
+            <tbody>
+                {% for j in daftar_jadwal %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><span class="dm-chip">{{ j.kelas.nama }}</span></td>
+                        <td>{{ j.nama_hari }}</td>
+                        <td>{{ j.jam_mulai|time:"H.i" }}–{{ j.jam_selesai|time:"H.i" }}</td>
+                        <td><strong>{{ j.mata_pelajaran.nama }}</strong></td>
+                        <td>{{ j.guru.nama_lengkap|default:j.guru.username }}</td>
+                        <td class="dm-aksi">
+                            <button type="button" class="dm-tombol-teks"
+                                    data-id="{{ j.id }}" data-hari="{{ j.hari }}"
+                                    data-mulai="{{ j.jam_mulai|time:'H:i' }}" data-selesai="{{ j.jam_selesai|time:'H:i' }}"
+                                    data-kelas="{{ j.kelas_id }}" data-mapel="{{ j.mata_pelajaran_id }}" data-guru="{{ j.guru_id }}"
+                                    onclick="bukaPopupJadwal(this)"><i class="bi bi-pencil"></i> Ubah</button>
+                            <form method="post" action="{% url 'jadwal_hapus' j.id %}"
+                                  onsubmit="return confirm('Hapus jadwal ini? Guru tidak bisa lagi menginput nilai untuk kelas & mapel ini (nilai yang sudah ada tetap tersimpan).')">
+                                {% csrf_token %}
+                                <input type="hidden" name="kembali" value="{{ kembali }}">
+                                <button type="submit" class="dm-tombol-hapus" title="Hapus"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="dm-kosong">Belum ada jadwal{% if kelas_id %} untuk kelas ini{% endif %}. Klik "Tambah Jadwal".</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# 🆕 POP-UP TAMBAH / UBAH JADWAL #}
+<dialog id="popup-jadwal" class="dm-popup">
+    <form method="post" action="{% url 'jadwal_simpan' %}">
+        {% csrf_token %}
+        <input type="hidden" name="id" id="jadwal-id">
+        <input type="hidden" name="kembali" value="{{ kembali }}">
+        <div class="dm-popup-kepala">
+            <h3 id="judul-popup-jadwal">Tambah Jadwal</h3>
+            <button type="button" class="dm-tutup" onclick="this.closest('dialog').close()">&times;</button>
+        </div>
+        <div class="dm-popup-isi">
+            <div class="dm-dua-kolom">
+                <label class="dm-isian"><span>Kelas</span>
+                    <select name="kelas" id="jadwal-kelas" required>
+                        {% for k in pilihan_kelas %}<option value="{{ k.id }}">{{ k.nama }}</option>{% endfor %}
+                    </select></label>
+                <label class="dm-isian"><span>Hari</span>
+                    <select name="hari" id="jadwal-hari">
+                        {% for nomor, nama in pilihan_hari %}<option value="{{ nomor }}">{{ nama }}</option>{% endfor %}
+                    </select></label>
+            </div>
+            <div class="dm-dua-kolom">
+                <label class="dm-isian"><span>Jam mulai</span><input type="time" name="jam_mulai" id="jadwal-mulai" required></label>
+                <label class="dm-isian"><span>Jam selesai</span><input type="time" name="jam_selesai" id="jadwal-selesai" required></label>
+            </div>
+            <label class="dm-isian"><span>Mata pelajaran</span>
+                <select name="mata_pelajaran" id="jadwal-mapel" required>
+                    {% for m in pilihan_mapel %}<option value="{{ m.id }}">{{ m.nama }}</option>{% endfor %}
+                </select></label>
+            <label class="dm-isian"><span>Guru</span>
+                <select name="guru" id="jadwal-guru" required>
+                    {% for g in pilihan_guru %}<option value="{{ g.id }}">{{ g.nama_lengkap|default:g.username }}</option>{% endfor %}
+                </select></label>
+        </div>
+        <div class="dm-popup-kaki">
+            <button type="button" class="dm-tombol-putih" onclick="this.closest('dialog').close()">Batal</button>
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-check2"></i> Simpan</button>
+        </div>
+    </form>
+</dialog>
+
 {% else %}
 {# ================= TAB LAIN: belum dibuat (dikerjakan bertahap) ================= #}
 <section class="dm-kartu dm-segera">
@@ -288,6 +434,36 @@
     }
 
     function tutupPopupKelas() { popupKelas.close(); }
+
+    // ---------- 🆕 POP-UP MAPEL: tanpa tombol -> tambah, dengan tombol Ubah -> isi data lama ----------
+    function bukaPopupMapel(tombol) {
+        document.getElementById('judul-popup-mapel').textContent = tombol ? 'Ubah Mata Pelajaran' : 'Tambah Mata Pelajaran';
+        document.getElementById('mapel-id').value = tombol ? tombol.dataset.id : '';
+        document.getElementById('mapel-nama').value = tombol ? tombol.dataset.nama : '';
+        document.getElementById('popup-mapel').showModal();
+    }
+
+    // ---------- 🆕 POP-UP JADWAL ----------
+    function bukaPopupJadwal(tombol) {
+        const isi = function (id, nilai) { document.getElementById(id).value = nilai; };
+        document.getElementById('judul-popup-jadwal').textContent = tombol ? 'Ubah Jadwal' : 'Tambah Jadwal';
+        if (tombol) {                                      // Ubah: isi dengan data jadwal lama
+            isi('jadwal-id', tombol.dataset.id);
+            isi('jadwal-hari', tombol.dataset.hari);
+            isi('jadwal-mulai', tombol.dataset.mulai);
+            isi('jadwal-selesai', tombol.dataset.selesai);
+            isi('jadwal-kelas', tombol.dataset.kelas);
+            isi('jadwal-mapel', tombol.dataset.mapel);
+            isi('jadwal-guru', tombol.dataset.guru);
+        } else {                                           // Tambah: kosongkan, kelas ikut filter kalau ada
+            isi('jadwal-id', '');
+            isi('jadwal-mulai', '07:30');
+            isi('jadwal-selesai', '09:00');
+            const filterKelas = document.querySelector('select[name=kelas].dm-pilih');
+            if (filterKelas && filterKelas.value) isi('jadwal-kelas', filterKelas.value);
+        }
+        document.getElementById('popup-jadwal').showModal();
+    }
 
     // ---------- POP-UP PESAN: hilang sendiri setelah 5 detik (kecuali yang merah) ----------
     document.querySelectorAll('.dm-toast:not(.dm-toast-error)').forEach(function (toast) {
