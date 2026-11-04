@@ -48,7 +48,7 @@
 .abs-tombol-utama {
     display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 28px;
     border: none; border-radius: 12px; background: #0f766e; color: #ffffff;
-    font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer;
+    font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; text-decoration: none;
 }
 .abs-tombol-utama:hover { background: #0b5f59; }
 .abs-tombol-garis {
@@ -97,11 +97,48 @@
 .abs-h { color: #15803d; } .abs-s { color: #1d4ed8; } .abs-i { color: #b45309; } .abs-a { color: #b91c1c; }
 .abs-h:hover { background: #f0fdf4; } .abs-s:hover { background: #eff6ff; }
 .abs-i:hover { background: #fffbeb; } .abs-a:hover { background: #fef2f2; }
-/* Tombol terpilih: warna penuh, tulisan putih */
 .abs-h.aktif { background: #15803d; border-color: #15803d; color: #ffffff; }
 .abs-s.aktif { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
 .abs-i.aktif { background: #b45309; border-color: #b45309; color: #ffffff; }
 .abs-a.aktif { background: #b91c1c; border-color: #b91c1c; color: #ffffff; }
+
+/* ===== LANGKAH C: penanda simpan otomatis ===== */
+.abs-info-simpan { display: inline-block; margin-top: 8px; font-size: 14px; color: #6b7b76; }
+.abs-info-simpan.menyimpan { color: #b45309; }
+.abs-info-simpan.tersimpan { color: #15803d; }
+.abs-info-simpan.gagal { color: #b91c1c; font-weight: 700; }
+
+/* ===== LANGKAH D: peringatan siswa belum diisi ===== */
+.abs-peringatan {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b;
+    border-radius: 14px; padding: 16px 20px; margin-bottom: 16px; font-size: 16px;
+}
+.abs-peringatan i { font-size: 22px; }
+.abs-siswa.abs-belum { background: #fef2f2; box-shadow: inset 4px 0 0 #b91c1c; }
+
+/* ===== LANGKAH D: 4 kartu ringkasan ===== */
+.abs-ringkas-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.abs-kartu-ringkas { background: #ffffff; border: 1px solid #ebe9e2; border-radius: 18px; padding: 22px; }
+.abs-angka { font-size: 40px; font-weight: 800; margin-top: 14px; line-height: 1; }
+.abs-angka small { font-size: 16px; font-weight: 500; color: #8a9a95; }
+
+/* ===== LANGKAH D: daftar periksa ===== */
+.abs-info-sukses { margin: 20px 0 8px; }
+.abs-daftar-periksa { margin-top: 8px; }
+.abs-baris-periksa {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 4px; border-bottom: 1px solid #efede6; font-size: 17px;
+}
+
+/* ===== LANGKAH D: layar sukses ===== */
+.abs-sukses { text-align: center; padding: 56px 24px; }
+.abs-sukses-ikon {
+    width: 80px; height: 80px; border-radius: 50%; background: #e4efe9; color: #0f766e;
+    display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 20px;
+}
+.abs-sukses .abs-sub { line-height: 1.7; }
+.abs-sukses-tombol { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
 
 /* ===== LAYAR SEDANG: stepper tanpa garis ===== */
 @media (max-width: 1100px) {
@@ -123,7 +160,7 @@
 
     .abs-panel-tabel { padding: 0; }
     .abs-panel-tabel .abs-panel-kepala { padding: 20px; }
-    .abs-panel-tabel .abs-tombol-garis#abs-semua-hadir { width: 100%; justify-content: center; }
+    #abs-semua-hadir { width: 100%; justify-content: center; }
     .abs-baris-judul { display: none; }
     .abs-tabel { padding: 0 12px 4px; }
     .abs-baris {
@@ -140,10 +177,10 @@
     .abs-tombol { flex-direction: column; gap: 2px; height: 60px; font-size: 13px; }
     .abs-panel-tabel .abs-panel-bawah { padding: 16px 20px; }
     .abs-tombol-utama, .abs-tombol-garis { height: 52px; font-size: 16px; padding: 0 18px; }
-}
 
-/* ===== BARU (Langkah C): penanda simpan otomatis ===== */
-.abs-info-simpan { display: inline-block; margin-top: 8px; font-size: 14px; color: #6b7b76; }
-.abs-info-simpan.menyimpan { color: #b45309; }
-.abs-info-simpan.tersimpan { color: #15803d; }
-.abs-info-simpan.gagal { color: #b91c1c; font-weight: 700; }
+    .abs-ringkas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .abs-kartu-ringkas { padding: 16px; }
+    .abs-angka { font-size: 32px; }
+    .abs-baris-periksa { font-size: 15px; }
+    .abs-sukses-tombol a { width: 100%; justify-content: center; }
+}
