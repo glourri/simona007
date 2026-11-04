@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'akun',
     'master',
     'nilai',
+    'absensi',    # <-- BARU (tambahan Kajol): app absensi, punya tabel jadi wajib didaftarkan
 ]
 
 MIDDLEWARE = [
