@@ -8,6 +8,7 @@ urlpatterns = [
     path('', include('akun.urls')),
     path('', include('nilai.urls')),
     path('', include('master.urls')), # BARU: halaman Data Master
+    path('', include('absensi.urls')),   # <-- BARU (Kajol): alamat-alamat milik app absensi
 ]
 
 # BARU: saat masih tahap pengembangan (DEBUG=True), Django ikut melayani file di folder media
