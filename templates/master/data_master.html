@@ -138,6 +138,82 @@
     </form>
 </dialog>
 
+{% elif tab == 'kelas' %}
+{# ================= 🆕 BAGIAN 3K: TAB KELAS ================= #}
+<section class="dm-kartu">
+
+    {# 3K-a. Baris alat: keterangan + tombol Tambah Kelas #}
+    <div class="dm-alat">
+        <span class="dm-keterangan">Klik nama kelas untuk melihat siswanya dan menambah siswa sekaligus.</span>
+        <button type="button" class="dm-tombol-hijau" onclick="bukaPopupKelasTambah()"><i class="bi bi-plus-lg"></i> Tambah Kelas</button>
+    </div>
+
+    {# 3K-b. Tabel daftar kelas #}
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Nama kelas</th>
+                    <th>Wali kelas</th>
+                    <th>Jumlah siswa aktif</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for k in daftar_kelas %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        {# Nama kelas = link ke halaman detail kelas #}
+                        <td><a class="dm-link" href="{% url 'kelas_detail' k.id %}"><strong>{{ k.nama }}</strong> <i class="bi bi-chevron-right"></i></a></td>
+                        <td>{% if k.wali_kelas %}{{ k.wali_kelas.nama_lengkap|default:k.wali_kelas.username }}{% else %}<span class="dm-abu">Belum diatur</span>{% endif %}</td>
+                        <td>{{ k.jumlah_siswa }} siswa</td>
+                        <td class="dm-aksi">
+                            <button type="button" class="dm-tombol-teks"
+                                    data-id="{{ k.id }}" data-nama="{{ k.nama }}" data-wali="{{ k.wali_kelas_id|default:'' }}"
+                                    onclick="bukaPopupKelasUbah(this)"><i class="bi bi-pencil"></i> Ubah</button>
+                            <form method="post" action="{% url 'kelas_hapus' k.id %}"
+                                  onsubmit="return confirm('Hapus kelas {{ k.nama|escapejs }}?')">
+                                {% csrf_token %}
+                                <input type="hidden" name="kembali" value="{{ kembali }}">
+                                <button type="submit" class="dm-tombol-hapus" title="Hapus"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="dm-kosong">Belum ada kelas. Klik "Tambah Kelas".</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# 🆕 POP-UP TAMBAH / UBAH KELAS #}
+<dialog id="popup-kelas" class="dm-popup">
+    <form method="post" action="{% url 'kelas_simpan' %}">
+        {% csrf_token %}
+        <input type="hidden" name="id" id="kelas-id">
+        <input type="hidden" name="kembali" value="{{ kembali }}">
+        <div class="dm-popup-kepala">
+            <h3 id="judul-popup-kelas">Tambah Kelas</h3>
+            <button type="button" class="dm-tutup" onclick="tutupPopupKelas()">&times;</button>
+        </div>
+        <div class="dm-popup-isi">
+            <label class="dm-isian"><span>Nama kelas (mis. 1A)</span>
+                <input type="text" name="nama" id="kelas-nama" required></label>
+            <label class="dm-isian"><span>Wali kelas</span>
+                <select name="wali_kelas" id="kelas-wali">
+                    <option value="">-- belum diatur --</option>
+                    {% for g in pilihan_guru %}<option value="{{ g.id }}">{{ g.nama_lengkap|default:g.username }}</option>{% endfor %}
+                </select></label>
+        </div>
+        <div class="dm-popup-kaki">
+            <button type="button" class="dm-tombol-putih" onclick="tutupPopupKelas()">Batal</button>
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-check2"></i> Simpan</button>
+        </div>
+    </form>
+</dialog>
+
 {% else %}
 {# ================= TAB LAIN: belum dibuat (dikerjakan bertahap) ================= #}
 <section class="dm-kartu dm-segera">
@@ -191,6 +267,27 @@
     }
 
     function tutupPopup() { popup.close(); }
+
+    // ---------- 🆕 POP-UP KELAS ----------
+    const popupKelas = document.getElementById('popup-kelas');
+
+    function bukaPopupKelasTambah() {
+        document.getElementById('judul-popup-kelas').textContent = 'Tambah Kelas';
+        document.getElementById('kelas-id').value = '';
+        document.getElementById('kelas-nama').value = '';
+        document.getElementById('kelas-wali').value = '';
+        popupKelas.showModal();
+    }
+
+    function bukaPopupKelasUbah(tombol) {
+        document.getElementById('judul-popup-kelas').textContent = 'Ubah Kelas';
+        document.getElementById('kelas-id').value = tombol.dataset.id;
+        document.getElementById('kelas-nama').value = tombol.dataset.nama;
+        document.getElementById('kelas-wali').value = tombol.dataset.wali;
+        popupKelas.showModal();
+    }
+
+    function tutupPopupKelas() { popupKelas.close(); }
 
     // ---------- POP-UP PESAN: hilang sendiri setelah 5 detik (kecuali yang merah) ----------
     document.querySelectorAll('.dm-toast:not(.dm-toast-error)').forEach(function (toast) {

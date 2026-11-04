@@ -1,0 +1,177 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Kelas {{ kelas.nama }}{% endblock %}
+{% block remah_roti %}Data Master / Kelas {{ kelas.nama }}{% endblock %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'css/data_master.css' %}">
+{% endblock %}
+
+{% block konten %}
+
+{# ================= BAGIAN 1: JUDUL + TOMBOL KEMBALI ================= #}
+<div class="kepala-halaman">
+    <div>
+        <a class="dm-link-kembali" href="{% url 'data_master' %}?tab=kelas"><i class="bi bi-arrow-left"></i> Kembali ke daftar kelas</a>
+        <h1>Kelas {{ kelas.nama }}</h1>
+        <p class="subjudul">Wali kelas: {% if kelas.wali_kelas %}{{ kelas.wali_kelas.nama_lengkap }}{% else %}belum diatur{% endif %}
+            · {{ daftar_siswa|length }} siswa terdaftar</p>
+    </div>
+</div>
+
+{# ================= BAGIAN 2: INPUT SISWA SEKALIGUS ================= #}
+<section class="dm-kartu">
+    <div class="dm-alat">
+        <div>
+            <h3 class="dm-judul-kartu">Tambah Siswa Sekaligus</h3>
+            <span class="dm-keterangan">Isi tabel di bawah, atau <strong>tempel dari Excel</strong>: blok kolom NIS, Nama, L/P di Excel → Ctrl + C → klik kotak NIS baris pertama → Ctrl + V.</span>
+        </div>
+    </div>
+
+    <form method="post" id="form-banyak">
+        {% csrf_token %}
+        <div class="dm-tabel-geser">
+            <table class="dm-tabel dm-tabel-input">
+                <thead>
+                    <tr>
+                        <th style="width:50px">No.</th>
+                        <th style="width:180px">NIS</th>
+                        <th>Nama lengkap</th>
+                        <th style="width:170px">L/P</th>
+                        <th style="width:44px"></th>
+                    </tr>
+                </thead>
+                <tbody id="badan-tabel">
+                    {# Setiap baris punya 3 isian dengan nama yang sama (nis, nama, jk). #}
+                    {# Django menerimanya sebagai daftar: baris 1, baris 2, dst. #}
+                    {% for baris in baris_list %}
+                        <tr class="{% if baris.error %}dm-baris-error{% endif %}">
+                            <td class="dm-nomor">{{ forloop.counter }}</td>
+                            <td><input type="text" name="nis" value="{{ baris.nis }}" class="dm-input" autocomplete="off"></td>
+                            <td>
+                                <input type="text" name="nama" value="{{ baris.nama }}" class="dm-input" autocomplete="off">
+                                {% if baris.error %}<div class="dm-teks-error">{{ baris.error }}</div>{% endif %}
+                            </td>
+                            <td>
+                                <select name="jk" class="dm-input">
+                                    <option value="L" {% if baris.jk == 'L' %}selected{% endif %}>L - Laki-laki</option>
+                                    <option value="P" {% if baris.jk == 'P' %}selected{% endif %}>P - Perempuan</option>
+                                </select>
+                            </td>
+                            <td><button type="button" class="dm-tombol-hapus" title="Hapus baris" onclick="hapusBaris(this)"><i class="bi bi-x-lg"></i></button></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="dm-kaki-kartu">
+            <button type="button" class="dm-tombol-putih" onclick="tambahBaris()"><i class="bi bi-plus-lg"></i> Tambah baris</button>
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-check2"></i> Simpan semua siswa</button>
+        </div>
+    </form>
+</section>
+
+{# ================= BAGIAN 3: DAFTAR SISWA DI KELAS INI ================= #}
+<section class="dm-kartu dm-jarak-atas">
+    <div class="dm-alat">
+        <h3 class="dm-judul-kartu">Siswa di Kelas {{ kelas.nama }}</h3>
+        <a class="dm-tombol-putih" href="{% url 'data_master' %}?tab=siswa&kelas={{ kelas.id }}"><i class="bi bi-pencil"></i> Ubah di tab Siswa</a>
+    </div>
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead><tr><th>No.</th><th>Nama siswa</th><th>NIS</th><th>L/P</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for s in daftar_siswa %}
+                    <tr {% if not s.aktif %}class="dm-nonaktif"{% endif %}>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ s.nama_lengkap }}</strong></td>
+                        <td>{{ s.nis }}</td>
+                        <td>{{ s.jenis_kelamin }}</td>
+                        <td>{% if s.aktif %}<span class="dm-status ok">Aktif</span>{% else %}<span class="dm-status mati">Nonaktif</span>{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="dm-kosong">Belum ada siswa di kelas ini.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# ================= BAGIAN 4: POP-UP PESAN (toast) ================= #}
+<div id="dm-toast">
+    {% for pesan in messages %}
+        <div class="dm-toast dm-toast-{{ pesan.tags }}">
+            <span>{{ pesan }}</span>
+            <button type="button" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+</div>
+
+{% endblock %}
+
+
+{% block script %}
+<script>
+    const badanTabel = document.getElementById('badan-tabel');
+
+    // ---------- Nomor baris 1, 2, 3, ... diurutkan ulang setelah tambah/hapus baris ----------
+    function urutkanNomor() {
+        badanTabel.querySelectorAll('.dm-nomor').forEach(function (sel, i) { sel.textContent = i + 1; });
+    }
+
+    // ---------- Tombol "Tambah baris": salin baris pertama, kosongkan isinya ----------
+    function tambahBaris() {
+        const baru = badanTabel.rows[0].cloneNode(true);       // cloneNode = salin baris beserta isinya
+        baru.classList.remove('dm-baris-error');
+        baru.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+        baru.querySelector('select').value = 'L';
+        const pesanError = baru.querySelector('.dm-teks-error');
+        if (pesanError) pesanError.remove();
+        badanTabel.appendChild(baru);
+        urutkanNomor();
+        return baru;
+    }
+
+    // ---------- Tombol × di ujung baris: hapus baris itu (minimal sisa 1 baris) ----------
+    function hapusBaris(tombol) {
+        if (badanTabel.rows.length > 1) {
+            tombol.closest('tr').remove();                     // closest = cari <tr> terdekat di atas tombol
+            urutkanNomor();
+        }
+    }
+
+    // ---------- Ubah teks L/P dari Excel jadi 'L' atau 'P' ----------
+    function bacaJK(teks) {
+        teks = (teks || '').trim().toLowerCase();
+        if (['p', 'perempuan', 'pr'].includes(teks)) return 'P';
+        return 'L';
+    }
+
+    // ---------- TEMPEL DARI EXCEL ----------
+    // Data dari Excel berbentuk teks: setiap baris dipisah "enter" (\n), setiap kolom dipisah "tab" (\t).
+    badanTabel.addEventListener('paste', function (event) {
+        const teks = event.clipboardData.getData('text');
+        if (!teks.includes('\t') && !teks.includes('\n')) return;   // cuma 1 kata -> tempel biasa saja
+        event.preventDefault();                                     // jangan tempel biasa, kita isi sendiri
+
+        const barisData = teks.replace(/\r/g, '').split('\n').filter(function (b) { return b.trim() !== ''; });
+        let barisTabel = event.target.closest('tr');                // mulai dari baris yang sedang diklik
+
+        barisData.forEach(function (barisTeks) {
+            if (!barisTabel) barisTabel = tambahBaris();             // baris tabel habis -> tambah baris baru
+            const kolom = barisTeks.split('\t');                     // [NIS, Nama, L/P]
+            barisTabel.querySelector('input[name=nis]').value = (kolom[0] || '').trim();
+            barisTabel.querySelector('input[name=nama]').value = (kolom[1] || '').trim();
+            barisTabel.querySelector('select[name=jk]').value = bacaJK(kolom[2]);
+            barisTabel = barisTabel.nextElementSibling;              // pindah ke baris berikutnya
+        });
+    });
+
+    // ---------- Pop-up pesan hilang sendiri (kecuali yang merah) ----------
+    document.querySelectorAll('.dm-toast:not(.dm-toast-error)').forEach(function (toast) {
+        setTimeout(function () { toast.style.opacity = '0'; setTimeout(function () { toast.remove(); }, 500); }, 5000);
+    });
+</script>
+{% endblock %}
