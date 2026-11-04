@@ -1,0 +1,203 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{# Nama block mengikuti base_admin.html buatan Kajol: title, remah_roti, konten, (baru) css & script #}
+{% block title %}Data Master{% endblock %}
+{% block remah_roti %}Data Master{% endblock %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'css/data_master.css' %}">
+{% endblock %}
+
+{% block konten %}
+
+{# ================= BAGIAN 1: JUDUL HALAMAN ================= #}
+<div class="kepala-halaman">
+    <div>
+        <h1>Data Master</h1>
+        <p class="subjudul">Kelola data siswa, guru, dan kegiatan belajar sekolah.</p>
+    </div>
+    <span class="dm-sekolah"><i class="bi bi-building"></i> SDN 007 Loa Janan</span>
+</div>
+
+{# ================= BAGIAN 2: TAB (Siswa, Guru, Kelas, Mapel, Jadwal) ================= #}
+{# Setiap tab adalah link biasa: ?tab=siswa, ?tab=guru, dst. Angka kecil = jumlah data #}
+<nav class="dm-tab">
+    <a href="?tab=siswa" class="{% if tab == 'siswa' %}aktif{% endif %}">Siswa <span>{{ jumlah.siswa }}</span></a>
+    <a href="?tab=guru" class="{% if tab == 'guru' %}aktif{% endif %}">Guru <span>{{ jumlah.guru }}</span></a>
+    <a href="?tab=kelas" class="{% if tab == 'kelas' %}aktif{% endif %}">Kelas <span>{{ jumlah.kelas }}</span></a>
+    <a href="?tab=mapel" class="{% if tab == 'mapel' %}aktif{% endif %}">Mata Pelajaran <span>{{ jumlah.mapel }}</span></a>
+    <a href="?tab=jadwal" class="{% if tab == 'jadwal' %}aktif{% endif %}">Jadwal <span>{{ jumlah.jadwal }}</span></a>
+</nav>
+
+{% if tab == 'siswa' %}
+{# ================= BAGIAN 3: TAB SISWA ================= #}
+<section class="dm-kartu">
+
+    {# 3a. Baris alat: kotak cari, filter kelas, tombol Tambah Siswa #}
+    <div class="dm-alat">
+        <form method="get" class="dm-cari-form">
+            <input type="hidden" name="tab" value="siswa">
+            <label class="dm-cari">
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" value="{{ q }}" placeholder="Cari nama atau NIS...">
+            </label>
+            {# Ganti pilihan kelas -> form langsung terkirim #}
+            <select name="kelas" class="dm-pilih" onchange="this.form.submit()">
+                <option value="">Semua kelas</option>
+                {% for k in pilihan_kelas %}
+                    <option value="{{ k.id }}" {% if k.id|stringformat:"s" == kelas_id %}selected{% endif %}>{{ k.nama }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        <button type="button" class="dm-tombol-hijau" onclick="bukaPopupTambah()"><i class="bi bi-plus-lg"></i> Tambah Siswa</button>
+    </div>
+
+    {# 3b. Tabel daftar siswa #}
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Nama siswa</th>
+                    <th>NIS</th>
+                    <th>L/P</th>
+                    <th>Kelas</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in daftar_siswa %}
+                    <tr {% if not s.aktif %}class="dm-nonaktif"{% endif %}>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ s.nama_lengkap }}</strong></td>
+                        <td>{{ s.nis }}</td>
+                        <td>{{ s.jenis_kelamin }}</td>
+                        <td><span class="dm-chip">{{ s.kelas.nama }}</span></td>
+                        <td>{% if s.aktif %}<span class="dm-status ok">Aktif</span>{% else %}<span class="dm-status mati">Nonaktif</span>{% endif %}</td>
+                        <td class="dm-aksi">
+                            {# Tombol Ubah membawa data siswa lewat atribut data-*, lalu dibaca JavaScript untuk mengisi pop-up #}
+                            <button type="button" class="dm-tombol-teks"
+                                    data-id="{{ s.id }}" data-nis="{{ s.nis }}" data-nama="{{ s.nama_lengkap }}"
+                                    data-jk="{{ s.jenis_kelamin }}" data-kelas="{{ s.kelas_id }}" data-aktif="{{ s.aktif|yesno:'1,0' }}"
+                                    onclick="bukaPopupUbah(this)"><i class="bi bi-pencil"></i> Ubah</button>
+                            {# Tombol hapus: minta konfirmasi dulu #}
+                            <form method="post" action="{% url 'siswa_hapus' s.id %}"
+                                  onsubmit="return confirm('Hapus {{ s.nama_lengkap|escapejs }}?')">
+                                {% csrf_token %}
+                                <input type="hidden" name="kembali" value="{{ kembali }}">
+                                <button type="submit" class="dm-tombol-hapus" title="Hapus"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="dm-kosong">{% if q or kelas_id %}Tidak ada siswa yang cocok.{% else %}Belum ada data siswa. Klik "Tambah Siswa".{% endif %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# ================= BAGIAN 4: POP-UP TAMBAH / UBAH SISWA ================= #}
+{# <dialog> = kotak pop-up bawaan browser. Dibuka & ditutup lewat JavaScript di bawah #}
+<dialog id="popup-siswa" class="dm-popup">
+    <form method="post" action="{% url 'siswa_simpan' %}">
+        {% csrf_token %}
+        <input type="hidden" name="id" id="isian-id">                       {# kosong = tambah, terisi = ubah #}
+        <input type="hidden" name="kembali" value="{{ kembali }}">         {# supaya kembali ke filter yang sama #}
+
+        <div class="dm-popup-kepala">
+            <h3 id="judul-popup">Tambah Siswa</h3>
+            <button type="button" class="dm-tutup" onclick="tutupPopup()">&times;</button>
+        </div>
+
+        <div class="dm-popup-isi">
+            <label class="dm-isian"><span>NIS</span>
+                <input type="text" name="nis" id="isian-nis" required></label>
+            <label class="dm-isian"><span>Nama lengkap</span>
+                <input type="text" name="nama_lengkap" id="isian-nama" required></label>
+            <div class="dm-dua-kolom">
+                <label class="dm-isian"><span>Jenis kelamin</span>
+                    <select name="jenis_kelamin" id="isian-jk">
+                        <option value="L">Laki-laki</option>
+                        <option value="P">Perempuan</option>
+                    </select></label>
+                <label class="dm-isian"><span>Kelas</span>
+                    <select name="kelas" id="isian-kelas" required>
+                        {% for k in pilihan_kelas %}<option value="{{ k.id }}">{{ k.nama }}</option>{% endfor %}
+                    </select></label>
+            </div>
+            <label class="dm-centang"><input type="checkbox" name="aktif" id="isian-aktif" checked> Siswa aktif</label>
+        </div>
+
+        <div class="dm-popup-kaki">
+            <button type="button" class="dm-tombol-putih" onclick="tutupPopup()">Batal</button>
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-check2"></i> Simpan</button>
+        </div>
+    </form>
+</dialog>
+
+{% else %}
+{# ================= TAB LAIN: belum dibuat (dikerjakan bertahap) ================= #}
+<section class="dm-kartu dm-segera">
+    <i class="bi bi-tools"></i>
+    <p>Tab ini sedang disiapkan.</p>
+</section>
+{% endif %}
+
+{# ================= BAGIAN 5: POP-UP PESAN (toast) ================= #}
+<div id="dm-toast">
+    {% for pesan in messages %}
+        <div class="dm-toast dm-toast-{{ pesan.tags }}">
+            <span>{{ pesan }}</span>
+            <button type="button" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+</div>
+
+{% endblock %}
+
+
+{% block script %}
+<script>
+    // ---------- POP-UP SISWA ----------
+    const popup = document.getElementById('popup-siswa');
+
+    // Tombol "Tambah Siswa": kosongkan semua isian, lalu buka pop-up
+    function bukaPopupTambah() {
+        document.getElementById('judul-popup').textContent = 'Tambah Siswa';
+        document.getElementById('isian-id').value = '';
+        document.getElementById('isian-nis').value = '';
+        document.getElementById('isian-nama').value = '';
+        document.getElementById('isian-jk').value = 'L';
+        document.getElementById('isian-aktif').checked = true;
+        // Kalau sedang memfilter satu kelas, kelas itu langsung terpilih
+        const filterKelas = document.querySelector('select[name=kelas].dm-pilih').value;
+        if (filterKelas) document.getElementById('isian-kelas').value = filterKelas;
+        popup.showModal();
+    }
+
+    // Tombol "Ubah": isi pop-up dengan data siswa yang dibawa tombol (data-*)
+    function bukaPopupUbah(tombol) {
+        document.getElementById('judul-popup').textContent = 'Ubah Siswa';
+        document.getElementById('isian-id').value = tombol.dataset.id;
+        document.getElementById('isian-nis').value = tombol.dataset.nis;
+        document.getElementById('isian-nama').value = tombol.dataset.nama;
+        document.getElementById('isian-jk').value = tombol.dataset.jk;
+        document.getElementById('isian-kelas').value = tombol.dataset.kelas;
+        document.getElementById('isian-aktif').checked = tombol.dataset.aktif === '1';
+        popup.showModal();
+    }
+
+    function tutupPopup() { popup.close(); }
+
+    // ---------- POP-UP PESAN: hilang sendiri setelah 5 detik (kecuali yang merah) ----------
+    document.querySelectorAll('.dm-toast:not(.dm-toast-error)').forEach(function (toast) {
+        setTimeout(function () {
+            toast.style.opacity = '0';
+            setTimeout(function () { toast.remove(); }, 500);
+        }, 5000);
+    });
+</script>
+{% endblock %}

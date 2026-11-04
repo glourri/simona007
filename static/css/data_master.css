@@ -1,0 +1,147 @@
+/* =====================================================================
+   data_master.css — TAMPILAN HALAMAN DATA MASTER (admin)
+   Dipakai oleh: templates/master/data_master.html
+   Semua class diawali "dm-" supaya tidak bentrok dengan app.css milik Kajol.
+
+   DAFTAR BAGIAN (Ctrl + F, ketik nomornya):
+     BAGIAN 1  Tulisan sekolah di kanan judul
+     BAGIAN 2  Tab (Siswa, Guru, Kelas, ...)
+     BAGIAN 3  Kartu putih & baris alat (cari, filter, tombol)
+     BAGIAN 4  Tombol-tombol
+     BAGIAN 5  Tabel
+     BAGIAN 6  Pop-up tambah/ubah
+     BAGIAN 7  Pop-up pesan (toast)
+     BAGIAN 8  Tampilan HP
+   ===================================================================== */
+
+
+/* ===== BAGIAN 1 — Tulisan "SDN 007 Loa Janan" di kanan judul ===== */
+.dm-sekolah { font-size: 12px; color: #6b7b76; display: flex; align-items: center; gap: 6px; }
+
+
+/* ===== BAGIAN 2 — TAB ===== */
+.dm-tab { display: flex; gap: 4px; border-bottom: 1px solid #e2e2dc; margin-bottom: 20px; overflow-x: auto; }
+.dm-tab a {                                             /* satu tab */
+    padding: 12px 16px; font-size: 13px; font-weight: 600; color: #6b7b76;
+    border-bottom: 2px solid transparent; white-space: nowrap; text-decoration: none;
+}
+.dm-tab a:hover { color: #1f3a35; }
+.dm-tab a.aktif { color: #2f7d66; border-bottom-color: #2f7d66; }   /* tab yang dibuka: hijau + garis bawah */
+.dm-tab a span {                                        /* angka kecil di samping nama tab */
+    font-size: 10px; background: #eef0eb; color: #6b7b76;
+    padding: 2px 6px; border-radius: 4px; margin-left: 4px;
+}
+.dm-tab a.aktif span { background: #e4efe9; color: #2f7d66; }
+
+
+/* ===== BAGIAN 3 — KARTU PUTIH & BARIS ALAT ===== */
+.dm-kartu { background: #fff; border: 1px solid #e8e6df; border-radius: 12px; }   /* kotak putih pembungkus tabel */
+.dm-alat {                                              /* baris berisi cari + filter + tombol tambah */
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 16px 18px; flex-wrap: wrap;
+}
+.dm-cari-form { display: flex; gap: 10px; flex: 1; flex-wrap: wrap; }
+.dm-cari {                                              /* kotak cari dengan ikon kaca pembesar */
+    display: flex; align-items: center; gap: 8px; flex: 1; max-width: 320px; min-width: 200px;
+    border: 1px solid #e2e2dc; border-radius: 8px; padding: 0 12px; height: 40px; color: #8a9692;
+}
+.dm-cari input { border: none; outline: none; flex: 1; font-family: inherit; font-size: 13px; color: #1f3a35; background: transparent; }
+.dm-pilih {                                             /* dropdown "Semua kelas" */
+    height: 40px; padding: 0 12px; border: 1px solid #e2e2dc; border-radius: 8px;
+    font-family: inherit; font-size: 13px; color: #1f3a35; background: #fff; min-width: 150px;
+}
+.dm-segera {                                            /* kotak "Tab ini sedang disiapkan" */
+    min-height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; color: #8a9692;
+}
+.dm-segera i { font-size: 28px; color: #9cc5b0; }
+
+
+/* ===== BAGIAN 4 — TOMBOL ===== */
+.dm-tombol-hijau {                                      /* tombol utama hijau: Tambah Siswa, Simpan */
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #2f7d66; color: #fff; border: none; border-radius: 8px;
+    padding: 10px 18px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.dm-tombol-hijau:hover { background: #276a56; }
+.dm-tombol-putih {                                      /* tombol Batal */
+    background: #fff; color: #1f3a35; border: 1px solid #e2e2dc; border-radius: 8px;
+    padding: 10px 18px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.dm-tombol-teks {                                       /* tombol "Ubah" (teks hijau, tanpa kotak) */
+    background: none; border: none; color: #2f7d66; font-family: inherit; font-size: 12px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+}
+.dm-tombol-teks:hover { text-decoration: underline; }
+.dm-tombol-hapus { background: none; border: none; color: #c0392b; cursor: pointer; font-size: 14px; min-width: 24px; min-height: 24px; }   /* ikon tong sampah */
+.dm-tombol-hapus:hover { color: #8e1f13; }
+
+
+/* ===== BAGIAN 5 — TABEL ===== */
+.dm-tabel-geser { overflow-x: auto; }                   /* tabel bisa digeser ke samping di layar kecil */
+.dm-tabel { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dm-tabel th {                                          /* baris judul kolom */
+    text-align: left; font-size: 12px; font-weight: 600; color: #6b7b76;
+    background: #f7f6f2; padding: 12px 16px; border-top: 1px solid #ece9e1; border-bottom: 1px solid #ece9e1;
+    white-space: nowrap;
+}
+.dm-tabel td { padding: 14px 16px; border-bottom: 1px solid #f0eee8; vertical-align: middle; }
+.dm-tabel tbody tr:hover td { background: #fafaf7; }
+.dm-tabel tbody tr:last-child td { border-bottom: none; }
+.dm-nonaktif td { color: #9aa5a1; }                     /* baris siswa nonaktif: abu-abu */
+.dm-chip {                                              /* label kelas kecil, mis. "1A" */
+    font-size: 11px; font-weight: 600; background: #eef0eb; color: #4d5d59;
+    padding: 3px 8px; border-radius: 4px;
+}
+.dm-status { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
+.dm-status.ok { background: #e4efe9; color: #2f7d66; }   /* Aktif: hijau */
+.dm-status.mati { background: #eef0eb; color: #8a9692; } /* Nonaktif: abu */
+.dm-aksi { display: flex; align-items: center; gap: 14px; }
+.dm-aksi form { margin: 0; }
+.dm-kosong { text-align: center; color: #8a9692; padding: 40px 16px !important; }
+
+
+/* ===== BAGIAN 6 — POP-UP TAMBAH / UBAH ===== */
+.dm-popup {
+    margin: auto;                                       /* pop-up di tengah layar (app.css menghapus margin bawaan) */
+    border: none; border-radius: 14px; padding: 0; width: 460px; max-width: calc(100% - 32px);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.2); font-family: inherit; color: #1f3a35;
+}
+.dm-popup::backdrop { background: rgba(15, 30, 25, 0.45); }   /* latar gelap di belakang pop-up */
+.dm-popup-kepala { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid #f0eee8; }
+.dm-popup-kepala h3 { font-size: 16px; font-weight: 700; }
+.dm-tutup { background: none; border: none; font-size: 22px; cursor: pointer; color: #6b7b76; line-height: 1; }   /* tombol × */
+.dm-popup-isi { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+.dm-isian { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #4d5d59; }   /* label + kotak isian */
+.dm-isian input, .dm-isian select {
+    height: 40px; padding: 0 12px; border: 1px solid #e2e2dc; border-radius: 8px;
+    font-family: inherit; font-size: 14px; color: #1f3a35; background: #fff;
+}
+.dm-isian input:focus, .dm-isian select:focus { outline: none; border-color: #2f7d66; box-shadow: 0 0 0 3px rgba(47,125,102,0.15); }
+.dm-dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }   /* Jenis kelamin & Kelas berdampingan */
+.dm-centang { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.dm-popup-kaki { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid #f0eee8; background: #fafaf7; }
+
+
+/* ===== BAGIAN 7 — POP-UP PESAN (toast) di pojok kanan atas ===== */
+#dm-toast { position: fixed; top: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
+.dm-toast {
+    min-width: 280px; max-width: 400px; padding: 12px 14px; border-radius: 8px; color: #fff; font-size: 13px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: opacity 0.5s;
+}
+.dm-toast button { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; line-height: 1; }
+.dm-toast-success { background: #2f7d66; }              /* hijau: berhasil */
+.dm-toast-error { background: #b42318; }                /* merah: gagal */
+.dm-toast-info { background: #1f3a5f; }                 /* navy: info */
+
+
+/* ===== BAGIAN 8 — TAMPILAN HP (layar 900px ke bawah) ===== */
+@media (max-width: 900px) {
+    .dm-alat { flex-direction: column; align-items: stretch; }
+    .dm-cari { max-width: none; }
+    .dm-tombol-hijau { justify-content: center; }
+    .dm-dua-kolom { grid-template-columns: 1fr; }
+    #dm-toast { left: 16px; right: 16px; }
+    .dm-toast { min-width: 0; max-width: none; }
+}

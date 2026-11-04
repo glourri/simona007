@@ -7,6 +7,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('akun.urls')),
     path('', include('nilai.urls')),
+    path('', include('master.urls')), # BARU: halaman Data Master
 ]
 
 # BARU: saat masih tahap pengembangan (DEBUG=True), Django ikut melayani file di folder media
