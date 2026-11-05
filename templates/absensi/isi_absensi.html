@@ -1,0 +1,328 @@
+{% extends 'base_guru.html' %}
+{% load static %}
+
+{% block judul %}Isi Absensi{% endblock %}
+{% block breadcrumb %}Isi Absensi{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/absensi.css' %}">{% endblock %}
+
+{% block konten %}
+<div class="abs-kepala">
+    <div>
+        <h1>Isi Absensi</h1>
+        <p>Catat kehadiran siswa dengan mudah, cepat, dan akurat.</p>
+    </div>
+    <span class="abs-sekolah"><i class="bi bi-building"></i> SDN 007 Loa Janan</span>
+</div>
+
+{# ===== STEPPER: tiap langkah bisa "selesai" (centang) ===== #}
+<div class="abs-stepper">
+    <div class="abs-langkah {% if langkah > 1 %}selesai{% elif langkah == 1 %}aktif{% endif %}">
+        <span class="abs-bulatan">{% if langkah > 1 %}<i class="bi bi-check-lg"></i>{% else %}1{% endif %}</span>
+        <span class="abs-langkah-teks">Pilih kelas &amp; tanggal</span>
+    </div>
+    <span class="abs-garis"></span>
+    <div class="abs-langkah {% if langkah > 2 %}selesai{% elif langkah == 2 %}aktif{% endif %}">
+        <span class="abs-bulatan">{% if langkah > 2 %}<i class="bi bi-check-lg"></i>{% else %}2{% endif %}</span>
+        <span class="abs-langkah-teks">Isi kehadiran</span>
+    </div>
+    <span class="abs-garis"></span>
+    <div class="abs-langkah {% if langkah > 3 %}selesai{% elif langkah == 3 %}aktif{% endif %}">
+        <span class="abs-bulatan">{% if langkah > 3 %}<i class="bi bi-check-lg"></i>{% else %}3{% endif %}</span>
+        <span class="abs-langkah-teks">Konfirmasi &amp; simpan</span>
+    </div>
+</div>
+
+{% if langkah == 1 %}
+{# ================= LANGKAH 1: pilih kelas & tanggal ================= #}
+<div class="abs-panel">
+    <h2>Mulai absensi hari ini</h2>
+    <p class="abs-sub">Pilih kelas dan tanggal. Daftar siswa akan tampil otomatis.</p>
+
+    <form method="get">
+        <div class="abs-isian-grid">
+            <div class="abs-isian">
+                <label for="kelas">Kelas yang diajar</label>
+                <select name="kelas" id="kelas" onchange="this.form.submit()">
+                    {% for k in daftar_kelas %}
+                        <option value="{{ k.pk }}" {% if k == kelas %}selected{% endif %}>{{ k.nama }}</option>
+                    {% empty %}
+                        <option>-</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="abs-isian">
+                <label for="tanggal">Tanggal absensi</label>
+                <input type="date" name="tanggal" id="tanggal" value="{{ tanggal|date:'Y-m-d' }}"
+                       max="{{ hari_ini|date:'Y-m-d' }}" onchange="this.form.submit()">
+            </div>
+        </div>
+
+        {% if pesan_blokir %}
+            <div class="abs-info abs-info-blokir"><i class="bi bi-calendar-x"></i> {{ pesan_blokir }}</div>
+        {% else %}
+            <div class="abs-info">
+                <i class="bi bi-people"></i>
+                Kelas {{ kelas.nama }} · {{ jumlah_siswa }} siswa · {{ tanggal|date:"l, j F Y" }}
+                {% if sesi %} · Sudah diisi ({{ sesi.get_status_display }}){% endif %}
+            </div>
+        {% endif %}
+
+        <div class="abs-panel-bawah">
+            {% if not pesan_blokir %}
+                <button type="submit" name="langkah" value="2" class="abs-tombol-utama">
+                    <i class="bi bi-arrow-right"></i> Lanjut Isi Absensi
+                </button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{% elif langkah == 2 %}
+{# ================= LANGKAH 2: isi kehadiran ================= #}
+{% csrf_token %}
+
+{% if tampilkan_peringatan %}
+    <div class="abs-peringatan">
+        <i class="bi bi-exclamation-triangle"></i>
+        <div>
+            <strong>Masih ada {{ siswa_belum|length }} siswa yang belum diisi.</strong>
+            <div>{{ siswa_belum|join:", " }}</div>
+        </div>
+    </div>
+{% endif %}
+
+<div class="abs-panel abs-panel-tabel">
+    <div class="abs-panel-kepala">
+        <div>
+            <h2>Daftar Siswa Kelas {{ kelas.nama }}</h2>
+            <p class="abs-sub">
+                {{ tanggal|date:"j F Y" }} · <span id="abs-terisi">{{ jumlah_terisi }}</span>/{{ baris|length }} sudah diisi
+            </p>
+            <span id="abs-info-simpan" class="abs-info-simpan {% if sesi %}tersimpan{% endif %}">
+                {% if sesi %}{{ sesi.get_status_display }} · tersimpan otomatis {{ sesi.diubah_pada|date:"H.i" }}{% else %}Pilihan akan tersimpan otomatis{% endif %}
+            </span>
+        </div>
+        <button type="button" class="abs-tombol-garis" id="abs-semua-hadir">
+            <i class="bi bi-check-lg"></i> Tandai Semua Hadir
+        </button>
+    </div>
+
+    <div class="abs-tabel" id="abs-daftar"
+         data-url="{% url 'simpan_draft' %}" data-kelas="{{ kelas.pk }}" data-tanggal="{{ tanggal|date:'Y-m-d' }}">
+        <div class="abs-baris abs-baris-judul">
+            <span>No.</span><span>Nama siswa</span><span>Status</span><span>Pilih kehadiran</span>
+        </div>
+
+        {% for b in baris %}
+            <div class="abs-baris abs-siswa{% if tampilkan_peringatan and not b.status %} abs-belum{% endif %}"
+                 data-siswa="{{ b.siswa.pk }}" data-status="{{ b.status }}">
+                <span class="abs-no">{{ forloop.counter }}</span>
+                <div class="abs-identitas">
+                    <div class="abs-nama">{{ b.siswa.nama_lengkap }}</div>
+                    <div class="abs-nis">NIS {{ b.siswa.nis }}</div>
+                </div>
+                <span class="abs-pil {% if b.status %}abs-pil-{{ b.status }}{% endif %}">
+                    {% for kode, label in pilihan_status %}{% if b.status == kode %}{{ label }}{% endif %}{% endfor %}
+                    {% if not b.status %}<i class="bi bi-clock"></i> Belum diisi{% endif %}
+                </span>
+                <div class="abs-pilihan">
+                    {% for kode, label in pilihan_status %}
+                        <button type="button" data-status="{{ kode }}" data-label="{{ label }}"
+                                class="abs-tombol abs-{{ kode|lower }}{% if b.status == kode %} aktif{% endif %}">
+                            <i class="bi {% if kode == 'H' %}bi-check-lg{% elif kode == 'S' %}bi-heart{% elif kode == 'I' %}bi-info-circle{% else %}bi-x-lg{% endif %}"></i>
+                            <span>{{ label }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        {% empty %}
+            <div class="abs-kosong">Belum ada siswa aktif di kelas ini.</div>
+        {% endfor %}
+    </div>
+
+    <div class="abs-panel-bawah abs-antara">
+        <a class="abs-tombol-garis" href="?kelas={{ kelas.pk }}&tanggal={{ tanggal|date:'Y-m-d' }}">Kembali</a>
+        <a class="abs-tombol-utama" id="abs-konfirmasi"
+           href="?kelas={{ kelas.pk }}&tanggal={{ tanggal|date:'Y-m-d' }}&langkah=3">
+            <i class="bi bi-arrow-right"></i> Konfirmasi Absensi
+        </a>
+    </div>
+</div>
+
+{% elif langkah == 3 %}
+{# ================= LANGKAH 3: konfirmasi & simpan ================= #}
+<div class="abs-ringkas-grid">
+    {% for r in ringkasan %}
+        <div class="abs-kartu-ringkas">
+            <span class="abs-pil abs-pil-{{ r.kode }}">
+                <i class="bi {% if r.kode == 'H' %}bi-check-lg{% elif r.kode == 'S' %}bi-heart{% elif r.kode == 'I' %}bi-info-circle{% else %}bi-x-lg{% endif %}"></i>
+                {{ r.label }}
+            </span>
+            <div class="abs-angka">{{ r.jumlah }} <small>siswa</small></div>
+        </div>
+    {% endfor %}
+</div>
+
+<div class="abs-panel">
+    <h2>Periksa sebelum menyimpan</h2>
+    <p class="abs-sub">Kelas {{ kelas.nama }} · {{ tanggal|date:"j F Y" }}</p>
+
+    <div class="abs-info abs-info-sukses">
+        <i class="bi bi-check-lg"></i> Semua siswa sudah diisi. Data siap disimpan permanen.
+    </div>
+
+    <div class="abs-daftar-periksa">
+        {% for b in baris %}
+            <div class="abs-baris-periksa">
+                <span>{{ b.siswa.nama_lengkap }}</span>
+                <span class="abs-pil abs-pil-{{ b.status }}">
+                    {% for kode, label in pilihan_status %}{% if b.status == kode %}{{ label }}{% endif %}{% endfor %}
+                </span>
+            </div>
+        {% endfor %}
+    </div>
+
+    <form method="post" action="{% url 'simpan_permanen' %}" class="abs-panel-bawah">
+        {% csrf_token %}
+        <input type="hidden" name="kelas" value="{{ kelas.pk }}">
+        <input type="hidden" name="tanggal" value="{{ tanggal|date:'Y-m-d' }}">
+        <a class="abs-tombol-garis" href="?kelas={{ kelas.pk }}&tanggal={{ tanggal|date:'Y-m-d' }}&langkah=2">Kembali ke Daftar Siswa</a>
+        <button type="submit" class="abs-tombol-utama"><i class="bi bi-check-lg"></i> Simpan Permanen</button>
+    </form>
+</div>
+
+{% else %}
+{# ================= LAYAR SELESAI ================= #}
+<div class="abs-panel abs-sukses">
+    <div class="abs-sukses-ikon"><i class="bi bi-check-lg"></i></div>
+    <h2>Absensi berhasil disimpan!</h2>
+    <p class="abs-sub">
+        Absensi kelas {{ kelas.nama }} pada {{ tanggal|date:"j F Y" }} telah tersimpan permanen.<br>
+        Data sudah masuk ke rekap kehadiran.
+    </p>
+    <div class="abs-sukses-tombol">
+        {# DIUBAH (Langkah E): sekarang ke halaman rekap asli #}
+        <a class="abs-tombol-utama" href="{% url 'rekap_absensi' %}?kelas={{ kelas.pk }}"><i class="bi bi-bar-chart"></i> Lihat Rekap Absensi</a>
+        <a class="abs-tombol-garis" href="{% url 'isi_absensi' %}">Isi Absensi Lainnya</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block script %}
+<script>
+    const daftar = document.getElementById('abs-daftar');
+    if (daftar) {
+        const semuaBaris = daftar.querySelectorAll('.abs-siswa');
+        const infoSimpan = document.getElementById('abs-info-simpan');
+        const tokenCsrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        let kirimanBerjalan = [];
+
+        // Hitung ulang "x/n sudah diisi"
+        function hitungTerisi() {
+            let terisi = 0;
+            semuaBaris.forEach(function (baris) {
+                if (baris.dataset.status) terisi++;
+            });
+            document.getElementById('abs-terisi').textContent = terisi;
+        }
+
+        // Ganti tulisan penanda simpan
+        function tandaiSimpan(keadaan, teks) {
+            infoSimpan.className = 'abs-info-simpan ' + keadaan;
+            infoSimpan.textContent = teks;
+        }
+
+        // Kirim draft ke server + catat kirimannya
+        function kirimDraft(perubahan) {
+            tandaiSimpan('menyimpan', 'Menyimpan…');
+            const kiriman = fetch(daftar.dataset.url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': tokenCsrf },
+                body: JSON.stringify({
+                    kelas: daftar.dataset.kelas,
+                    tanggal: daftar.dataset.tanggal,
+                    perubahan: perubahan,
+                }),
+            })
+            .then(function (jawaban) { return jawaban.json(); })
+            .then(function (data) {
+                if (!data.ok) throw new Error(data.pesan);
+                tandaiSimpan('tersimpan', data.status + ' · tersimpan otomatis ' + data.diubah);
+            })
+            .catch(function (galat) {
+                tandaiSimpan('gagal', 'Belum tersimpan');
+                const pesan = (galat instanceof SyntaxError || galat instanceof TypeError)
+                    ? 'Koneksi bermasalah. Pilihan belum tersimpan, coba klik lagi.'
+                    : galat.message;
+                tampilkanToast(pesan, 'error');
+            })
+            .finally(function () {
+                kirimanBerjalan = kirimanBerjalan.filter(function (k) { return k !== kiriman; });
+            });
+            kirimanBerjalan.push(kiriman);
+        }
+
+        // Pilih status untuk satu siswa
+        function pilihStatus(baris, status, langsungKirim) {
+            baris.dataset.status = status;
+            baris.classList.remove('abs-belum');
+            let label = '';
+            baris.querySelectorAll('.abs-tombol').forEach(function (tombol) {
+                const cocok = tombol.dataset.status === status;
+                tombol.classList.toggle('aktif', cocok);
+                if (cocok) label = tombol.dataset.label;
+            });
+            const pil = baris.querySelector('.abs-pil');
+            pil.className = 'abs-pil abs-pil-' + status;
+            pil.textContent = label;
+            hitungTerisi();
+            if (langsungKirim) {
+                kirimDraft([{ siswa: baris.dataset.siswa, status: status }]);
+            }
+        }
+
+        semuaBaris.forEach(function (baris) {
+            baris.querySelectorAll('.abs-tombol').forEach(function (tombol) {
+                tombol.addEventListener('click', function () {
+                    pilihStatus(baris, tombol.dataset.status, true);
+                });
+            });
+        });
+
+        document.getElementById('abs-semua-hadir').addEventListener('click', function () {
+            const perubahan = [];
+            semuaBaris.forEach(function (baris) {
+                pilihStatus(baris, 'H', false);
+                perubahan.push({ siswa: baris.dataset.siswa, status: 'H' });
+            });
+            if (perubahan.length) kirimDraft(perubahan);
+        });
+
+        // Tombol Konfirmasi: cek di browser, tunggu kiriman selesai, baru pindah ke langkah 3
+        document.getElementById('abs-konfirmasi').addEventListener('click', function (e) {
+            e.preventDefault();
+            const tujuan = this.href;
+            const belum = [];
+            semuaBaris.forEach(function (baris) {
+                if (!baris.dataset.status) {
+                    baris.classList.add('abs-belum');
+                    belum.push(baris);
+                }
+            });
+            if (belum.length) {
+                tampilkanToast('Masih ada ' + belum.length + ' siswa yang belum diisi.', 'error');
+                belum[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            Promise.allSettled(kirimanBerjalan).then(function () {
+                if (infoSimpan.classList.contains('gagal')) {
+                    tampilkanToast('Ada pilihan yang belum tersimpan. Klik ulang statusnya dulu.', 'error');
+                    return;
+                }
+                window.location.href = tujuan;
+            });
+        });
+    }
+</script>
+{% endblock %}
