@@ -360,11 +360,32 @@
     </form>
 </dialog>
 
-{% else %}
-{# ================= TAB LAIN: belum dibuat (dikerjakan bertahap) ================= #}
-<section class="dm-kartu dm-segera">
-    <i class="bi bi-tools"></i>
-    <p>Tab ini sedang disiapkan.</p>
+{% elif tab == 'guru' %}
+{# ================= 🆕 BAGIAN 3G: TAB GURU (lihat saja) ================= #}
+<section class="dm-kartu">
+    <div class="dm-alat">
+        <span class="dm-keterangan">Daftar guru beserta kelas perwalian dan mapel yang diajar semester ini.
+            Akun guru (tambah, nonaktifkan, reset password) diatur di menu <strong>Kelola Pengguna</strong>.</span>
+    </div>
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead><tr><th>No.</th><th>Nama guru</th><th>NIP</th><th>Wali kelas</th><th>Mengajar</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for g in daftar_guru %}
+                    <tr {% if not g.is_active %}class="dm-nonaktif"{% endif %}>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ g.nama_lengkap|default:g.username }}</strong><span class="dm-sub">{{ g.username }}</span></td>
+                        <td>{{ g.nip|default:"–" }}</td>
+                        <td>{% for k in g.daftar_wali %}<span class="dm-chip">{{ k }}</span> {% empty %}<span class="dm-abu">–</span>{% endfor %}</td>
+                        <td><div class="dm-daftar-chip">{% for a in g.daftar_ajar %}<span class="dm-chip">{{ a }}</span>{% empty %}<span class="dm-abu">Belum ada jadwal</span>{% endfor %}</div></td>
+                        <td>{% if g.is_active %}<span class="dm-status ok">Aktif</span>{% else %}<span class="dm-status mati">Nonaktif</span>{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="dm-kosong">Belum ada akun guru. Buat di menu Kelola Pengguna.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </section>
 {% endif %}
 

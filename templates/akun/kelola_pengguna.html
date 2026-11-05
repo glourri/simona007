@@ -1,0 +1,169 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Kelola Pengguna{% endblock %}
+{% block remah_roti %}Kelola Pengguna{% endblock %}
+
+{# Memakai gaya yang sama dengan Data Master (class dm-...) #}
+{% block css %}
+    <link rel="stylesheet" href="{% static 'css/data_master.css' %}">
+{% endblock %}
+
+{% block konten %}
+
+{# ================= BAGIAN 1: JUDUL ================= #}
+<div class="kepala-halaman">
+    <div>
+        <h1>Kelola Pengguna</h1>
+        <p class="subjudul">Buat akun guru dan admin, reset password, dan nonaktifkan akun.</p>
+    </div>
+</div>
+
+{# ================= BAGIAN 2: INFO PASSWORD AWAL ================= #}
+<div class="dm-info">
+    <i class="bi bi-info-circle"></i>
+    <span>Password awal akun baru = <strong>NIP</strong> (kalau NIP kosong, sama dengan <strong>username</strong>).
+          Saat pertama login, pengguna langsung diarahkan untuk menggantinya. Tombol <strong>Reset</strong> mengembalikan password ke password awal.</span>
+</div>
+
+{# ================= BAGIAN 3: TABEL PENGGUNA ================= #}
+<section class="dm-kartu">
+    {# 3a. Baris alat: cari, filter peran, tombol tambah #}
+    <div class="dm-alat">
+        <form method="get" class="dm-cari-form">
+            <label class="dm-cari">
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" value="{{ q }}" placeholder="Cari nama, username, atau NIP...">
+            </label>
+            <select name="peran" class="dm-pilih" onchange="this.form.submit()">
+                <option value="">Semua peran</option>
+                {% for nilai, label in pilihan_peran %}
+                    <option value="{{ nilai }}" {% if nilai == peran %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        <button type="button" class="dm-tombol-hijau" onclick="bukaPopupPengguna()"><i class="bi bi-plus-lg"></i> Tambah Akun</button>
+    </div>
+
+    {# 3b. Tabel #}
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead>
+                <tr><th>No.</th><th>Nama</th><th>NIP</th><th>Peran</th><th>Status</th><th>Terakhir login</th><th>Aksi</th></tr>
+            </thead>
+            <tbody>
+                {% for u in daftar_pengguna %}
+                    <tr {% if not u.is_active %}class="dm-nonaktif"{% endif %}>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ u.nama_lengkap|default:u.username }}</strong>
+                            {% if u == user %}<span class="dm-chip">Anda</span>{% endif %}
+                            <span class="dm-sub">{{ u.username }}</span>
+                        </td>
+                        <td>{{ u.nip|default:"–" }}</td>
+                        <td><span class="dm-chip">{{ u.get_peran_display }}</span></td>
+                        <td>
+                            {% if not u.is_active %}<span class="dm-status mati">Nonaktif</span>
+                            {% elif u.wajib_ganti_password %}<span class="dm-status kuning">Belum ganti password</span>
+                            {% else %}<span class="dm-status ok">Aktif</span>{% endif %}
+                        </td>
+                        <td>{{ u.last_login|date:"j M Y, H.i"|default:"Belum pernah" }}</td>
+                        <td class="dm-aksi">
+                            {# Ubah: data dibawa lewat data-* lalu diisikan ke pop-up oleh JavaScript #}
+                            <button type="button" class="dm-tombol-teks"
+                                    data-id="{{ u.id }}" data-username="{{ u.username }}" data-nama="{{ u.nama_lengkap }}"
+                                    data-nip="{{ u.nip }}" data-peran="{{ u.peran }}"
+                                    onclick="bukaPopupPengguna(this)"><i class="bi bi-pencil"></i> Ubah</button>
+                            {# Reset password #}
+                            <form method="post" action="{% url 'pengguna_reset_password' u.id %}"
+                                  onsubmit="return confirm('Reset password {{ u.username|escapejs }} ke password awal?')">
+                                {% csrf_token %}
+                                <input type="hidden" name="kembali" value="{{ kembali }}">
+                                <button type="submit" class="dm-tombol-teks"><i class="bi bi-key"></i> Reset</button>
+                            </form>
+                            {# Nonaktifkan / aktifkan (tidak muncul untuk akun sendiri) #}
+                            {% if u != user %}
+                                <form method="post" action="{% url 'pengguna_ubah_status' u.id %}"
+                                      onsubmit="return confirm('{% if u.is_active %}Nonaktifkan{% else %}Aktifkan kembali{% endif %} akun {{ u.username|escapejs }}?')">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="kembali" value="{{ kembali }}">
+                                    <button type="submit" class="dm-tombol-teks {% if u.is_active %}dm-teks-merah{% endif %}">
+                                        {% if u.is_active %}<i class="bi bi-slash-circle"></i> Nonaktifkan{% else %}<i class="bi bi-arrow-counterclockwise"></i> Aktifkan{% endif %}
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="dm-kosong">Tidak ada akun yang cocok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# ================= BAGIAN 4: POP-UP TAMBAH / UBAH AKUN ================= #}
+<dialog id="popup-pengguna" class="dm-popup">
+    <form method="post" action="{% url 'pengguna_simpan' %}">
+        {% csrf_token %}
+        <input type="hidden" name="id" id="akun-id">
+        <input type="hidden" name="kembali" value="{{ kembali }}">
+        <div class="dm-popup-kepala">
+            <h3 id="judul-popup-akun">Tambah Akun</h3>
+            <button type="button" class="dm-tutup" onclick="this.closest('dialog').close()">&times;</button>
+        </div>
+        <div class="dm-popup-isi">
+            <label class="dm-isian"><span>Nama lengkap</span><input type="text" name="nama_lengkap" id="akun-nama" required></label>
+            <div class="dm-dua-kolom">
+                <label class="dm-isian"><span>Username (untuk login)</span><input type="text" name="username" id="akun-username" required></label>
+                <label class="dm-isian"><span>NIP (boleh kosong)</span><input type="text" name="nip" id="akun-nip"></label>
+            </div>
+            <label class="dm-isian"><span>Peran</span>
+                <select name="peran" id="akun-peran">
+                    {% for nilai, label in pilihan_peran %}<option value="{{ nilai }}">{{ label }}</option>{% endfor %}
+                </select></label>
+            <p class="dm-keterangan" id="catatan-password">Password awal otomatis = NIP (atau username kalau NIP kosong).</p>
+        </div>
+        <div class="dm-popup-kaki">
+            <button type="button" class="dm-tombol-putih" onclick="this.closest('dialog').close()">Batal</button>
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-check2"></i> Simpan</button>
+        </div>
+    </form>
+</dialog>
+
+{# ================= BAGIAN 5: POP-UP PESAN (toast) ================= #}
+<div id="dm-toast">
+    {% for pesan in messages %}
+        <div class="dm-toast dm-toast-{{ pesan.tags }}">
+            <span>{{ pesan }}</span>
+            <button type="button" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+</div>
+
+{% endblock %}
+
+
+{% block script %}
+<script>
+    // Tanpa tombol -> Tambah (kosong). Dengan tombol Ubah -> isi data akun lama.
+    function bukaPopupPengguna(tombol) {
+        const isi = function (id, nilai) { document.getElementById(id).value = nilai; };
+        document.getElementById('judul-popup-akun').textContent = tombol ? 'Ubah Akun' : 'Tambah Akun';
+        isi('akun-id', tombol ? tombol.dataset.id : '');
+        isi('akun-nama', tombol ? tombol.dataset.nama : '');
+        isi('akun-username', tombol ? tombol.dataset.username : '');
+        isi('akun-nip', tombol ? tombol.dataset.nip : '');
+        isi('akun-peran', tombol ? tombol.dataset.peran : 'guru');
+        // Catatan password hanya relevan saat membuat akun baru
+        document.getElementById('catatan-password').style.display = tombol ? 'none' : 'block';
+        document.getElementById('popup-pengguna').showModal();
+    }
+
+    // Pop-up pesan hilang sendiri (kecuali merah). Pesan berisi password dibiarkan lebih lama (15 detik)
+    document.querySelectorAll('.dm-toast:not(.dm-toast-error)').forEach(function (toast) {
+        const lama = toast.textContent.includes('assword') ? 15000 : 5000;
+        setTimeout(function () { toast.style.opacity = '0'; setTimeout(function () { toast.remove(); }, 500); }, lama);
+    });
+</script>
+{% endblock %}

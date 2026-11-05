@@ -1,17 +1,21 @@
 /* =====================================================================
-   data_master.css — TAMPILAN HALAMAN DATA MASTER (admin)
-   Dipakai oleh: templates/master/data_master.html
+   data_master.css — TAMPILAN HALAMAN DATA MASTER & KELOLA PENGGUNA (admin)
+   Dipakai oleh: master/data_master.html, master/kelas_detail.html, akun/kelola_pengguna.html
    Semua class diawali "dm-" supaya tidak bentrok dengan app.css milik Kajol.
 
    DAFTAR BAGIAN (Ctrl + F, ketik nomornya):
-     BAGIAN 1  Tulisan sekolah di kanan judul
-     BAGIAN 2  Tab (Siswa, Guru, Kelas, ...)
-     BAGIAN 3  Kartu putih & baris alat (cari, filter, tombol)
-     BAGIAN 4  Tombol-tombol
-     BAGIAN 5  Tabel
-     BAGIAN 6  Pop-up tambah/ubah
-     BAGIAN 7  Pop-up pesan (toast)
-     BAGIAN 8  Tampilan HP
+     BAGIAN 1   Tulisan sekolah di kanan judul
+     BAGIAN 2   Tab (Siswa, Guru, Kelas, ...)
+     BAGIAN 3   Kartu putih & baris alat (cari, filter, tombol)
+     BAGIAN 4   Tombol-tombol
+     BAGIAN 5   Tabel
+     BAGIAN 6   Pop-up tambah/ubah
+     BAGIAN 7   Pop-up pesan (toast)
+     BAGIAN 8   Tampilan HP
+     BAGIAN 9   Tab Kelas & halaman detail kelas
+     BAGIAN 10  Tab Mata Pelajaran & Jadwal
+     BAGIAN 11  Tab Guru
+     BAGIAN 12  Kelola Pengguna
    ===================================================================== */
 
 
@@ -46,7 +50,7 @@
     border: 1px solid #e2e2dc; border-radius: 8px; padding: 0 12px; height: 40px; color: #8a9692;
 }
 .dm-cari input { border: none; outline: none; flex: 1; font-family: inherit; font-size: 13px; color: #1f3a35; background: transparent; }
-.dm-pilih {                                             /* dropdown "Semua kelas" */
+.dm-pilih {                                             /* dropdown "Semua kelas" / "Semua peran" */
     height: 40px; padding: 0 12px; border: 1px solid #e2e2dc; border-radius: 8px;
     font-family: inherit; font-size: 13px; color: #1f3a35; background: #fff; min-width: 150px;
 }
@@ -58,17 +62,17 @@
 
 
 /* ===== BAGIAN 4 — TOMBOL ===== */
-.dm-tombol-hijau {                                      /* tombol utama hijau: Tambah Siswa, Simpan */
+.dm-tombol-hijau {                                      /* tombol utama hijau: Tambah, Simpan */
     display: inline-flex; align-items: center; gap: 8px;
     background: #2f7d66; color: #fff; border: none; border-radius: 8px;
     padding: 10px 18px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
 }
 .dm-tombol-hijau:hover { background: #276a56; }
-.dm-tombol-putih {                                      /* tombol Batal */
+.dm-tombol-putih {                                      /* tombol Batal, Tambah baris */
     background: #fff; color: #1f3a35; border: 1px solid #e2e2dc; border-radius: 8px;
     padding: 10px 18px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
-.dm-tombol-teks {                                       /* tombol "Ubah" (teks hijau, tanpa kotak) */
+.dm-tombol-teks {                                       /* tombol "Ubah", "Reset" (teks hijau, tanpa kotak) */
     background: none; border: none; color: #2f7d66; font-family: inherit; font-size: 12px; cursor: pointer;
     display: inline-flex; align-items: center; gap: 4px;
 }
@@ -88,16 +92,17 @@
 .dm-tabel td { padding: 14px 16px; border-bottom: 1px solid #f0eee8; vertical-align: middle; }
 .dm-tabel tbody tr:hover td { background: #fafaf7; }
 .dm-tabel tbody tr:last-child td { border-bottom: none; }
-.dm-nonaktif td { color: #9aa5a1; }                     /* baris siswa nonaktif: abu-abu */
-.dm-chip {                                              /* label kelas kecil, mis. "1A" */
+.dm-nonaktif td { color: #9aa5a1; }                     /* baris nonaktif: abu-abu */
+.dm-chip {                                              /* label kecil, mis. "4A", "Guru" */
     font-size: 11px; font-weight: 600; background: #eef0eb; color: #4d5d59;
     padding: 3px 8px; border-radius: 4px;
 }
 .dm-status { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
 .dm-status.ok { background: #e4efe9; color: #2f7d66; }   /* Aktif: hijau */
 .dm-status.mati { background: #eef0eb; color: #8a9692; } /* Nonaktif: abu */
-.dm-aksi { display: flex; align-items: center; gap: 14px; }
-.dm-aksi form { margin: 0; }
+/* ✏️ DIPERBAIKI: kolom Aksi tetap sel tabel biasa, supaya garis antarbaris tidak terputus */
+.dm-aksi { white-space: nowrap; }
+.dm-aksi > *, .dm-aksi form { display: inline-block; margin: 0 10px 0 0; vertical-align: middle; }
 .dm-kosong { text-align: center; color: #8a9692; padding: 40px 16px !important; }
 
 
@@ -118,7 +123,7 @@
     font-family: inherit; font-size: 14px; color: #1f3a35; background: #fff;
 }
 .dm-isian input:focus, .dm-isian select:focus { outline: none; border-color: #2f7d66; box-shadow: 0 0 0 3px rgba(47,125,102,0.15); }
-.dm-dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }   /* Jenis kelamin & Kelas berdampingan */
+.dm-dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }   /* dua isian berdampingan */
 .dm-centang { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .dm-popup-kaki { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid #f0eee8; background: #fafaf7; }
 
@@ -147,21 +152,16 @@
 }
 
 
-/* =====================================================================
-   🆕 BAGIAN 9 — TAB KELAS & HALAMAN DETAIL KELAS
-   ===================================================================== */
+/* ===== BAGIAN 9 — TAB KELAS & HALAMAN DETAIL KELAS ===== */
 .dm-keterangan { font-size: 12px; color: #6b7b76; line-height: 1.6; }   /* teks petunjuk kecil */
 .dm-abu { color: #9aa5a1; }                             /* "Belum diatur" */
 .dm-link { color: #1f3a35; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }   /* nama kelas yang bisa diklik */
 .dm-link:hover { color: #2f7d66; text-decoration: underline; }
 .dm-link i { font-size: 11px; color: #9aa5a1; }
-
-.dm-link-kembali { font-size: 12px; color: #2f7d66; text-decoration: none; display: inline-flex; gap: 6px; margin-bottom: 8px; }   /* "← Kembali ke daftar kelas" */
+.dm-link-kembali { font-size: 12px; color: #2f7d66; text-decoration: none; display: inline-flex; gap: 6px; margin-bottom: 8px; }   /* "← Kembali" */
 .dm-judul-kartu { font-size: 15px; font-weight: 700; margin-bottom: 4px; }   /* judul di dalam kartu */
 .dm-jarak-atas { margin-top: 20px; }                    /* jarak antar kartu */
-
-/* Tabel input siswa sekaligus */
-.dm-tabel-input td { padding: 8px 12px; vertical-align: top; }
+.dm-tabel-input td { padding: 8px 12px; vertical-align: top; }               /* tabel input siswa sekaligus */
 .dm-input {                                             /* kotak isian di dalam tabel */
     width: 100%; height: 38px; padding: 0 10px; border: 1px solid #e2e2dc; border-radius: 6px;
     font-family: inherit; font-size: 13px; color: #1f3a35; background: #fbfbf9;
@@ -171,7 +171,6 @@
 .dm-baris-error td { background: #fdf3f2 !important; }  /* baris yang salah: latar merah muda */
 .dm-baris-error .dm-input { border-color: #e6a59c; }
 .dm-teks-error { color: #b42318; font-size: 11px; margin-top: 4px; }
-
 .dm-kaki-kartu {                                        /* baris tombol di bawah tabel input */
     display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     padding: 14px 18px; border-top: 1px solid #f0eee8; background: #fafaf7; border-radius: 0 0 12px 12px;
@@ -179,8 +178,21 @@
 a.dm-tombol-putih { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
 
 
-/* =====================================================================
-   🆕 BAGIAN 10 — TAB MATA PELAJARAN & JADWAL
-   ===================================================================== */
+/* ===== BAGIAN 10 — TAB MATA PELAJARAN & JADWAL ===== */
 .dm-tengah { align-self: center; }                      /* teks "Periode: ..." sejajar dengan dropdown */
 .dm-tombol-hijau:disabled { background: #a9c7bc; cursor: not-allowed; }   /* tombol mati kalau belum ada periode aktif */
+
+
+/* ===== BAGIAN 11 — TAB GURU ===== */
+.dm-sub { display: block; font-size: 11px; color: #9aa5a1; margin-top: 2px; }   /* username kecil di bawah nama */
+.dm-daftar-chip { display: flex; flex-wrap: wrap; gap: 4px; }                     /* chip "Matematika 4A" berjajar */
+
+
+/* ===== 🆕 BAGIAN 12 — KELOLA PENGGUNA ===== */
+.dm-info {                                              /* kotak info hijau "Password awal = NIP ..." */
+    display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px;
+    background: #e3eee8; border: 1px solid #cfe0d7; border-radius: 10px;
+    padding: 12px 16px; font-size: 12px; color: #3d5a52; line-height: 1.6;
+}
+.dm-status.kuning { background: #fbf0dc; color: #b06f00; }   /* "Belum ganti password" */
+.dm-teks-merah { color: #b42318 !important; }           /* tombol "Nonaktifkan" merah */

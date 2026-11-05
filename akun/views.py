@@ -5,12 +5,13 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils import timezone                          # ➕ BARU: untuk jam & tanggal sekarang
+from django.utils import timezone
 
-from master.models import Jadwal, Periode                  # ➕ BARU
-from nilai.models import Penilaian                         
-from nilai.views import ambil_tugas_guru, susun_rekap  
-from .forms import DataDiriForm, FotoForm 
+from master.models import Jadwal, Periode
+from nilai.models import Penilaian
+from nilai.views import ambil_tugas_guru, susun_rekap
+
+from .forms import DataDiriForm, FotoForm
 
 
 class MasukView(LoginView):
@@ -18,6 +19,10 @@ class MasukView(LoginView):
     redirect_authenticated_user = True
 
     def get_success_url(self):
+        # ✏️ DIUBAH: kalau password masih password awal, langsung diarahkan ke Profil untuk menggantinya
+        if self.request.user.wajib_ganti_password:
+            messages.info(self.request, 'Demi keamanan, silakan ganti password awal Anda terlebih dahulu.')
+            return reverse('profil')
         if self.request.user.peran == 'admin':
             return reverse('dashboard_admin')
         return reverse('dashboard_guru')
@@ -31,7 +36,7 @@ def dashboard_admin(request):
 
 
 # =====================================================================
-# ✏️ DIUBAH — DASHBOARD GURU (dulu cuma tulisan "Selamat datang")
+# DASHBOARD GURU
 # =====================================================================
 
 @login_required
@@ -96,7 +101,7 @@ def dashboard_guru(request):
 
 
 # =====================================================================
-# 🆕 BARU — HALAMAN "SEGERA HADIR" untuk menu yang belum dibuat (absensi, profil)
+# HALAMAN "SEGERA HADIR" untuk menu yang belum dibuat
 # =====================================================================
 
 @login_required
@@ -114,12 +119,8 @@ def segera_hadir(request, fitur):
     return render(request, 'akun/segera_hadir.html', konteks)
 
 
-
-
 # =====================================================================
-# 🆕 BARU — HALAMAN PROFIL SAYA
-# Satu halaman, empat form. Setiap tombol mengirim "aksi" yang berbeda,
-# jadi views tahu form mana yang sedang dikirim.
+# HALAMAN PROFIL SAYA
 # =====================================================================
 
 NAMA_HARI = {1: 'Senin', 2: 'Selasa', 3: 'Rabu', 4: 'Kamis', 5: 'Jumat', 6: 'Sabtu'}
@@ -130,7 +131,6 @@ def profil(request):
     pengguna = request.user
     aksi = request.POST.get('aksi', '')
 
-    # Form kosong/terisi data lama untuk ditampilkan. Kalau ada form yang dikirim, diganti di bawah
     form_data = DataDiriForm(instance=pengguna)
     form_foto = FotoForm(instance=pengguna)
     form_password = PasswordChangeForm(pengguna)
@@ -162,12 +162,13 @@ def profil(request):
         elif aksi == 'password':
             form_password = PasswordChangeForm(pengguna, request.POST)
             if form_password.is_valid():
-                form_password.save()
-                update_session_auth_hash(request, form_password.user)   # supaya tidak otomatis logout
+                pengguna = form_password.save()
+                pengguna.wajib_ganti_password = False                  # ✏️ DIUBAH: tanda "wajib ganti" dimatikan
+                pengguna.save(update_fields=['wajib_ganti_password'])
+                update_session_auth_hash(request, pengguna)            # supaya tidak otomatis logout
                 messages.success(request, 'Password berhasil diganti.')
                 return redirect('profil')
 
-        # Sampai sini berarti ada form yang tidak valid -> tampilkan lagi beserta pesan errornya
         messages.error(request, 'Ada isian yang belum benar. Periksa kembali.')
 
     # Jadwal mengajar mingguan (guru saja), dikelompokkan per hari

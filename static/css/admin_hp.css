@@ -1,0 +1,41 @@
+/* =====================================================================
+   admin_hp.css — TAMPILAN HP & TABLET UNTUK SEMUA HALAMAN ADMIN
+   File terpisah dari app.css (milik Kajol) supaya tidak bentrok.
+   Dipakai oleh: templates/base_admin.html
+   ===================================================================== */
+
+/* ===== BAGIAN 1 — Tombol ☰ & lapisan gelap: TIDAK tampil di laptop ===== */
+.tombol-menu {                                          /* tombol garis tiga di kiri topbar */
+    display: none; width: 36px; height: 36px; flex-shrink: 0;
+    background: none; border: none; font-size: 24px; cursor: pointer; color: #1f3a35;
+}
+.lapisan { display: none; }                             /* latar gelap di belakang sidebar saat dibuka */
+.sidebar { overflow-y: auto; }                          /* menu bisa di-scroll kalau layar pendek */
+
+/* ===== BAGIAN 2 — LAYAR KECIL (900px ke bawah) ===== */
+@media (max-width: 900px) {
+    /* 2a. Sidebar disembunyikan ke kiri, muncul kalau diberi class "terbuka" */
+    .sidebar {
+        position: fixed; left: 0; top: 0; z-index: 60; height: 100vh;
+        transform: translateX(-100%);                   /* geser keluar layar */
+        transition: transform 0.25s;                    /* geraknya halus */
+    }
+    .sidebar.terbuka { transform: translateX(0); }      /* kembali ke posisi semula */
+    .lapisan.terbuka { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 50; }
+    .tombol-menu { display: block; }                    /* tombol ☰ muncul */
+
+    /* 2b. Topbar lebih rapat; info yang kurang penting disembunyikan */
+    .topbar { padding: 12px 16px; gap: 10px; }
+    .remah-roti { margin-right: auto; }
+    .info-periode, .lencana-peran { display: none; }
+
+    /* 2c. Isi halaman: jarak pinggir lebih kecil, judul & tombol tersusun ke bawah */
+    .konten { padding: 20px 16px; }
+    .kepala-halaman { flex-direction: column; gap: 10px; }
+    .kepala-halaman h1 { font-size: 22px; }
+
+    /* 2d. Dashboard admin: kartu angka 1 kolom, banner tanpa ilustrasi */
+    .kumpulan-kartu { grid-template-columns: 1fr; }
+    .banner { flex-direction: column; align-items: flex-start; padding: 20px; }
+    .ilustrasi-sementara { display: none; }
+}

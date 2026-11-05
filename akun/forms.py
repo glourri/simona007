@@ -4,7 +4,7 @@ from .models import User
 
 
 # =====================================================================
-# 🆕 BARU — FORM UNTUK HALAMAN PROFIL SAYA
+# FORM UNTUK HALAMAN PROFIL SAYA
 # =====================================================================
 
 class DataDiriForm(forms.ModelForm):
@@ -31,3 +31,16 @@ class FotoForm(forms.ModelForm):
         if foto.size > self.BATAS_UKURAN:
             raise forms.ValidationError('Ukuran foto maksimal 2 MB.')
         return foto
+
+
+# =====================================================================
+# 🆕 BARU — FORM KELOLA PENGGUNA (dipakai admin di pop-up)
+# =====================================================================
+
+class PenggunaForm(forms.ModelForm):
+    """Form tambah/ubah akun. Password TIDAK diisi di sini: otomatis = NIP (atau username)."""
+    class Meta:
+        model = User
+        fields = ['username', 'nama_lengkap', 'nip', 'peran']
+        labels = {'username': 'Username', 'nama_lengkap': 'Nama lengkap', 'nip': 'NIP', 'peran': 'Peran'}
+        help_texts = {'username': ''}          # sembunyikan teks bantuan bawaan Django yang panjang

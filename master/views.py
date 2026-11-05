@@ -23,8 +23,7 @@ def bukan_admin(request):
 
 
 def alamat_kembali(request, tab):
-    """✏️ DIUBAH (dulu alamat_tab_siswa) — alamat kembali ke tab Data Master,
-    lengkap dengan pencarian & filter yang tadi dipakai."""
+    """Alamat kembali ke tab Data Master, lengkap dengan pencarian & filter yang tadi dipakai."""
     kembali = request.POST.get('kembali', '')
     if kembali.startswith('?'):                              # hanya terima "?tab=...&q=..." (aman)
         return reverse('data_master') + kembali
@@ -32,7 +31,7 @@ def alamat_kembali(request, tab):
 
 
 def gabung_error(form):
-    """🆕 BARU — ubah semua error form jadi satu kalimat, mis. 'NIS: ... sudah ada.'"""
+    """Ubah semua error form jadi satu kalimat, mis. 'NIS: ... sudah ada.'"""
     pesan = []
     for nama_kolom, daftar_error in form.errors.items():
         label = form.fields[nama_kolom].label if nama_kolom in form.fields else ''
@@ -87,7 +86,7 @@ def data_master(request):
             'kelas_id': kelas_id,
         })
 
-    # ---------- 🆕 TAB KELAS ----------
+    # ---------- TAB KELAS ----------
     elif tab == 'kelas':
         konteks.update({
             # annotate = tambahkan kolom hitungan: jumlah siswa AKTIF di tiap kelas
@@ -97,7 +96,7 @@ def data_master(request):
             'pilihan_guru': User.objects.filter(peran='guru', is_active=True).order_by('nama_lengkap'),
         })
 
-    # ---------- 🆕 TAB MATA PELAJARAN ----------
+    # ---------- TAB MATA PELAJARAN ----------
     elif tab == 'mapel':
         konteks['daftar_mapel'] = (
             MataPelajaran.objects
@@ -106,7 +105,23 @@ def data_master(request):
             .order_by('nama')
         )
 
-    # ---------- 🆕 TAB JADWAL (hanya periode aktif) ----------
+    # ---------- 🆕 TAB GURU (lihat saja; akun dibuat di Kelola Pengguna) ----------
+    elif tab == 'guru':
+        periode = Periode.objects.filter(aktif=True).first()
+        daftar_guru = list(User.objects.filter(peran='guru').order_by('-is_active', 'nama_lengkap'))
+        for guru in daftar_guru:
+            # Kelas yang dia walikan
+            guru.daftar_wali = [k.nama for k in guru.kelas_perwalian.all()]
+            # Mapel + kelas yang dia ajar di periode aktif, mis. "Matematika 4A" (distinct = tidak dobel)
+            guru.daftar_ajar = []
+            if periode:
+                pasangan = (Jadwal.objects.filter(guru=guru, periode=periode)
+                            .values_list('mata_pelajaran__nama', 'kelas__nama')
+                            .distinct().order_by('kelas__nama', 'mata_pelajaran__nama'))
+                guru.daftar_ajar = [f'{mapel} {kelas}' for mapel, kelas in pasangan]
+        konteks['daftar_guru'] = daftar_guru
+
+    # ---------- TAB JADWAL (hanya periode aktif) ----------
     elif tab == 'jadwal':
         periode = Periode.objects.filter(aktif=True).first()
         kelas_id = request.GET.get('kelas', '')
@@ -177,7 +192,7 @@ def siswa_hapus(request, pk):
 
 
 # =====================================================================
-# 🆕 BARU — KELAS: simpan (tambah/ubah dari pop-up) & hapus
+# KELAS — simpan (tambah/ubah dari pop-up) & hapus
 # =====================================================================
 
 @login_required
@@ -219,7 +234,7 @@ def kelas_hapus(request, pk):
 
 
 # =====================================================================
-# 🆕 BARU — HALAMAN DETAIL KELAS: daftar siswa + input siswa sekaligus
+# HALAMAN DETAIL KELAS: daftar siswa + input siswa sekaligus
 # =====================================================================
 
 JUMLAH_BARIS_AWAL = 10        # banyaknya baris kosong saat halaman dibuka
@@ -305,7 +320,7 @@ def kelas_detail(request, pk):
 
 
 # =====================================================================
-# 🆕 BARU — MATA PELAJARAN: simpan & hapus
+# MATA PELAJARAN — simpan & hapus
 # =====================================================================
 
 @login_required
@@ -344,7 +359,7 @@ def mapel_hapus(request, pk):
 
 
 # =====================================================================
-# 🆕 BARU — JADWAL: simpan (dengan cek bentrok) & hapus
+# JADWAL — simpan (dengan cek bentrok) & hapus
 # =====================================================================
 
 @login_required
