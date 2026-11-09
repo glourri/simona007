@@ -195,4 +195,27 @@ a.dm-tombol-putih { text-decoration: none; display: inline-flex; align-items: ce
     padding: 12px 16px; font-size: 12px; color: #3d5a52; line-height: 1.6;
 }
 .dm-status.kuning { background: #fbf0dc; color: #b06f00; }   /* "Belum ganti password" */
-.dm-teks-merah { color: #b42318 !important; }           /* tombol "Nonaktifkan" merah */
+.dm-teks-merah { color: #b42318 !important; }    
+
+/* =====================================================================
+   🆕 BAGIAN 13 — MONITORING NILAI (memakai juga class dm- di atas)
+   ===================================================================== */
+.dm-tanggal { min-width: 150px; }                        /* kotak pilih tanggal, ukurannya sama dengan dropdown */
+.dm-progres { display: flex; align-items: center; gap: 10px; min-width: 160px; }   /* batang + angka berjajar */
+.dm-progres-batang {                                     /* batang abu (wadah) */
+    flex: 1; height: 8px; background: #eef0eb; border-radius: 20px; overflow: hidden;
+}
+.dm-progres-isi { height: 100%; background: #e0a43a; border-radius: 20px; }   /* isi batang: kuning = belum penuh */
+.dm-progres-isi.penuh { background: #2f7d66; }           /* hijau kalau sudah 100% */
+.dm-progres-angka { font-size: 12px; color: #4d5d59; white-space: nowrap; }   /* tulisan "5/5 (100%)" */
+.dm-ringkas { display: flex; gap: 8px; flex-wrap: wrap; }   /* chip ringkasan di samping judul tabel *//* tombol "Nonaktifkan" merah */
+
+/* =====================================================================
+   🆕 BAGIAN 14 — REKAP NILAI SEKOLAH
+   ===================================================================== */
+.dm-tabel th.dm-angka, .dm-tabel td.dm-angka { text-align: center; }   /* kolom angka rata tengah */
+.dm-tabel .dm-tp { font-weight: 700; background: #eef7f2; color: #1f3a35; }   /* kolom Nilai Akhir (TP) disorot hijau muda */
+.dm-tabel tbody tr:hover td.dm-tp { background: #e4efe9; }
+.dm-kosong-nilai { color: #c0392b; }                    /* tanda "–" kalau nilai belum diisi */
+.dm-catatan { padding: 12px 18px; border-top: 1px solid #f0eee8; }   /* catatan rumus di bawah tabel */
+a.dm-tombol-hijau { text-decoration: none; }            /* tombol Unduh Excel (berupa link) tanpa garis bawah */

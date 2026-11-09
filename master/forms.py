@@ -89,3 +89,55 @@ class JadwalForm(forms.ModelForm):
                     f'Bentrok: {guru.nama_lengkap or guru.username} sudah mengajar di kelas {bentrok_guru.kelas.nama} '
                     f'pukul {bentrok_guru.jam_mulai:%H.%M}–{bentrok_guru.jam_selesai:%H.%M} di hari itu.')
         return data
+
+
+
+
+# =====================================================================
+# 🆕 BARU — FORM HALAMAN PENGATURAN
+# =====================================================================
+import re                                                  # re = alat untuk mengecek pola teks, mis. "2025/2026"
+
+from .models import Periode, ProfilSekolah                 # tabel yang dipakai form di bawah
+
+
+class PeriodeForm(forms.ModelForm):
+    """🆕 Form tambah/ubah periode (tahun ajaran + semester). Status aktif diatur lewat tombol terpisah."""
+
+    class Meta:
+        model = Periode
+        fields = ['tahun_ajaran', 'semester']
+        labels = {'tahun_ajaran': 'Tahun ajaran', 'semester': 'Semester'}
+        widgets = {'tahun_ajaran': forms.TextInput(attrs={'placeholder': 'contoh: 2026/2027'})}
+
+    def clean_tahun_ajaran(self):
+        """🆕 Cek format tahun ajaran harus "2026/2027" dan tahun kedua = tahun pertama + 1."""
+        teks = self.cleaned_data['tahun_ajaran'].strip()
+        cocok = re.fullmatch(r'(\d{4})/(\d{4})', teks)       # pola: 4 angka / 4 angka
+        if not cocok:
+            raise forms.ValidationError('Format tahun ajaran harus seperti 2026/2027.')
+        awal, akhir = int(cocok.group(1)), int(cocok.group(2))
+        if akhir != awal + 1:
+            raise forms.ValidationError('Tahun kedua harus tahun pertama + 1, misalnya 2026/2027.')
+        return teks
+
+    def clean(self):
+        """🆕 Cegah periode dobel (tahun ajaran + semester yang sama)."""
+        data = super().clean()
+        tahun, semester = data.get('tahun_ajaran'), data.get('semester')
+        if tahun and semester:
+            sama = Periode.objects.filter(tahun_ajaran=tahun, semester=semester)
+            if self.instance.pk:                           # sedang mengubah -> jangan bandingkan dengan dirinya sendiri
+                sama = sama.exclude(pk=self.instance.pk)
+            if sama.exists():
+                raise forms.ValidationError(f'Periode {tahun} semester {semester} sudah ada.')
+        return data
+
+
+class ProfilSekolahForm(forms.ModelForm):
+    """🆕 Form ubah profil sekolah (nama, NPSN, alamat, kepala sekolah)."""
+
+    class Meta:
+        model = ProfilSekolah
+        fields = ['nama_sekolah', 'npsn', 'alamat', 'kepala_sekolah', 'nip_kepala_sekolah']
+        labels = {'nama_sekolah': 'Nama sekolah'}

@@ -361,7 +361,7 @@ def nilai_rapor(request):
         'kelas_id': kelas_id,
         'kelas': kelas,
         'hanya_memantau': request.user.peran == 'admin',      # True kalau admin -> tampilkan "mode pantau"
-        # BARU: kerangka halaman. Guru -> layout guru (sidebar). Admin -> kerangka polos sementara,
+        # Kerangka halaman. Guru -> layout guru (sidebar). Admin -> kerangka polos sementara,
         # nanti diganti 'base_admin.html' setelah layout admin Kajol masuk
         'kerangka': 'base_polos.html' if request.user.peran == 'admin' else 'base_guru.html',
     }
@@ -528,6 +528,7 @@ def rekap_sekolah(request):
     mapel = MataPelajaran.objects.filter(id=mapel_id).first() if mapel_id.isdigit() else None
 
     konteks = {
+        'menu_aktif': 'rekap_sekolah',
         'pilihan_periode': pilihan_periode,
         'pilihan_kelas': Kelas.objects.all(),
         'pilihan_mapel': MataPelajaran.objects.all().order_by('nama'),

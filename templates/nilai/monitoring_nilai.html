@@ -1,109 +1,172 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Monitoring Nilai - SIAN 007</title>
-    <style>
-        body { font-family: sans-serif; padding: 24px; }
-        table { border-collapse: collapse; margin-top: 8px; }
-        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
-        .belum { color: #b42318; }
-        .lengkap { color: #2f7d66; }
-        .kecil { font-size: 12px; color: #666; }
-        form label { margin-right: 10px; }
-    </style>
-</head>
-<body>
-    <h1>Monitoring Nilai (tampilan sementara)</h1>
-    <p>Periode: {{ periode|default:"-" }}</p>
+{% extends 'base_admin.html' %}
+{% load static %}
 
-    {% if periode %}
-        <!-- 1. FILTER: semua pilihan boleh dikosongkan (artinya tampilkan semua) -->
-        <!-- method="get" = isian filter dikirim lewat alamat, contoh ?kelas=1&jenis=ST -->
-        <form method="get">
-            <label>Tanggal: <input type="date" name="tanggal" value="{{ filter_aktif.tanggal }}"></label>
-            <label>Guru:
-                <select name="guru">
-                    <option value="">Semua</option>
-                    {% for guru in pilihan_guru %}
-                        <!-- selected = pilihan ini tetap terpilih setelah halaman dimuat ulang -->
-                        <option value="{{ guru.id }}" {% if guru.id|stringformat:"s" == filter_aktif.guru %}selected{% endif %}>{{ guru.nama_lengkap }}</option>
-                    {% endfor %}
-                </select>
-            </label>
-            <label>Kelas:
-                <select name="kelas">
-                    <option value="">Semua</option>
-                    {% for k in pilihan_kelas %}
-                        <option value="{{ k.id }}" {% if k.id|stringformat:"s" == filter_aktif.kelas %}selected{% endif %}>{{ k.nama }}</option>
-                    {% endfor %}
-                </select>
-            </label>
-            <label>Mapel:
-                <select name="mapel">
-                    <option value="">Semua</option>
-                    {% for m in pilihan_mapel %}
-                        <option value="{{ m.id }}" {% if m.id|stringformat:"s" == filter_aktif.mapel %}selected{% endif %}>{{ m.nama }}</option>
-                    {% endfor %}
-                </select>
-            </label>
-            <label>Jenis:
-                <select name="jenis">
-                    <option value="">Semua</option>
-                    {% for nilai_jenis, label in pilihan_jenis %}
-                        <option value="{{ nilai_jenis }}" {% if nilai_jenis == filter_aktif.jenis %}selected{% endif %}>{{ label }}</option>
-                    {% endfor %}
-                </select>
-            </label>
-            <button type="submit">Terapkan</button>
-            <!-- Reset = buka halaman tanpa filter -->
-            <a href="{% url 'monitoring_nilai' %}">Reset</a>
-        </form>
+{# Halaman Monitoring Nilai (admin). Memakai layout admin Kajol + class dm- dari data_master.css #}
+{% block title %}Monitoring Nilai{% endblock %}
+{% block remah_roti %}Monitoring Nilai{% endblock %}
 
-        <!-- 2. TABEL PROGRES -->
-        <h2>Progres input nilai</h2>
-        <p>{{ baris_list|length }} penilaian ditampilkan, {{ jumlah_belum_lengkap }} belum lengkap.</p>
-        {% if baris_list %}
-            <table>
+{% block css %}
+    <link rel="stylesheet" href="{% static 'css/data_master.css' %}">
+{% endblock %}
+
+{% block konten %}
+
+{# ================= BAGIAN 1: JUDUL HALAMAN ================= #}
+<div class="kepala-halaman">
+    <div>
+        <h1>Monitoring Nilai</h1>
+        <p class="subjudul">Pantau progres input nilai wajib (ST, ASTS, ASAS) dari semua guru.</p>
+    </div>
+    <span class="dm-sekolah"><i class="bi bi-calendar3"></i> {{ periode|default:"Belum ada periode aktif" }}</span>
+</div>
+
+{% if not periode %}
+    {# Kalau admin belum mengatur periode aktif, halaman tidak bisa menampilkan apa-apa #}
+    <section class="dm-kartu dm-segera">
+        <i class="bi bi-calendar-x"></i>
+        <span>Belum ada periode aktif. Atur dulu di menu Pengaturan.</span>
+    </section>
+{% else %}
+
+{# ================= BAGIAN 2: FILTER ================= #}
+{# Semua pilihan boleh dikosongkan (= tampilkan semua). Dikirim lewat alamat: ?guru=2&kelas=1 #}
+<section class="dm-kartu">
+    <form method="get" class="dm-alat">
+        <div class="dm-cari-form">
+            <input type="date" name="tanggal" value="{{ filter_aktif.tanggal }}" class="dm-pilih dm-tanggal" title="Tanggal penilaian">
+
+            <select name="guru" class="dm-pilih">
+                <option value="">Semua guru</option>
+                {% for guru in pilihan_guru %}
+                    <option value="{{ guru.id }}" {% if guru.id|stringformat:"s" == filter_aktif.guru %}selected{% endif %}>{{ guru.nama_lengkap }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="kelas" class="dm-pilih">
+                <option value="">Semua kelas</option>
+                {% for k in pilihan_kelas %}
+                    <option value="{{ k.id }}" {% if k.id|stringformat:"s" == filter_aktif.kelas %}selected{% endif %}>{{ k.nama }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="mapel" class="dm-pilih">
+                <option value="">Semua mapel</option>
+                {% for m in pilihan_mapel %}
+                    <option value="{{ m.id }}" {% if m.id|stringformat:"s" == filter_aktif.mapel %}selected{% endif %}>{{ m.nama }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="jenis" class="dm-pilih">
+                <option value="">Semua jenis</option>
+                {% for nilai_jenis, label in pilihan_jenis %}
+                    <option value="{{ nilai_jenis }}" {% if nilai_jenis == filter_aktif.jenis %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        {# Tombol Terapkan (kirim filter) dan Reset (kembali ke alamat tanpa filter) #}
+        <div class="dm-ringkas">
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-funnel"></i> Terapkan</button>
+            <a href="{% url 'monitoring_nilai' %}" class="dm-tombol-putih">Reset</a>
+        </div>
+    </form>
+</section>
+
+{# ================= BAGIAN 3: TABEL PROGRES INPUT NILAI ================= #}
+<section class="dm-kartu dm-jarak-atas">
+    <div class="dm-alat">
+        <div>
+            <div class="dm-judul-kartu">Progres input nilai</div>
+            <div class="dm-keterangan">Lengkap = semua siswa aktif di kelas itu sudah diberi nilai.</div>
+        </div>
+        {# Chip ringkasan: berapa penilaian tampil, berapa yang belum lengkap #}
+        <div class="dm-ringkas">
+            <span class="dm-status ok">{{ baris_list|length }} penilaian</span>
+            {% if jumlah_belum_lengkap %}
+                <span class="dm-status kuning">{{ jumlah_belum_lengkap }} belum lengkap</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead>
                 <tr>
-                    <th>Tanggal</th><th>Guru</th><th>Kelas</th><th>Mapel</th><th>Jenis</th><th>Progres</th><th>Status</th>
+                    <th>Tanggal</th>
+                    <th>Guru</th>
+                    <th>Kelas</th>
+                    <th>Mapel</th>
+                    <th>Jenis</th>
+                    <th>Progres</th>
+                    <th>Status</th>
                 </tr>
+            </thead>
+            <tbody>
                 {% for baris in baris_list %}
                     <tr>
                         <td>{{ baris.penilaian.tanggal|date:"j M Y" }}</td>
-                        <td>{{ baris.penilaian.dibuat_oleh.nama_lengkap }}</td>
-                        <td>{{ baris.penilaian.kelas.nama }}</td>
+                        <td><strong>{{ baris.penilaian.dibuat_oleh.nama_lengkap }}</strong></td>
+                        <td><span class="dm-chip">{{ baris.penilaian.kelas.nama }}</span></td>
                         <td>{{ baris.penilaian.mata_pelajaran.nama }}</td>
-                        <!-- ST tampil dengan nomor bab; ASTS/ASAS tampil nama jenisnya -->
+                        {# ST ditampilkan dengan nomor bab, jenis lain pakai nama jenisnya #}
                         <td>{% if baris.penilaian.bab %}ST Bab {{ baris.penilaian.bab }}{% else %}{{ baris.penilaian.get_jenis_display }}{% endif %}</td>
-                        <td>{{ baris.terisi }}/{{ baris.total }} ({{ baris.persen }}%)</td>
                         <td>
-                            {% if baris.lengkap %}<span class="lengkap">Lengkap</span>
-                            {% else %}<span class="belum">Belum lengkap, segera lakukan pengecekan</span>{% endif %}
+                            {# Batang progres: lebarnya = persen. Hijau kalau lengkap, kuning kalau belum #}
+                            <div class="dm-progres">
+                                <div class="dm-progres-batang">
+                                    <div class="dm-progres-isi {% if baris.lengkap %}penuh{% endif %}" style="width: {{ baris.persen }}%"></div>
+                                </div>
+                                <span class="dm-progres-angka">{{ baris.terisi }}/{{ baris.total }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            {% if baris.lengkap %}<span class="dm-status ok">Lengkap</span>
+                            {% else %}<span class="dm-status kuning">Belum lengkap</span>{% endif %}
                         </td>
                     </tr>
+                {% empty %}
+                    {# {% empty %} = yang ditampilkan kalau daftarnya kosong #}
+                    <tr><td colspan="7" class="dm-kosong">Tidak ada penilaian yang cocok dengan filter.</td></tr>
                 {% endfor %}
-            </table>
-        {% else %}
-            <p class="kecil">Tidak ada penilaian yang cocok dengan filter.</p>
-        {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
 
-        <!-- 3. MAPEL YANG BELUM DIMULAI: ada di jadwal, tapi belum ada kolom penilaian sama sekali -->
-        <h2>Belum ada penilaian sama sekali</h2>
-        {% if belum_mulai %}
-            <table>
-                <tr><th>Kelas</th><th>Mapel</th><th>Guru (dari jadwal)</th></tr>
+{# ================= BAGIAN 4: MAPEL YANG BELUM PUNYA PENILAIAN SAMA SEKALI ================= #}
+{# Diambil dari Jadwal: kelas + mapel yang ada di jadwal tapi belum pernah dibuat penilaiannya #}
+<section class="dm-kartu dm-jarak-atas">
+    <div class="dm-alat">
+        <div>
+            <div class="dm-judul-kartu">Belum ada penilaian sama sekali</div>
+            <div class="dm-keterangan">Mapel di jadwal yang gurunya belum pernah menginput nilai semester ini.</div>
+        </div>
+        {% if belum_mulai %}<span class="dm-status kuning">{{ belum_mulai|length }} mapel</span>{% endif %}
+    </div>
+
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead>
+                <tr>
+                    <th>Kelas</th>
+                    <th>Mapel</th>
+                    <th>Guru (dari jadwal)</th>
+                </tr>
+            </thead>
+            <tbody>
                 {% for jadwal in belum_mulai %}
                     <tr>
-                        <td>{{ jadwal.kelas.nama }}</td>
+                        <td><span class="dm-chip">{{ jadwal.kelas.nama }}</span></td>
                         <td>{{ jadwal.mata_pelajaran.nama }}</td>
-                        <td class="belum">{{ jadwal.guru.nama_lengkap }}</td>
+                        <td class="dm-teks-merah">{{ jadwal.guru.nama_lengkap }}</td>
                     </tr>
+                {% empty %}
+                    <tr><td colspan="3" class="dm-kosong">Semua mapel di jadwal sudah punya penilaian 👍</td></tr>
                 {% endfor %}
-            </table>
-        {% else %}
-            <p class="kecil">Semua mapel di jadwal sudah punya penilaian.</p>
-        {% endif %}
-    {% endif %}
-</body>
-</html>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endif %}
+{% endblock %}

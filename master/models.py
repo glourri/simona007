@@ -107,3 +107,30 @@ class Jadwal(models.Model):
 
     def __str__(self):
         return f'{self.get_hari_display()} {self.jam_mulai:%H.%M} - {self.mata_pelajaran} ({self.kelas})'
+
+    
+
+# =====================================================================
+# 🆕 BARU — PROFIL SEKOLAH (cuma 1 baris data, dipakai di halaman Pengaturan)
+# Nanti bisa dipakai untuk kop Excel / rapor (nama sekolah, kepala sekolah)
+# =====================================================================
+class ProfilSekolah(models.Model):
+    nama_sekolah = models.CharField(max_length=100, default='SDN 007 Loa Janan')
+    npsn = models.CharField('NPSN', max_length=20, blank=True)          # blank=True -> boleh dikosongkan
+    alamat = models.CharField(max_length=200, blank=True)
+    kepala_sekolah = models.CharField('Nama kepala sekolah', max_length=100, blank=True)
+    nip_kepala_sekolah = models.CharField('NIP kepala sekolah', max_length=30, blank=True)
+
+    class Meta:
+        verbose_name_plural = 'Profil sekolah'
+
+    def __str__(self):
+        return self.nama_sekolah
+
+    @classmethod
+    def ambil(cls):
+        """🆕 Ambil profil sekolah. Selalu baris nomor 1; kalau belum ada, dibuat otomatis."""
+        profil, _ = cls.objects.get_or_create(pk=1)
+        return profil
+
+

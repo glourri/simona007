@@ -1,106 +1,155 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Rekap Nilai Sekolah - SIAN 007</title>
-    <style>
-        body { font-family: sans-serif; padding: 24px; }
-        table { border-collapse: collapse; margin-top: 8px; }
-        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: center; }
-        td.kiri, th.kiri { text-align: left; }
-        .tp { font-weight: bold; background: #eef7f2; }
-        .belum { color: #b42318; }
-        .lengkap { color: #2f7d66; }
-        .kecil { font-size: 12px; color: #666; }
-        .nonaktif { color: #999; }
-        .label-nonaktif { font-size: 11px; background: #eee; color: #666; padding: 1px 6px; border-radius: 4px; }
-        form label { margin-right: 10px; }
-        .tombol {display: inline-block; padding: 6px 14px; background: #2f7d66; color: white; text-decoration: none; border-radius: 4px;}
-    </style>
-</head>
-<body>
-    <h1>Rekap Nilai Sekolah (tampilan sementara)</h1>
-    {#pesan dari view.py, misal: "Periode tidak ditemukan" #}
-    {% for pesan in massages %}<p class="belum">{{ pesan}}</p>{% endfor %}
+{% extends 'base_admin.html' %}
+{% load static %}
 
-    {# 1. FILTER: periode, kelas, mapel. Tabel muncul kalau ketiganya sudah dipilih #}
-    <form method="get">
-        <label>Periode:
-            <select name="periode">
+{# Halaman Rekap Nilai Sekolah (admin). Layout admin Kajol + class dm- dari data_master.css #}
+{% block title %}Rekap Nilai Sekolah{% endblock %}
+{% block remah_roti %}Rekap Nilai Sekolah{% endblock %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'css/data_master.css' %}">
+{% endblock %}
+
+{% block konten %}
+
+{# ================= BAGIAN 1: POP-UP PESAN (toast) ================= #}
+{# Muncul kalau ada pesan dari views, mis. "Pilih periode, kelas, dan mapel dulu..." #}
+{% if messages %}
+<div id="dm-toast">
+    {% for pesan in messages %}
+        <div class="dm-toast dm-toast-{{ pesan.tags }}">
+            <span>{{ pesan }}</span>
+            <button type="button" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{# ================= BAGIAN 2: JUDUL HALAMAN ================= #}
+<div class="kepala-halaman">
+    <div>
+        <h1>Rekap Nilai Sekolah</h1>
+        <p class="subjudul">Lihat nilai akhir siswa per kelas dan mapel, lalu unduh ke Excel.</p>
+    </div>
+    <span class="dm-sekolah"><i class="bi bi-building"></i> SDN 007 Loa Janan</span>
+</div>
+
+{# ================= BAGIAN 3: FILTER (periode, kelas, mapel) ================= #}
+{# Tabel baru muncul kalau ketiganya sudah dipilih #}
+<section class="dm-kartu">
+    <form method="get" class="dm-alat">
+        <div class="dm-cari-form">
+            <select name="periode" class="dm-pilih">
                 {% for p in pilihan_periode %}
                     <option value="{{ p.id }}" {% if periode and p.id == periode.id %}selected{% endif %}>
                         {{ p }}{% if p.aktif %} (aktif){% endif %}
                     </option>
                 {% endfor %}
             </select>
-        </label>
-        <label>Kelas:
-            <select name="kelas">
-                <option value="">-- pilih --</option>
+
+            <select name="kelas" class="dm-pilih">
+                <option value="">Pilih kelas</option>
                 {% for k in pilihan_kelas %}
                     <option value="{{ k.id }}" {% if kelas and k.id == kelas.id %}selected{% endif %}>{{ k.nama }}</option>
                 {% endfor %}
             </select>
-        </label>
-        <label>Mapel:
-            <select name="mapel">
-                <option value="">-- pilih --</option>
+
+            <select name="mapel" class="dm-pilih">
+                <option value="">Pilih mapel</option>
                 {% for m in pilihan_mapel %}
                     <option value="{{ m.id }}" {% if mapel and m.id == mapel.id %}selected{% endif %}>{{ m.nama }}</option>
                 {% endfor %}
             </select>
-        </label>
-        <button type="submit">Tampilkan</button>
+        </div>
+        <button type="submit" class="dm-tombol-hijau"><i class="bi bi-search"></i> Tampilkan</button>
     </form>
+</section>
 
-    {% if periode and kelas and mapel %}
-        <h2>Rekap {{ mapel.nama }} - Kelas {{ kelas.nama }} - {{ periode }}</h2>
-        <p>{{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap.</p>
-        {#tombol unduh : membawa pilihan periode, kelas, mapel ke alamat export#}
-        <p><a class="tombol" href="{% url 'export_rekap_sekolah'%}?periode={{ periode.id }}&kelas={{ kelas.id }}&mapel={{ mapel.id }}">Unduh Excel</a></p>
+{% if periode and kelas and mapel %}
+{# ================= BAGIAN 4: TABEL REKAP ================= #}
+<section class="dm-kartu dm-jarak-atas">
 
-        {# 2. TABEL UTAMA: nilai yang masuk rapor #}
-        <table>
-            <tr>
-                <th>No</th>
-                <th class="kiri">Nama siswa</th>
-                {% for kolom in kolom_st %}<th>ST Bab {{ kolom.bab }}</th>{% endfor %}
-                <th>Rata-rata ST</th>
-                <th>ASTS/PTS</th>
-                <th>ASAS/AAS</th>
-                <th class="tp">Nilai Akhir (TP)</th>
-                <th>Status</th>
-            </tr>
-            {% for baris in baris_utama %}
-                {# Baris siswa nonaktif diberi warna abu-abu #}
-                <tr {% if not baris.siswa.aktif %}class="nonaktif"{% endif %}>
-                    <td>{{ forloop.counter }}</td>
-                    <td class="kiri">
-                        {{ baris.siswa.nama_lengkap }}
-                        {% if not baris.siswa.aktif %}<span class="label-nonaktif">nonaktif</span>{% endif %}
-                        <br><span class="kecil">NIS {{ baris.siswa.nis }}</span>
-                    </td>
-                    {% for angka in baris.nilai_st %}
-                        <td>{% if angka is not None %}{{ angka|floatformat:"-2" }}{% else %}<span class="belum">–</span>{% endif %}</td>
-                    {% endfor %}
-                    <td>{{ baris.hasil.rata_st|floatformat:"-2"|default:"–" }}</td>
-                    <td>{{ baris.hasil.asts|floatformat:"-2"|default:"–" }}</td>
-                    <td>{{ baris.hasil.asas|floatformat:"-2"|default:"–" }}</td>
-                    <td class="tp">{{ baris.hasil.nilai_akhir|floatformat:"-2"|default:"–" }}</td>
-                    <td>
-                        {% if baris.lengkap %}<span class="lengkap">Lengkap</span>
-                        {% else %}<span class="belum">Belum lengkap</span>{% endif %}
-                    </td>
+    {# 4a. Judul tabel + ringkasan + tombol Unduh Excel #}
+    <div class="dm-alat">
+        <div>
+            <div class="dm-judul-kartu">{{ mapel.nama }} · Kelas {{ kelas.nama }}</div>
+            <div class="dm-keterangan">{{ periode }} · {{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap</div>
+        </div>
+        {# Tombol unduh membawa pilihan periode, kelas, mapel yang sama ke alamat export #}
+        <a class="dm-tombol-hijau" href="{% url 'export_rekap_sekolah' %}?periode={{ periode.id }}&kelas={{ kelas.id }}&mapel={{ mapel.id }}">
+            <i class="bi bi-file-earmark-excel"></i> Unduh Excel
+        </a>
+    </div>
+
+    {# 4b. Tabel nilai: bisa digeser ke samping di HP #}
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Nama siswa</th>
+                    {% for kolom in kolom_st %}<th class="dm-angka">ST Bab {{ kolom.bab }}</th>{% endfor %}
+                    <th class="dm-angka">Rata-rata ST</th>
+                    <th class="dm-angka">ASTS/PTS</th>
+                    <th class="dm-angka">ASAS/AAS</th>
+                    <th class="dm-angka dm-tp">Nilai Akhir (TP)</th>
+                    <th>Status</th>
                 </tr>
-            {% empty %}
-                {# bagian empty tampil kalau daftar siswanya kosong #}
-                <tr><td colspan="10">Belum ada siswa di kelas ini.</td></tr>
-            {% endfor %}
+            </thead>
+            <tbody>
+                {% for baris in baris_utama %}
+                    {# Siswa nonaktif: baris abu-abu, tetap tampil untuk arsip #}
+                    <tr {% if not baris.siswa.aktif %}class="dm-nonaktif"{% endif %}>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ baris.siswa.nama_lengkap }}</strong>
+                            {% if not baris.siswa.aktif %}<span class="dm-status mati">Nonaktif</span>{% endif %}
+                            <span class="dm-sub">NIS {{ baris.siswa.nis }}</span>
+                        </td>
+                        {# Nilai ST per bab. Kalau belum diisi -> tanda "–" merah #}
+                        {% for angka in baris.nilai_st %}
+                            <td class="dm-angka">{% if angka is not None %}{{ angka|floatformat:"-2" }}{% else %}<span class="dm-kosong-nilai">–</span>{% endif %}</td>
+                        {% endfor %}
+                        <td class="dm-angka">{{ baris.hasil.rata_st|floatformat:"-2"|default:"–" }}</td>
+                        <td class="dm-angka">{{ baris.hasil.asts|floatformat:"-2"|default:"–" }}</td>
+                        <td class="dm-angka">{{ baris.hasil.asas|floatformat:"-2"|default:"–" }}</td>
+                        <td class="dm-angka dm-tp">{{ baris.hasil.nilai_akhir|floatformat:"-2"|default:"–" }}</td>
+                        <td>
+                            {% if baris.lengkap %}<span class="dm-status ok">Lengkap</span>
+                            {% else %}<span class="dm-status kuning">Belum lengkap</span>{% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="20" class="dm-kosong">Belum ada siswa di kelas ini.</td></tr>
+                {% endfor %}
+            </tbody>
         </table>
-        <p class="kecil">Nilai Akhir (TP) = (rata-rata ST + ASTS/PTS + ASAS/AAS) ÷ 3, dua angka di belakang koma tanpa pembulatan.
-           Siswa nonaktif tetap ditampilkan untuk arsip.</p>
-    {% else %}
-        <p class="kecil">Pilih periode, kelas, dan mapel, lalu klik Tampilkan.</p>
-    {% endif %}
-</body>
-</html>
+    </div>
+
+    {# 4c. Catatan rumus #}
+    <div class="dm-catatan dm-keterangan">
+        Nilai Akhir (TP) = (rata-rata ST + ASTS/PTS + ASAS/AAS) ÷ 3, dua angka di belakang koma tanpa pembulatan.
+        Siswa nonaktif tetap ditampilkan untuk arsip.
+    </div>
+</section>
+
+{% else %}
+{# ================= BAGIAN 5: BELUM MEMILIH ================= #}
+<section class="dm-kartu dm-segera dm-jarak-atas">
+    <i class="bi bi-funnel"></i>
+    <span>Pilih periode, kelas, dan mapel, lalu klik Tampilkan.</span>
+</section>
+{% endif %}
+
+{% endblock %}
+
+{% block script %}
+<script>
+    // Toast hilang sendiri setelah 4 detik (memudar dulu 0,5 detik, lalu dihapus)
+    setTimeout(function () {
+        document.querySelectorAll('.dm-toast').forEach(function (toast) {
+            toast.style.opacity = '0';
+            setTimeout(function () { toast.remove(); }, 500);
+        });
+    }, 4000);
+</script>
+{% endblock %}
