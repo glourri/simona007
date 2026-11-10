@@ -1,0 +1,112 @@
+{# 🆕 BARU (Kajol) - Potongan tabel yang DIPAKAI BERSAMA oleh Monitoring & Rekap Kehadiran #}
+{# Isi: (1) Rekap Kehadiran per Siswa + tombol Excel, (2) Riwayat per Pertemuan #}
+
+{# ========== 1. REKAP KEHADIRAN PER SISWA ========== #}
+<section class="dash-kartu dash-kartu-tabel adm-jarak">
+    <div class="dash-kepala adm-kepala-tabel">
+        <div>
+            <h3>Rekap Kehadiran per Siswa</h3>
+            <p>Dihitung dari absen yang sudah <strong>Selesai</strong> · {{ baris|length }} siswa</p>
+        </div>
+        <div class="adm-aksi">
+            {# Kotak cari: menyaring baris tabel langsung di layar, tanpa memuat ulang halaman #}
+            <label class="adm-cari">
+                <i class="bi bi-search"></i>
+                <input type="search" id="cari-siswa" placeholder="Cari nama siswa…" autocomplete="off">
+            </label>
+            <a class="adm-tombol-putih" href="{{ link_excel }}"><i class="bi bi-download"></i> Excel</a>
+        </div>
+    </div>
+    <div class="dash-gulir adm-gulir-tinggi">
+        <table class="dash-tabel adm-tabel">
+            <thead>
+                <tr>
+                    <th>Nama siswa</th><th>Kelas</th>
+                    <th class="tengah">Hadir</th><th class="tengah">Sakit</th>
+                    <th class="tengah">Izin</th><th class="tengah">Alpa</th>
+                    <th>Persentase hadir</th>
+                </tr>
+            </thead>
+            <tbody id="tabel-siswa">
+                {% for b in baris %}
+                    <tr data-nama="{{ b.siswa.nama_lengkap|lower }}">
+                        <td><strong class="adm-nama">{{ b.siswa.nama_lengkap }}</strong><span class="adm-nis">NIS {{ b.siswa.nis }}</span></td>
+                        <td><span class="dash-chip">{{ b.siswa.kelas.nama }}</span></td>
+                        <td class="tengah angka-h">{{ b.H }}</td>
+                        <td class="tengah angka-s">{{ b.S }}</td>
+                        <td class="tengah angka-i">{{ b.I }}</td>
+                        <td class="tengah angka-a">{{ b.A }}</td>
+                        <td>
+                            {% if b.persen is not None %}
+                                <div class="adm-bar">
+                                    <span class="adm-bar-latar"><span class="adm-bar-isi {{ b.warna }}" style="width: {{ b.persen|floatformat:0 }}%"></span></span>
+                                    <span>{{ b.persen|floatformat:0 }}%</span>
+                                </div>
+                            {% else %}
+                                <span class="teks-abu">Belum ada data</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="dash-kosong">Belum ada siswa di kelas yang dipilih.</td></tr>
+                {% endfor %}
+                <tr id="cari-kosong" hidden><td colspan="7" class="dash-kosong">Nama siswa tidak ditemukan.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# ========== 2. RIWAYAT PER PERTEMUAN ========== #}
+<section class="dash-kartu dash-kartu-tabel adm-jarak">
+    <div class="dash-kepala adm-kepala-tabel">
+        <div>
+            <h3>Riwayat per Pertemuan</h3>
+            <p>{{ riwayat|length }} pertemuan tersimpan</p>
+        </div>
+    </div>
+    <div class="dash-gulir adm-gulir-tinggi">
+        <table class="dash-tabel adm-tabel">
+            <thead>
+                <tr><th>Tanggal</th><th>Kelas</th><th>Hadir / Sakit / Izin / Alpa</th><th>Status</th><th>Detail</th></tr>
+            </thead>
+            <tbody>
+                {% for r in riwayat %}
+                    <tr>
+                        <td>{{ r.tanggal|date:"l, j F Y" }}</td>
+                        <td><span class="dash-chip">{{ r.kelas.nama }}</span></td>
+                        <td>
+                            <span class="angka-h">{{ r.jml_h }}</span> /
+                            <span class="angka-s">{{ r.jml_s }}</span> /
+                            <span class="angka-i">{{ r.jml_i }}</span> /
+                            <span class="angka-a">{{ r.jml_a }}</span>
+                        </td>
+                        <td>
+                            {% if r.status == 'selesai' %}
+                                <span class="lencana-status lengkap"><i class="bi bi-check-lg"></i> Lengkap</span>
+                            {% else %}
+                                <span class="lencana-status draft"><i class="bi bi-pencil"></i> Draft</span>
+                            {% endif %}
+                        </td>
+                        <td><a class="adm-lihat" href="{% url 'detail_absensi' r.id %}?kembali={{ request.get_full_path|urlencode }}"><i class="bi bi-eye"></i> Lihat</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="dash-kosong">Belum ada pertemuan pada filter ini.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# Skrip kotak cari: sembunyikan baris yang namanya tidak cocok dengan ketikan #}
+<script>
+    document.getElementById('cari-siswa').addEventListener('input', function () {
+        const kata = this.value.trim().toLowerCase();
+        let tampil = 0;
+        document.querySelectorAll('#tabel-siswa tr[data-nama]').forEach(function (tr) {
+            const cocok = tr.dataset.nama.includes(kata);
+            tr.hidden = !cocok;
+            if (cocok) tampil++;
+        });
+        document.getElementById('cari-kosong').hidden = tampil > 0 || kata === '';
+    });
+</script>

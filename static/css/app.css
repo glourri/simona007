@@ -396,3 +396,69 @@ body {
 .sidebar {
     overflow-y: auto;
 }
+
+/* ===== BARU (Langkah F): Dashboard Admin lengkap ===== */
+.tombol-aktif { cursor: pointer; text-decoration: none; }
+.tombol-aktif:hover { background: #f7f6f1; }
+.banner-gambar { width: 220px; height: auto; flex-shrink: 0; }
+.teks-naik { color: #15803d; }
+.teks-turun { color: #b91c1c; }
+.teks-abu { color: #8a9a95; }
+
+.dash-dua { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.dash-kartu { background: #ffffff; border: 1px solid #ebe9e2; border-radius: 12px; padding: 18px; }
+.dash-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.dash-kepala h3 { font-size: 15px; font-weight: 800; }
+.dash-kepala p { font-size: 12px; color: #8a9a95; margin-top: 2px; }
+.dash-pil { font-size: 11px; border: 1px solid #e2e2dc; border-radius: 6px; padding: 5px 10px; white-space: nowrap; }
+.dash-ikon { font-size: 16px; color: #4b7a6d; }
+.dash-ikon-oranye { color: #b7792b; }
+.dash-legenda { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #6b7b76; margin-bottom: 8px; }
+.dash-legenda .titik { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #0f766e; margin-right: 4px; }
+.dash-grafik { position: relative; height: 220px; }
+.dash-kosong { font-size: 12px; color: #8a9a95; text-align: center; padding: 16px 0; }
+
+/* Tabel Status Input Guru */
+.dash-kartu-tabel { padding: 0; overflow: hidden; }
+.dash-kartu-tabel .dash-kepala { padding: 18px 18px 0; }
+.dash-gulir { overflow-x: auto; }
+.dash-tabel { width: 100%; border-collapse: collapse; min-width: 480px; }
+.dash-tabel th { background: #f7f6f1; color: #6b7b76; font-size: 11px; font-weight: 600; text-align: left; padding: 10px 18px; }
+.dash-tabel td { border-top: 1px solid #efede6; padding: 10px 18px; font-size: 12px; }
+.dash-guru { display: flex; align-items: center; gap: 10px; }
+.dash-guru strong { display: block; font-size: 13px; }
+.dash-guru span { font-size: 11px; color: #8a9a95; }
+.dash-chip { background: #f1f0eb; border-radius: 6px; padding: 3px 8px; font-size: 11px; }
+.lencana-status { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 3px 8px; border-radius: 6px; }
+.lencana-status.lengkap { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+.lencana-status.draft { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+.lencana-status.belum { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; }
+.dash-catatan { font-size: 11px; color: #8a9a95; padding: 12px 18px; border-top: 1px solid #efede6; }
+
+/* Perlu Perhatian */
+.dash-perhatian { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #efede6; }
+.dash-perhatian strong { display: block; font-size: 13px; }
+.dash-perhatian span { font-size: 11px; color: #8a9a95; }
+.dash-perhatian > div { flex: 1; }
+.dash-nomor { width: 24px; height: 24px; border-radius: 50%; background: #f1f0eb; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.dash-alpa { font-size: 18px !important; font-weight: 800; color: #b7792b !important; }
+.dash-alpa small { font-size: 11px; font-weight: 500; }
+.dash-pesan { margin-top: 12px; background: #fbf7ee; border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #6b7b76; }
+
+/* Akses Cepat */
+.akses-cepat { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 20px; flex-wrap: wrap; }
+.akses-cepat h3 { font-size: 15px; font-weight: 800; }
+.akses-cepat p { font-size: 12px; color: #8a9a95; }
+.akses-tombol { display: flex; gap: 10px; flex-wrap: wrap; }
+.akses-tombol a {
+    display: flex; align-items: center; gap: 10px; background: #ffffff; border: 1px solid #ebe9e2;
+    border-radius: 10px; padding: 10px 14px; text-decoration: none; color: #1f3a35; font-size: 12px;
+}
+.akses-tombol a:hover { background: #f7f6f1; }
+.akses-tombol strong { display: block; }
+.akses-tombol small { color: #8a9a95; }
+
+@media (max-width: 1000px) {
+    .dash-dua { grid-template-columns: 1fr; }
+    .banner-gambar { display: none; }
+}

@@ -1,0 +1,63 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+{# 🆕 BARU (Kajol) - Halaman Rekap Kehadiran (admin): rentang tanggal bebas, seperti mutasi rekening #}
+
+{% block title %}Rekap Kehadiran{% endblock %}
+{% block remah_roti %}Rekap Kehadiran{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/absensi_admin.css' %}">{% endblock %}
+
+{% block konten %}
+
+<div class="kepala-halaman">
+    <div>
+        <h1>Rekap Kehadiran</h1>
+        <p class="subjudul">Lihat ringkasan dan riwayat kehadiran siswa.</p>
+    </div>
+</div>
+
+{# ========== FILTER: Kelas + Dari tanggal + Sampai tanggal ========== #}
+<form method="get" class="dash-kartu">
+    <div class="adm-filter adm-filter-4">
+        <div>
+            <label for="f-kelas">Kelas</label>
+            <select id="f-kelas" name="kelas">
+                <option value="">Semua kelas</option>
+                {% for k in semua_kelas %}
+                    <option value="{{ k.id }}" {% if kelas and k.id == kelas.id %}selected{% endif %}>Kelas {{ k.nama }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="f-dari">Dari tanggal</label>
+            <input type="date" id="f-dari" name="dari" value="{{ dari|date:'Y-m-d' }}" max="{{ hari_ini|date:'Y-m-d' }}">
+        </div>
+        <div>
+            <label for="f-sampai">Sampai tanggal</label>
+            <input type="date" id="f-sampai" name="sampai" value="{{ sampai|date:'Y-m-d' }}" max="{{ hari_ini|date:'Y-m-d' }}">
+        </div>
+        <button type="submit" class="adm-tombol"><i class="bi bi-funnel"></i> Tampilkan</button>
+    </div>
+
+    {# Tombol cepat: sekali klik, tanggal terisi otomatis #}
+    <div class="adm-cepat">
+        <span>Pilih cepat:</span>
+        {% for c in cepat %}
+            <a href="?kelas={{ kelas.id|default:'' }}&dari={{ c.dari|date:'Y-m-d' }}&sampai={{ c.sampai|date:'Y-m-d' }}" class="{% if c.aktif %}aktif{% endif %}">{{ c.label }}</a>
+        {% endfor %}
+    </div>
+</form>
+
+<p class="adm-keterangan"><i class="bi bi-calendar3"></i> Menampilkan <strong>{{ label_rentang }}</strong>{% if kelas %} · Kelas {{ kelas.nama }}{% else %} · Semua kelas{% endif %}</p>
+
+{# ========== 4 KARTU: jumlah catatan Hadir / Sakit / Izin / Alpa ========== #}
+<section class="adm-empat">
+    {% for k in kartu %}
+        <div class="dash-kartu">
+            <span class="adm-status {{ k.kode }}"><i class="bi bi-{{ k.ikon }}"></i> {{ k.label }}</span>
+            <div class="adm-angka">{{ k.jumlah }} <small>catatan</small></div>
+        </div>
+    {% endfor %}
+</section>
+
+{% include 'absensi/_tabel_admin.html' %}
+{% endblock %}

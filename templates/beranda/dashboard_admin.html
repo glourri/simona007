@@ -1,85 +1,317 @@
-{# Pakai bingkai base_admin.html, jadi sidebar & bar atas tidak perlu ditulis lagi #}
 {% extends 'base_admin.html' %}
+{% load static %}
+{# ✏️ DIUBAH (Kajol) - Dashboard Admin, disamakan dengan Figma #}
 
-{# Isi lubang judul tab browser #}
 {% block title %}Dashboard Admin{% endblock %}
-{# Isi lubang di bar atas: "Ruang Admin / Dashboard" #}
 {% block remah_roti %}Dashboard{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/absensi_admin.css' %}">{% endblock %}
 
-{# Isi lubang konten utama #}
 {% block konten %}
 
-{# ===== Judul halaman + tombol unduh (belum aktif) ===== #}
 <div class="kepala-halaman">
     <div>
         <h1>Dashboard Admin</h1>
         <p class="subjudul">Gambaran sekolah, untuk keputusan yang lebih baik.</p>
     </div>
-    <button class="tombol-putih" disabled title="Segera hadir">
+    <a class="tombol-putih tombol-aktif" href="?unduh=excel" title="Rekap kehadiran semua kelas bulan ini">
         <i class="bi bi-download"></i> Unduh Laporan
-    </button>
+    </a>
 </div>
 
-{# ===== Banner sapaan ===== #}
+{# ========== BANNER SALAM ========== #}
 <section class="banner">
     <div>
         <p class="label-kecil">✦ SEMANGAT UNTUK HARI YANG BAIK</p>
-        {# salam & nama diambil dari view (Langkah 2) #}
         <h2>{{ salam }}, {{ user.nama_lengkap }}<span>.</span></h2>
         <p>Pantau kehadiran dan perkembangan belajar siswa.<br>
            Semua informasi sekolah, dalam satu tempat.</p>
         <p class="info-tanggal">
-            {# Format tanggal: "Selasa, 27 Oktober 2026" (bahasa ikut settings 'id') #}
             <i class="bi bi-calendar3"></i> {{ hari_ini|date:"l, j F Y" }}
             {% if periode_aktif %} · Tahun ajaran {{ periode_aktif.tahun_ajaran }}{% endif %}
         </p>
     </div>
-    {# Kotak sementara pengganti ilustrasi sekolah #}
-    <div class="ilustrasi-sementara">Ilustrasi sekolah<br>(sementara)</div>
+    <svg class="banner-gambar" viewBox="0 0 240 150" aria-hidden="true">
+        <circle cx="200" cy="30" r="14" fill="#f2d27a"/>
+        <ellipse cx="120" cy="140" rx="110" ry="8" fill="#d5e5dd"/>
+        <circle cx="32" cy="105" r="16" fill="#9cc5b0"/><rect x="30" y="112" width="4" height="26" fill="#8a7a62"/>
+        <circle cx="210" cy="108" r="13" fill="#9cc5b0"/><rect x="208" y="114" width="4" height="24" fill="#8a7a62"/>
+        <polygon points="50,80 120,40 190,80" fill="#3d6e5f"/>
+        <rect x="58" y="78" width="124" height="60" fill="#f4ecd8"/>
+        <rect x="104" y="98" width="32" height="40" rx="14" fill="#3d6e5f"/>
+        <rect x="104" y="64" width="32" height="10" fill="#ffffff" stroke="#3d6e5f"/>
+        <text x="120" y="72" font-size="6" text-anchor="middle" fill="#3d6e5f" font-weight="700">SDN 007</text>
+        <rect x="70" y="92" width="22" height="16" fill="#3d6e5f" opacity="0.8"/>
+        <rect x="148" y="92" width="22" height="16" fill="#3d6e5f" opacity="0.8"/>
+        <line x1="120" y1="40" x2="120" y2="22" stroke="#8a7a62" stroke-width="2"/>
+        <rect x="120" y="22" width="12" height="4" fill="#d9534f"/><rect x="120" y="26" width="12" height="4" fill="#ffffff"/>
+    </svg>
 </section>
 
-{# ===== 4 kartu angka ===== #}
+{# ========== 4 KARTU ANGKA ========== #}
 <section class="kumpulan-kartu">
-
-    {# Kartu 1: angka asli dari database #}
     <div class="kartu-angka">
-        <div class="kartu-atas">
-            <span>Total Siswa</span>
-            <i class="bi bi-people ikon-hijau"></i>
-        </div>
+        <div class="kartu-atas"><span>Total Siswa</span><i class="bi bi-people ikon-hijau"></i></div>
         <div class="angka">{{ total_siswa }} <small>siswa</small></div>
         <p class="keterangan">Tersebar di {{ total_kelas }} kelas</p>
     </div>
-
-    {# Kartu 2: angka asli dari database #}
     <div class="kartu-angka">
-        <div class="kartu-atas">
-            <span>Total Guru</span>
-            <i class="bi bi-person ikon-biru"></i>
-        </div>
+        <div class="kartu-atas"><span>Total Guru</span><i class="bi bi-person ikon-biru"></i></div>
         <div class="angka">{{ total_guru }} <small>guru</small></div>
         <p class="keterangan">Guru aktif mengajar</p>
     </div>
-
-    {# Kartu 3: sementara "–" karena fitur absensi belum jadi (jangan pakai angka karangan) #}
     <div class="kartu-angka">
-        <div class="kartu-atas">
-            <span>Kehadiran Hari Ini</span>
-            <i class="bi bi-calendar-check ikon-hijau"></i>
-        </div>
-        <div class="angka">–</div>
-        <p class="keterangan">Menunggu fitur absensi</p>
+        <div class="kartu-atas"><span>Kehadiran Hari Ini</span><i class="bi bi-calendar-check ikon-hijau"></i></div>
+        {% if persen_hari_ini is not None %}
+            <div class="angka">{{ persen_hari_ini|floatformat:1 }}%</div>
+            {% if selisih_kemarin is not None %}
+                <p class="keterangan {% if selisih_kemarin >= 0 %}teks-naik{% else %}teks-turun{% endif %}">
+                    <i class="bi {% if selisih_kemarin >= 0 %}bi-graph-up-arrow{% else %}bi-graph-down-arrow{% endif %}"></i>
+                    {% if selisih_kemarin > 0 %}+{% endif %}{{ selisih_kemarin|floatformat:1 }}% {{ label_pembanding }}
+                </p>
+            {% else %}
+                <p class="keterangan">Belum ada hari pembanding</p>
+            {% endif %}
+        {% else %}
+            <div class="angka">–</div>
+            <p class="keterangan">Belum ada absen selesai hari ini</p>
+        {% endif %}
     </div>
-
-    {# Kartu 4: sementara "–" karena fitur nilai belum tersambung #}
     <div class="kartu-angka">
-        <div class="kartu-atas">
-            <span>Rata-rata Nilai Sekolah</span>
-            <i class="bi bi-book ikon-oranye"></i>
-        </div>
+        <div class="kartu-atas"><span>Rata-rata Nilai Sekolah</span><i class="bi bi-book ikon-oranye"></i></div>
         <div class="angka">–</div>
-        <p class="keterangan">Menunggu fitur nilai</p>
+        <p class="keterangan">Menunggu data dari fitur nilai</p>
     </div>
-
 </section>
+
+{# ========== BARIS 1: TREN (kiri, lebar) + PER KELAS (kanan) ========== #}
+<section class="dash-dua">
+    <div class="dash-kartu">
+        <div class="dash-kepala">
+            <div>
+                <h3>Tren Kehadiran Siswa</h3>
+                <p>Perkembangan kehadiran selama 6 bulan</p>
+            </div>
+            <span class="dash-pil">{{ label_tren }}</span>
+        </div>
+        <div class="dash-legenda">
+            <span><span class="titik"></span> Persentase kehadiran</span>
+            {% if tren_akhir is not None %}
+                <span>
+                    <strong class="dash-angka-tren">{{ tren_akhir|floatformat:0 }}%</strong>
+                    {% if tren_selisih is not None %}
+                        <span class="{% if tren_selisih >= 0 %}teks-naik{% else %}teks-turun{% endif %}">
+                            {% if tren_selisih >= 0 %}↑{% else %}↓{% endif %} {{ tren_selisih|floatformat:1 }}% sejak {{ tren_awal_label }}
+                        </span>
+                    {% endif %}
+                </span>
+            {% endif %}
+        </div>
+        {% if tren_akhir is not None %}
+            <div class="dash-grafik"><canvas id="grafik-tren"></canvas></div>
+        {% else %}
+            {# Kalau belum ada data, tampilkan pesan, bukan grafik kosong yang terlihat rusak #}
+            <div class="dash-grafik-kosong"><i class="bi bi-graph-up"></i><span>Belum ada absen selesai dalam 6 bulan terakhir.</span></div>
+        {% endif %}
+    </div>
+
+    <div class="dash-kartu">
+        <div class="dash-kepala">
+            <div>
+                <h3>Kehadiran per Kelas</h3>
+                <p>Persentase kehadiran hari ini</p>
+            </div>
+            <span class="dash-ikon-kotak"><i class="bi bi-bar-chart"></i></span>
+        </div>
+        {% if ada_data_kelas %}
+            <div class="dash-grafik"><canvas id="grafik-kelas"></canvas></div>
+        {% else %}
+            <div class="dash-grafik-kosong"><i class="bi bi-bar-chart"></i><span>Belum ada kelas yang menyelesaikan absen hari ini.</span></div>
+        {% endif %}
+        <div class="dash-legenda dash-legenda-bawah">
+            <span><span class="titik titik-mint"></span> Kehadiran siswa</span>
+            <span>{{ jumlah_kelas_selesai }} dari {{ status_guru|length }} kelas sudah absen</span>
+        </div>
+    </div>
+</section>
+
+{# ========== BARIS 2: STATUS INPUT GURU (kiri) + PERLU PERHATIAN (kanan) ========== #}
+<section class="dash-dua">
+    <div class="dash-kartu dash-kartu-tabel">
+        <div class="dash-kepala">
+            <div>
+                <h3>Status Input Guru</h3>
+                <p>Pantau kelengkapan absensi wali kelas hari ini</p>
+            </div>
+            <a class="dash-link" href="{% url 'monitoring_kehadiran' %}">Lihat semua <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="dash-gulir">
+            <table class="dash-tabel">
+                <thead><tr><th>Nama guru</th><th>Kelas</th><th>Absensi</th><th>Nilai</th></tr></thead>
+                <tbody>
+                    {% for s in status_guru %}
+                        <tr>
+                            <td>
+                                <div class="dash-guru">
+                                    <span class="dash-avatar">{% if s.guru %}{{ s.guru.nama_lengkap|slice:":2"|upper }}{% else %}–{% endif %}</span>
+                                    <div>
+                                        <strong>{% if s.guru %}{{ s.guru.nama_lengkap }}{% else %}Belum ada wali kelas{% endif %}</strong>
+                                        <span>Wali Kelas {{ s.kelas.nama }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="dash-chip">{{ s.kelas.nama }}</span></td>
+                            <td>
+                                {% if s.status == 'selesai' %}
+                                    <span class="lencana-status lengkap"><i class="bi bi-check-lg"></i> Lengkap</span>
+                                {% elif s.status == 'draft' %}
+                                    <span class="lencana-status draft"><i class="bi bi-pencil"></i> Draft</span>
+                                {% else %}
+                                    <span class="lencana-status belum"><i class="bi bi-clock"></i> Belum</span>
+                                {% endif %}
+                            </td>
+                            {# Kolom Nilai diisi nanti dari fitur nilai (Lulu) #}
+                            <td><span class="teks-abu">–</span></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="dash-kosong">Belum ada data kelas.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="dash-catatan"><i class="bi bi-info-circle"></i> {{ jumlah_kelas_selesai }} dari {{ status_guru|length }} kelas sudah melengkapi absensi hari ini.</p>
+    </div>
+
+    <div class="dash-kartu">
+        <div class="dash-kepala">
+            <div>
+                <h3>Perlu Perhatian</h3>
+                <p>Siswa dengan alpa terbanyak (6 bulan terakhir)</p>
+            </div>
+            <span class="dash-ikon-kotak oranye"><i class="bi bi-exclamation-triangle"></i></span>
+        </div>
+        {% for p in perhatian %}
+            <div class="dash-perhatian">
+                <span class="dash-nomor">{{ forloop.counter }}</span>
+                <div>
+                    <strong>{{ p.siswa__nama_lengkap }}</strong>
+                    <span>Kelas {{ p.siswa__kelas__nama }}</span>
+                </div>
+                <span class="dash-alpa">{{ p.jumlah_alpa }} <small>alpa</small></span>
+            </div>
+        {% empty %}
+            <p class="dash-kosong">Belum ada siswa yang alpa. Mantap!</p>
+        {% endfor %}
+        <div class="dash-pesan"><i class="bi bi-heart"></i> Perhatian kecil hari ini, perubahan besar untuk masa depan mereka.</div>
+        <a class="dash-link dash-link-bawah" href="{% url 'rekap_kehadiran' %}">Lihat rekap kehadiran <i class="bi bi-arrow-right"></i></a>
+    </div>
+</section>
+
+{# ========== AKSES CEPAT ========== #}
+<section class="akses-cepat">
+    <div>
+        <h3>Akses Cepat</h3>
+        <p>Lebih sedikit langkah, lebih banyak waktu untuk siswa.</p>
+    </div>
+    <div class="akses-tombol">
+        <a href="{% url 'data_master' %}"><i class="bi bi-database"></i><span><strong>Data Master</strong><small>Kelola data sekolah</small></span><i class="bi bi-arrow-right"></i></a>
+        <a href="{% url 'rekap_kehadiran' %}"><i class="bi bi-download"></i><span><strong>Rekap &amp; Unduh</strong><small>Laporan kehadiran Excel</small></span><i class="bi bi-arrow-right"></i></a>
+    </div>
+</section>
+{% endblock %}
+
+{% block script %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{{ data_tren|json_script:"data-tren" }}
+{{ data_kelas|json_script:"data-kelas" }}
+<script>
+    const tren = JSON.parse(document.getElementById('data-tren').textContent);
+    const perKelas = JSON.parse(document.getElementById('data-kelas').textContent);
+    Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+    Chart.defaults.color = '#8a9a95';
+
+    // Batas bawah sumbu Y dibuat otomatis: 5% di bawah nilai terendah (dibulatkan ke kelipatan 5),
+    // supaya naik-turunnya kelihatan jelas seperti di Figma (85% - 100%)
+    function batasBawah(nilai) {
+        const ada = nilai.filter(function (v) { return v !== null; });
+        if (!ada.length) return 0;
+        return Math.max(0, Math.floor((Math.min.apply(null, ada) - 5) / 5) * 5);
+    }
+
+    // Plugin kecil: menulis angka % di atas tiap batang (seperti Figma)
+    const labelAtasBatang = {
+        id: 'labelAtasBatang',
+        afterDatasetsDraw: function (chart) {
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.font = "600 11px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillStyle = '#6b7b76';
+            ctx.textAlign = 'center';
+            chart.getDatasetMeta(0).data.forEach(function (batang, i) {
+                const v = chart.data.datasets[0].data[i];
+                if (v !== null) ctx.fillText(Math.round(v) + '%', batang.x, batang.y - 6);
+            });
+            ctx.restore();
+        },
+    };
+
+    // ---------- Grafik garis: Tren 6 bulan ----------
+    const kanvasTren = document.getElementById('grafik-tren');
+    if (kanvasTren) {
+        const ctx = kanvasTren.getContext('2d');
+        const gradasi = ctx.createLinearGradient(0, 0, 0, 220);   // area hijau memudar ke bawah
+        gradasi.addColorStop(0, 'rgba(15, 118, 110, 0.18)');
+        gradasi.addColorStop(1, 'rgba(15, 118, 110, 0)');
+        new Chart(kanvasTren, {
+            type: 'line',
+            data: {
+                labels: tren.label,
+                datasets: [{
+                    data: tren.nilai,
+                    borderColor: '#0f766e', borderWidth: 2.5, backgroundColor: gradasi,
+                    fill: true, tension: 0.4, spanGaps: true,
+                    pointRadius: 5, pointHoverRadius: 7, pointBorderWidth: 2,
+                    pointBackgroundColor: '#ffffff', pointBorderColor: '#0f766e',
+                }],
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.parsed.y + '%'; } } } },
+                scales: {
+                    y: { min: batasBawah(tren.nilai), max: 100, ticks: { stepSize: 5, callback: function (v) { return v + '%'; } },
+                         grid: { color: '#efede6' }, border: { display: false } },
+                    x: { grid: { display: false }, border: { display: false } },
+                },
+            },
+        });
+    }
+
+    // ---------- Grafik batang: Kehadiran per kelas hari ini ----------
+    const kanvasKelas = document.getElementById('grafik-kelas');
+    if (kanvasKelas) {
+        // Warna batang: tertinggi = hijau tua, >= 90% = hijau mint, < 90% = hijau pucat
+        const tertinggi = Math.max.apply(null, perKelas.nilai.filter(function (v) { return v !== null; }));
+        const warna = perKelas.nilai.map(function (v) {
+            if (v === tertinggi) return '#4f9a85';
+            return v >= 90 ? '#8fc1ae' : '#c8d8b4';
+        });
+        new Chart(kanvasKelas, {
+            type: 'bar',
+            data: {
+                labels: perKelas.label,
+                datasets: [{ data: perKelas.nilai, backgroundColor: warna, borderRadius: 6, maxBarThickness: 34 }],
+            },
+            options: {
+                maintainAspectRatio: false,
+                layout: { padding: { top: 18 } },   // ruang untuk angka di atas batang
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.parsed.y + '%'; } } } },
+                scales: {
+                    y: { min: 0, max: 100, ticks: { stepSize: 25, callback: function (v) { return v + '%'; } },
+                         grid: { color: '#efede6' }, border: { display: false } },
+                    x: { grid: { display: false }, border: { display: false } },
+                },
+            },
+            plugins: [labelAtasBatang],
+        });
+    }
+</script>
 {% endblock %}

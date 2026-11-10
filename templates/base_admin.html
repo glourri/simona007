@@ -51,11 +51,11 @@
             <a href="{% url 'kelola_pengguna' %}" class="menu-item {% if menu_aktif == 'pengguna' %}aktif{% endif %}">
                 <i class="bi bi-people"></i> Kelola Pengguna
             </a>
-            {# (Kajol) menu absensi, link diisi Kajol #}
-            <a href="#" class="menu-item {% if menu_aktif == 'monitoring_kehadiran' %}aktif{% endif %}">
+            {# (Kajol) ✏️ DIUBAH: menu absensi sekarang sudah tersambung ke halamannya #}
+            <a href="{% url 'monitoring_kehadiran' %}" class="menu-item {% if menu_aktif == 'monitoring_kehadiran' %}aktif{% endif %}">
                 <i class="bi bi-calendar-check"></i> Monitoring Kehadiran
             </a>
-            <a href="#" class="menu-item {% if menu_aktif == 'rekap_kehadiran' %}aktif{% endif %}">
+            <a href="{% url 'rekap_kehadiran' %}" class="menu-item {% if menu_aktif == 'rekap_kehadiran' %}aktif{% endif %}">
                 <i class="bi bi-bar-chart"></i> Rekap Kehadiran
             </a>
             {# (Lulu) Monitoring Nilai & Rekap Nilai Sekolah #}
@@ -139,5 +139,7 @@
         document.getElementById('lapisan').classList.remove('terbuka');
     }
 </script>
+{# (Kajol) "lubang" untuk skrip khusus halaman tertentu, mis. grafik Chart.js #}
+{% block script %}{% endblock %}
 </body>
 </html>
