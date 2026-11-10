@@ -22,6 +22,7 @@
 <div class="tata-letak">
 
     {# ========== SIDEBAR KIRI ========== #}
+    {# id="sidebar" supaya bisa dibuka/tutup lewat JavaScript di HP #}
     <aside class="sidebar" id="sidebar">
         {# Logo #}
         <div class="sidebar-logo">
@@ -65,7 +66,8 @@
             <a href="{% url 'rekap_sekolah' %}" class="menu-item {% if menu_aktif == 'rekap_nilai' %}aktif{% endif %}">
                 <i class="bi bi-journal-text"></i> Rekap Nilai Sekolah
             </a>
-            <a href="#" class="menu-item {% if menu_aktif == 'pengaturan' %}aktif{% endif %}">
+            {# ✏️ (Lulu) Pengaturan: sekarang sudah tersambung ke halamannya #}
+            <a href="{% url 'pengaturan' %}" class="menu-item {% if menu_aktif == 'pengaturan' %}aktif{% endif %}">
                 <i class="bi bi-gear"></i> Pengaturan
             </a>
         </nav>
@@ -104,7 +106,7 @@
     <div class="area-utama">
         {# Bar atas #}
         <header class="topbar">
-            {# (Lulu) Tombol garis tiga: hanya tampil di HP #}
+            {# Tombol garis tiga: hanya tampil di HP, untuk membuka sidebar #}
             <button type="button" class="tombol-menu" onclick="bukaSidebar()" aria-label="Buka menu"><i class="bi bi-list"></i></button>
             <div class="remah-roti">
                 Ruang Admin <span>/</span> <strong>{% block remah_roti %}{% endblock %}</strong>
@@ -127,8 +129,10 @@
 
 </div>
 
-{# (Lulu) Lapisan gelap + buka/tutup sidebar di HP #}
+{# Lapisan gelap di belakang sidebar saat dibuka di HP. Diklik -> sidebar tertutup #}
 <div class="lapisan" id="lapisan" onclick="tutupSidebar()"></div>
+
+{# Buka/tutup sidebar di HP: cukup tambah/hapus class "terbuka", geraknya diatur admin_hp.css #}
 <script>
     function bukaSidebar() {
         document.getElementById('sidebar').classList.add('terbuka');
@@ -139,7 +143,11 @@
         document.getElementById('lapisan').classList.remove('terbuka');
     }
 </script>
-{# (Kajol) "lubang" untuk skrip khusus halaman tertentu, mis. grafik Chart.js #}
+
+{# (Lulu & Kajol) "lubang" untuk JavaScript khusus halaman: #}
+{#   - Lulu : pop-up & toast di Data Master, Kelola Pengguna, Pengaturan #}
+{#   - Kajol: grafik Chart.js di Dashboard & Monitoring Kehadiran #}
+{# JANGAN DIHAPUS: tanpa ini pop-up dan grafik mati #}
 {% block script %}{% endblock %}
 </body>
 </html>

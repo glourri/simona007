@@ -1,0 +1,234 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{# Halaman Pengaturan (admin): profil sekolah + daftar periode. Gaya dari data_master.css (class dm-) #}
+{% block title %}Pengaturan{% endblock %}
+{% block remah_roti %}Pengaturan{% endblock %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'css/data_master.css' %}">
+{% endblock %}
+
+{% block konten %}
+
+{# ================= BAGIAN 1: POP-UP PESAN (toast) ================= #}
+{% if messages %}
+<div id="dm-toast">
+    {% for pesan in messages %}
+        <div class="dm-toast dm-toast-{{ pesan.tags }}">
+            <span>{{ pesan }}</span>
+            <button type="button" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{# ================= BAGIAN 2: JUDUL HALAMAN ================= #}
+<div class="kepala-halaman">
+    <div>
+        <h1>Pengaturan</h1>
+        <p class="subjudul">Atur profil sekolah dan periode (tahun ajaran &amp; semester) yang sedang berjalan.</p>
+    </div>
+    <span class="dm-sekolah"><i class="bi bi-building"></i> {{ form_profil.instance.nama_sekolah }}</span>
+</div>
+
+{# ================= BAGIAN 3: KARTU PROFIL SEKOLAH ================= #}
+<section class="dm-kartu">
+    <form method="post" action="{% url 'profil_sekolah_simpan' %}">
+        {% csrf_token %}
+        <div class="dm-alat">
+            <div>
+                <div class="dm-judul-kartu">Profil sekolah</div>
+                <div class="dm-keterangan">Dipakai untuk kop laporan dan rapor.</div>
+            </div>
+        </div>
+
+        {# Isian profil. {{ form_profil.xxx }} = kotak isian yang dibuat otomatis oleh Django #}
+        <div class="dm-popup-isi">
+            <div class="dm-dua-kolom">
+                <label class="dm-isian">Nama sekolah {{ form_profil.nama_sekolah }}</label>
+                <label class="dm-isian">NPSN {{ form_profil.npsn }}</label>
+            </div>
+            <label class="dm-isian">Alamat {{ form_profil.alamat }}</label>
+            <div class="dm-dua-kolom">
+                <label class="dm-isian">Nama kepala sekolah {{ form_profil.kepala_sekolah }}</label>
+                <label class="dm-isian">NIP kepala sekolah {{ form_profil.nip_kepala_sekolah }}</label>
+            </div>
+        </div>
+
+        <div class="dm-kaki-kartu">
+            <span></span>
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-check-lg"></i> Simpan profil</button>
+        </div>
+    </form>
+</section>
+
+{# ================= BAGIAN 4: KARTU DAFTAR PERIODE ================= #}
+<section class="dm-kartu dm-jarak-atas">
+    <div class="dm-alat">
+        <div>
+            <div class="dm-judul-kartu">Periode</div>
+            <div class="dm-keterangan">Hanya satu periode yang aktif. Guru menginput nilai & absensi di periode aktif.</div>
+        </div>
+        <button type="button" class="dm-tombol-hijau" onclick="bukaPopupPeriode()"><i class="bi bi-plus-lg"></i> Tambah periode</button>
+    </div>
+
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead>
+                <tr>
+                    <th>Tahun ajaran</th>
+                    <th>Semester</th>
+                    <th>Status</th>
+                    <th>Jadwal</th>
+                    <th>Penilaian</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in daftar_periode %}
+                    <tr>
+                        <td><strong>{{ p.tahun_ajaran }}</strong></td>
+                        <td>{{ p.get_semester_display }}</td>
+                        <td>
+                            {% if p.aktif %}<span class="dm-status ok">Aktif</span>
+                            {% else %}<span class="dm-status mati">Tidak aktif</span>{% endif %}
+                        </td>
+                        <td>{{ p.jumlah_jadwal }}</td>
+                        <td>{{ p.jumlah_penilaian }}</td>
+                        <td class="dm-aksi">
+                            {# 4a. Aktifkan: hanya muncul di periode yang belum aktif #}
+                            {% if not p.aktif %}
+                                <form method="post" action="{% url 'periode_aktifkan' p.id %}"
+                                      onsubmit="return confirm('Jadikan {{ p }} sebagai periode aktif?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dm-tombol-teks"><i class="bi bi-power"></i> Aktifkan</button>
+                                </form>
+                            {% endif %}
+
+                            {# 4b. Ubah: data periode dibawa lewat data-*, lalu dibaca JavaScript untuk mengisi pop-up #}
+                            <button type="button" class="dm-tombol-teks"
+                                    data-id="{{ p.id }}" data-tahun="{{ p.tahun_ajaran }}" data-semester="{{ p.semester }}"
+                                    onclick="bukaPopupPeriode(this)">
+                                <i class="bi bi-pencil"></i> Ubah
+                            </button>
+
+                            {# 4c. Salin jadwal: hanya untuk periode yang jadwalnya masih kosong #}
+                            {% if p.jumlah_jadwal == 0 %}
+                                <button type="button" class="dm-tombol-teks"
+                                        data-id="{{ p.id }}" data-nama="{{ p }}"
+                                        onclick="bukaPopupSalin(this)">
+                                    <i class="bi bi-files"></i> Salin jadwal
+                                </button>
+                            {% endif %}
+
+                            {# 4d. Hapus: hanya kalau tidak aktif dan masih kosong (tanpa jadwal & nilai) #}
+                            {% if not p.aktif and p.jumlah_jadwal == 0 and p.jumlah_penilaian == 0 %}
+                                <form method="post" action="{% url 'periode_hapus' p.id %}"
+                                      onsubmit="return confirm('Hapus periode {{ p }}?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dm-tombol-hapus" title="Hapus"><i class="bi bi-trash"></i></button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="dm-kosong">Belum ada periode. Klik "Tambah periode".</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# ================= BAGIAN 5: POP-UP TAMBAH / UBAH PERIODE ================= #}
+<dialog id="popup-periode" class="dm-popup">
+    <form method="post" action="{% url 'periode_simpan' %}">
+        {% csrf_token %}
+        {# id kosong = tambah baru. id terisi (dari tombol Ubah) = ubah periode itu #}
+        <input type="hidden" name="id" id="periode-id">
+
+        <div class="dm-popup-kepala">
+            <h3 id="periode-judul">Tambah periode</h3>
+            <button type="button" class="dm-tutup" onclick="this.closest('dialog').close()">&times;</button>
+        </div>
+        <div class="dm-popup-isi">
+            <label class="dm-isian">Tahun ajaran
+                <input type="text" name="tahun_ajaran" id="periode-tahun" placeholder="contoh: 2026/2027" required>
+            </label>
+            <label class="dm-isian">Semester
+                <select name="semester" id="periode-semester" required>
+                    {% for nilai, label in pilihan_semester %}
+                        <option value="{{ nilai }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+        <div class="dm-popup-kaki">
+            <button type="button" class="dm-tombol-putih" onclick="this.closest('dialog').close()">Batal</button>
+            <button type="submit" class="dm-tombol-hijau">Simpan</button>
+        </div>
+    </form>
+</dialog>
+
+{# ================= BAGIAN 6: POP-UP SALIN JADWAL ================= #}
+<dialog id="popup-salin" class="dm-popup">
+    {# action diisi JavaScript sesuai periode tujuan (lihat fungsi bukaPopupSalin) #}
+    <form method="post" id="form-salin">
+        {% csrf_token %}
+        <div class="dm-popup-kepala">
+            <h3>Salin jadwal</h3>
+            <button type="button" class="dm-tutup" onclick="this.closest('dialog').close()">&times;</button>
+        </div>
+        <div class="dm-popup-isi">
+            <p class="dm-keterangan">Jadwal akan disalin ke <strong id="salin-tujuan"></strong>. Setelah itu bisa diubah di Data Master &rsaquo; Jadwal.</p>
+            <label class="dm-isian">Salin dari periode
+                <select name="asal" required>
+                    <option value="">Pilih periode asal</option>
+                    {# Hanya periode yang punya jadwal yang bisa jadi sumber #}
+                    {% for p in daftar_periode %}
+                        {% if p.jumlah_jadwal > 0 %}
+                            <option value="{{ p.id }}">{{ p }} ({{ p.jumlah_jadwal }} jadwal)</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+        <div class="dm-popup-kaki">
+            <button type="button" class="dm-tombol-putih" onclick="this.closest('dialog').close()">Batal</button>
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-files"></i> Salin</button>
+        </div>
+    </form>
+</dialog>
+
+{% endblock %}
+
+{% block script %}
+<script>
+    // 🆕 Buka pop-up periode. Tanpa tombol -> mode TAMBAH. Dari tombol Ubah -> mode UBAH (form diisi data lama)
+    function bukaPopupPeriode(tombol) {
+        const ubah = Boolean(tombol);
+        document.getElementById('periode-judul').textContent = ubah ? 'Ubah periode' : 'Tambah periode';
+        document.getElementById('periode-id').value = ubah ? tombol.dataset.id : '';
+        document.getElementById('periode-tahun').value = ubah ? tombol.dataset.tahun : '';
+        document.getElementById('periode-semester').value = ubah ? tombol.dataset.semester : '1';
+        document.getElementById('popup-periode').showModal();
+    }
+
+    // 🆕 Buka pop-up salin jadwal. Alamat form disusun dari id periode tujuan
+    function bukaPopupSalin(tombol) {
+        // {% url 'salin_jadwal' 0 %} menghasilkan /pengaturan/periode/0/salin-jadwal/ -> angka 0 diganti id asli
+        const alamat = "{% url 'salin_jadwal' 0 %}".replace('/0/', '/' + tombol.dataset.id + '/');
+        document.getElementById('form-salin').action = alamat;
+        document.getElementById('salin-tujuan').textContent = tombol.dataset.nama;
+        document.getElementById('popup-salin').showModal();
+    }
+
+    // Toast hilang sendiri setelah 4 detik
+    setTimeout(function () {
+        document.querySelectorAll('.dm-toast').forEach(function (toast) {
+            toast.style.opacity = '0';
+            setTimeout(function () { toast.remove(); }, 500);
+        });
+    }, 4000);
+</script>
+{% endblock %}
