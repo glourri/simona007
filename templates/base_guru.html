@@ -1,4 +1,5 @@
-{% load static %}
+{# ✏️ DIUBAH (Kajol): tambah 'lonceng' supaya tag {% lonceng %} bisa dipakai #}
+{% load static lonceng %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -9,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{% static 'css/guru.css' %}">
+    {# 🆕 BARU (Kajol) Tampilan lonceng notifikasi #}
+    <link rel="stylesheet" href="{% static 'css/lonceng.css' %}">
     {# DIUBAH (Kajol): lubang untuk CSS tambahan per halaman #}
     {% block css %}{% endblock %}
 </head>
@@ -95,9 +98,8 @@
             <div class="breadcrumb"><a href="{% url 'dashboard_guru' %}">Ruang Guru</a> <span>/</span> <strong>{% block breadcrumb %}Dashboard{% endblock %}</strong></div>
             <div class="topbar-kanan">
                 <span class="pil-semester"><span class="titik-hijau"></span> {{ periode|default:"Belum ada periode aktif" }}</span>
-                {# Tiga elemen di bawah belum berfungsi: diklik -> muncul pesan "segera hadir" #}
-                <button type="button" class="tombol-garis" data-segera><i class="bi bi-person"></i> Guru <i class="bi bi-chevron-down"></i></button>
-                <button type="button" class="tombol-ikon" data-segera title="Notifikasi"><i class="bi bi-bell"></i></button>
+                {# ✏️ DIUBAH (Kajol): tombol "Guru" dihapus (sudah ada di sidebar), lonceng sekarang berfungsi #}
+                {% lonceng %}
                 <a class="avatar avatar-kecil" href="{% url 'profil' %}" title="Profil Saya">{% if user.foto %}<img src="{{ user.foto.url }}" alt="">{% else %}{{ user.inisial }}{% endif %}</a>
             </div>
         </header>

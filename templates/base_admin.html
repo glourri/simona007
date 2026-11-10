@@ -1,4 +1,5 @@
-{% load static %}
+{# ✏️ DIUBAH (Kajol): tambah 'lonceng' supaya tag {% lonceng %} bisa dipakai #}
+{% load static lonceng %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -15,6 +16,8 @@
     {# (Lulu) Tampilan HP untuk semua halaman admin #}
     <link rel="stylesheet" href="{% static 'css/admin_hp.css' %}">
     {# (Lulu) "lubang" untuk CSS tambahan khusus halaman tertentu, mis. Data Master #}
+    {# 🆕 BARU (Kajol) Tampilan lonceng notifikasi #}
+    <link rel="stylesheet" href="{% static 'css/lonceng.css' %}">
     {% block css %}{% endblock %}
 </head>
 <body>
@@ -115,8 +118,8 @@
                 {% if periode_aktif %}
                     <span class="info-periode">● {{ periode_aktif.get_semester_display }} · {{ periode_aktif.tahun_ajaran }}</span>
                 {% endif %}
-                <span class="lencana-peran"><i class="bi bi-person"></i> Admin</span>
-                <i class="bi bi-bell ikon-lonceng"></i>
+                {# ✏️ DIUBAH (Kajol): tombol "Admin" dihapus (sudah ada di sidebar), lonceng sekarang berfungsi #}
+                {% lonceng %}
                 <div class="avatar kecil-avatar">{{ user.nama_lengkap|slice:":2"|upper }}</div>
             </div>
         </header>

@@ -1,0 +1,79 @@
+{# 🆕 BARU (Kajol) - Tombol lonceng + panel notifikasi. Dipanggil lewat tag {% lonceng %} #}
+<div class="lonceng" id="lonceng" data-pengguna="{{ id_pengguna }}">
+    <button type="button" class="lonceng-tombol" id="lonceng-tombol" aria-label="Notifikasi" aria-expanded="false">
+        <i class="bi bi-bell"></i>
+        {# Angka merah: jumlah notifikasi yang BELUM dibaca (diisi JavaScript di bawah) #}
+        <span class="lonceng-angka" id="lonceng-angka" hidden></span>
+    </button>
+
+    <div class="lonceng-panel" id="lonceng-panel" hidden>
+        <div class="lonceng-kepala">
+            <strong>Notifikasi</strong>
+            <span>{{ daftar|length }} pemberitahuan</span>
+        </div>
+        <div class="lonceng-isi">
+            {% for n in daftar %}
+                {# Notifikasi tanpa url (mis. info libur) tetap tampil, tapi tidak bisa diklik #}
+                <a class="lonceng-item" {% if n.url %}href="{{ n.url }}"{% endif %} data-kunci="{{ n.kunci }}">
+                    <span class="lonceng-ikon {{ n.warna }}"><i class="bi bi-{{ n.ikon }}"></i></span>
+                    <span class="lonceng-teks">
+                        <strong>{{ n.judul }}</strong>
+                        <small>{{ n.teks }}</small>
+                        {% if n.waktu %}<em>{{ n.waktu }}</em>{% endif %}
+                    </span>
+                    <span class="lonceng-titik" title="Baru"></span>
+                </a>
+            {% empty %}
+                <div class="lonceng-kosong">
+                    <i class="bi bi-check2-circle"></i>
+                    <p>Semua beres! Belum ada pemberitahuan.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // Alur lonceng:
+    // 1. Browser mengingat notifikasi yang sudah dilihat (localStorage, per akun)
+    // 2. Notifikasi yang belum pernah dilihat = "baru" -> dihitung di angka merah & diberi titik hijau
+    // 3. Saat panel dibuka, semua dianggap sudah dibaca -> angka merah hilang
+    (function () {
+        const wadah = document.getElementById('lonceng');
+        const tombol = document.getElementById('lonceng-tombol');
+        const panel = document.getElementById('lonceng-panel');
+        const angka = document.getElementById('lonceng-angka');
+        const kunciSimpan = 'lonceng-dibaca-' + wadah.dataset.pengguna;
+        const item = Array.from(wadah.querySelectorAll('.lonceng-item'));
+
+        let dibaca = [];
+        try { dibaca = JSON.parse(localStorage.getItem(kunciSimpan)) || []; } catch (e) { dibaca = []; }
+
+        const baru = item.filter(function (el) { return dibaca.indexOf(el.dataset.kunci) === -1; });
+        baru.forEach(function (el) { el.classList.add('baru'); });
+        if (baru.length) {
+            angka.textContent = baru.length > 9 ? '9+' : baru.length;
+            angka.hidden = false;
+        }
+
+        function tandaiDibaca() {
+            // Simpan hanya kunci yang masih ada, supaya simpanan browser tidak membengkak
+            const semua = item.map(function (el) { return el.dataset.kunci; });
+            try { localStorage.setItem(kunciSimpan, JSON.stringify(semua)); } catch (e) { /* abaikan */ }
+            angka.hidden = true;
+        }
+
+        function tutup() { panel.hidden = true; tombol.setAttribute('aria-expanded', 'false'); }
+
+        tombol.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const buka = panel.hidden;
+            panel.hidden = !buka;
+            tombol.setAttribute('aria-expanded', String(buka));
+            if (buka) tandaiDibaca();
+        });
+        // Klik di luar panel / tekan Esc -> panel tertutup
+        document.addEventListener('click', function (e) { if (!wadah.contains(e.target)) tutup(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
+    })();
+</script>
