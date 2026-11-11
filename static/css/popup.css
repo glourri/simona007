@@ -1,0 +1,86 @@
+@charset "UTF-8";
+/* =====================================================================
+   🆕 popup.css — TAMPILAN POP-UP TENGAH (dipakai base_guru & base_admin)
+   BAGIAN 1  Latar gelap
+   BAGIAN 2  Kotak putih
+   BAGIAN 3  Ikon bulat (warna per jenis)
+   BAGIAN 4  Tombol
+   BAGIAN 5  Garis waktu (pesan yang hilang sendiri)
+   BAGIAN 6  Sembunyikan toast lama (pojok kanan atas)
+   BAGIAN 7  Tampilan HP
+   ===================================================================== */
+
+/* ===== BAGIAN 1 — LATAR GELAP satu layar penuh ===== */
+.popup-lapisan {
+    position: fixed; inset: 0; z-index: 1000;              /* menutupi seluruh layar, paling depan */
+    display: flex; align-items: center; justify-content: center;   /* kotak di tengah */
+    padding: 16px;
+    background: rgba(15, 30, 51, 0.45);                    /* navy transparan */
+    backdrop-filter: blur(3px);                            /* halaman di belakang sedikit buram */
+    opacity: 0; transition: opacity 0.2s;                  /* awalnya tak terlihat */
+}
+.popup-lapisan.tampil { opacity: 1; }
+
+/* ===== BAGIAN 2 — KOTAK PUTIH ===== */
+.popup-kotak {
+    position: relative; overflow: hidden;
+    width: 100%; max-width: 420px;                         /* laptop: paling lebar 420px */
+    background: #ffffff; border-radius: 20px;
+    padding: 34px 30px 26px; text-align: center;
+    font-family: 'Plus Jakarta Sans', sans-serif; color: #1f3a35;
+    box-shadow: 0 24px 60px rgba(15, 30, 51, 0.25);
+    transform: scale(0.92) translateY(10px); transition: transform 0.2s;   /* animasi "muncul membesar" */
+}
+.popup-lapisan.tampil .popup-kotak { transform: scale(1) translateY(0); }
+.popup-kotak h3 { font-size: 20px; font-weight: 800; margin: 18px 0 8px; }
+.popup-kotak p  { font-size: 14px; line-height: 1.6; color: #5d6b67; }
+
+/* ===== BAGIAN 3 — IKON BULAT BESAR ===== */
+.popup-ikon {
+    width: 76px; height: 76px; border-radius: 50%; margin: 0 auto;
+    display: flex; align-items: center; justify-content: center; font-size: 36px;
+    box-shadow: 0 0 0 8px rgba(0, 0, 0, 0.03);              /* lingkaran tipis di sekeliling ikon */
+}
+.popup-ikon.success { background: #e3efe9; color: #2f7d66; }   /* hijau: berhasil */
+.popup-ikon.error   { background: #fdecec; color: #b42318; }   /* merah: gagal */
+.popup-ikon.warning { background: #fbf0dc; color: #b06f00; }   /* kuning: perhatian */
+.popup-ikon.info    { background: #e6edf6; color: #1f3a5f; }   /* navy: info */
+.popup-ikon.tanya   { background: #fbf0dc; color: #b06f00; }   /* kuning: konfirmasi */
+
+/* ===== BAGIAN 4 — TOMBOL ===== */
+.popup-tombol { display: flex; gap: 10px; margin-top: 24px; }
+.popup-tombol button {
+    flex: 1;                                               /* tombol sama lebar */
+    padding: 13px 16px; border-radius: 10px; cursor: pointer;
+    font-family: inherit; font-size: 14px; font-weight: 700;
+    transition: background 0.15s;
+}
+.popup-tombol button:focus { outline: none; }
+.popup-tombol button:focus-visible { box-shadow: 0 0 0 3px rgba(47, 125, 102, 0.3); }   /* tanda fokus halus (keyboard) */
+.popup-btn-utama  { background: #2f7d66; color: #fff; border: none; }          /* hijau: Oke / Ya */
+.popup-btn-utama:hover { background: #276a56; }
+.popup-btn-bahaya { background: #b42318; color: #fff; border: none; }          /* merah: Ya untuk hapus */
+.popup-btn-bahaya:hover { background: #8e1f13; }
+.popup-btn-kedua  { background: #fff; color: #1f3a35; border: 1px solid #d9e2de; }   /* putih: Batal */
+.popup-btn-kedua:hover { background: #f5f4ef; }
+
+/* ===== BAGIAN 5 — GARIS WAKTU di bawah kotak (pesan yang hilang sendiri) ===== */
+.popup-waktu {
+    position: absolute; left: 0; bottom: 0; height: 4px; width: 100%;
+    background: #5bbf9f;
+    animation-name: habis; animation-timing-function: linear; animation-fill-mode: forwards;
+}
+@keyframes habis { from { width: 100%; } to { width: 0%; } }   /* garis memendek = waktu berjalan */
+
+/* ===== BAGIAN 6 — SEMBUNYIKAN TOAST LAMA (pojok kanan atas) ===== */
+#dm-toast, #wadah-toast { display: none !important; }
+
+/* ===== BAGIAN 7 — TAMPILAN HP ===== */
+@media (max-width: 600px) {
+    .popup-kotak { max-width: none; padding: 30px 22px 22px; border-radius: 18px; }
+    .popup-kotak h3 { font-size: 19px; }
+    .popup-kotak p  { font-size: 15px; }
+    .popup-ikon { width: 70px; height: 70px; font-size: 32px; }
+    .popup-tombol { flex-direction: column-reverse; }      /* tombol bertumpuk, tombol utama di atas */
+    .popup-tombol button { padding: 15px; font-size: 15px; }
+}
