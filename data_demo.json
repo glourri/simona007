@@ -1,0 +1,640 @@
+[
+{
+  "model": "akun.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$AGUkeRcU2nbfyQRG1PRlWI$nva6bHL9Gdu8a1BAJZaBbhxBYbjsBVCZvfgjrposKJI=",
+    "last_login": "2026-11-10T07:04:10.786Z",
+    "is_superuser": true,
+    "username": "admin",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-10-20T07:30:55.022Z",
+    "peran": "admin",
+    "nama_lengkap": "Admin SDN 007",
+    "nip": "",
+    "foto": "",
+    "wajib_ganti_password": false,
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "akun.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$sjnF65kYvlk8cCk7iA46DI$LUkebQY62+vtf+y6oEJ5Cf+uJSgVoQp2rhT8/crSYPI=",
+    "last_login": "2026-11-10T06:23:57.030Z",
+    "is_superuser": false,
+    "username": "yunasimanjuntak00",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-10-20T08:58:14.367Z",
+    "peran": "guru",
+    "nama_lengkap": "Yuna Simanjuntak",
+    "nip": "246151032",
+    "foto": "",
+    "wajib_ganti_password": false,
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "akun.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$xaweWd2aZrW8Kq1YZgQT3j$GU3Pl44vOkgLPNh3brFXdunjR93niYOnKMEEv8kODV4=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "kamper",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-11-04T10:58:14.452Z",
+    "peran": "guru",
+    "nama_lengkap": "Kamper van",
+    "nip": "246151042",
+    "foto": "",
+    "wajib_ganti_password": true,
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "master.kelas",
+  "pk": 1,
+  "fields": {
+    "nama": "4A",
+    "wali_kelas": [
+      "yunasimanjuntak00"
+    ]
+  }
+},
+{
+  "model": "master.matapelajaran",
+  "pk": 1,
+  "fields": {
+    "nama": "Matematika"
+  }
+},
+{
+  "model": "master.matapelajaran",
+  "pk": 2,
+  "fields": {
+    "nama": "IPA"
+  }
+},
+{
+  "model": "master.matapelajaran",
+  "pk": 3,
+  "fields": {
+    "nama": "PJOK"
+  }
+},
+{
+  "model": "master.periode",
+  "pk": 1,
+  "fields": {
+    "tahun_ajaran": "2025/2026",
+    "semester": 1,
+    "aktif": true
+  }
+},
+{
+  "model": "master.siswa",
+  "pk": 1,
+  "fields": {
+    "nis": "20259004",
+    "nama_lengkap": "Yuna Simanjuntak",
+    "jenis_kelamin": "P",
+    "kelas": 1,
+    "aktif": true
+  }
+},
+{
+  "model": "master.siswa",
+  "pk": 2,
+  "fields": {
+    "nis": "20259006",
+    "nama_lengkap": "Jacob Haekal",
+    "jenis_kelamin": "L",
+    "kelas": 1,
+    "aktif": true
+  }
+},
+{
+  "model": "master.siswa",
+  "pk": 3,
+  "fields": {
+    "nis": "20259001",
+    "nama_lengkap": "Udang Jimbaran",
+    "jenis_kelamin": "L",
+    "kelas": 1,
+    "aktif": true
+  }
+},
+{
+  "model": "master.siswa",
+  "pk": 4,
+  "fields": {
+    "nis": "20259002",
+    "nama_lengkap": "Roona Noona",
+    "jenis_kelamin": "P",
+    "kelas": 1,
+    "aktif": true
+  }
+},
+{
+  "model": "master.siswa",
+  "pk": 5,
+  "fields": {
+    "nis": "20259003",
+    "nama_lengkap": "Raim Laode",
+    "jenis_kelamin": "L",
+    "kelas": 1,
+    "aktif": true
+  }
+},
+{
+  "model": "master.jadwal",
+  "pk": 1,
+  "fields": {
+    "periode": 1,
+    "guru": [
+      "yunasimanjuntak00"
+    ],
+    "kelas": 1,
+    "mata_pelajaran": 1,
+    "hari": 1,
+    "jam_mulai": "07:30:00",
+    "jam_selesai": "09:30:00"
+  }
+},
+{
+  "model": "master.jadwal",
+  "pk": 2,
+  "fields": {
+    "periode": 1,
+    "guru": [
+      "yunasimanjuntak00"
+    ],
+    "kelas": 1,
+    "mata_pelajaran": 2,
+    "hari": 2,
+    "jam_mulai": "08:00:00",
+    "jam_selesai": "09:00:00"
+  }
+},
+{
+  "model": "master.profilsekolah",
+  "pk": 1,
+  "fields": {
+    "nama_sekolah": "SDN 007 Loa Janan",
+    "npsn": "123456789",
+    "alamat": "Jalan bekaki",
+    "kepala_sekolah": "Gundala",
+    "nip_kepala_sekolah": "123456788"
+  }
+},
+{
+  "model": "nilai.penilaian",
+  "pk": 1,
+  "fields": {
+    "periode": 1,
+    "kelas": 1,
+    "mata_pelajaran": 1,
+    "jenis": "ST",
+    "bab": 1,
+    "catatan": "",
+    "tanggal": "2026-10-21",
+    "dibuat_oleh": [
+      "yunasimanjuntak00"
+    ],
+    "dibuat_pada": "2026-10-21T05:03:55.070Z"
+  }
+},
+{
+  "model": "nilai.penilaian",
+  "pk": 2,
+  "fields": {
+    "periode": 1,
+    "kelas": 1,
+    "mata_pelajaran": 1,
+    "jenis": "ST",
+    "bab": 2,
+    "catatan": "",
+    "tanggal": "2026-10-21",
+    "dibuat_oleh": [
+      "yunasimanjuntak00"
+    ],
+    "dibuat_pada": "2026-10-21T05:38:59.313Z"
+  }
+},
+{
+  "model": "nilai.penilaian",
+  "pk": 3,
+  "fields": {
+    "periode": 1,
+    "kelas": 1,
+    "mata_pelajaran": 1,
+    "jenis": "ST",
+    "bab": 3,
+    "catatan": "",
+    "tanggal": "2026-10-21",
+    "dibuat_oleh": [
+      "yunasimanjuntak00"
+    ],
+    "dibuat_pada": "2026-10-21T05:39:34.059Z"
+  }
+},
+{
+  "model": "nilai.penilaian",
+  "pk": 4,
+  "fields": {
+    "periode": 1,
+    "kelas": 1,
+    "mata_pelajaran": 1,
+    "jenis": "ST",
+    "bab": 4,
+    "catatan": "",
+    "tanggal": "2026-10-21",
+    "dibuat_oleh": [
+      "yunasimanjuntak00"
+    ],
+    "dibuat_pada": "2026-10-21T05:40:09.933Z"
+  }
+},
+{
+  "model": "nilai.penilaian",
+  "pk": 5,
+  "fields": {
+    "periode": 1,
+    "kelas": 1,
+    "mata_pelajaran": 1,
+    "jenis": "ASTS",
+    "bab": null,
+    "catatan": "",
+    "tanggal": "2026-10-21",
+    "dibuat_oleh": [
+      "yunasimanjuntak00"
+    ],
+    "dibuat_pada": "2026-10-21T05:40:46.259Z"
+  }
+},
+{
+  "model": "nilai.penilaian",
+  "pk": 6,
+  "fields": {
+    "periode": 1,
+    "kelas": 1,
+    "mata_pelajaran": 1,
+    "jenis": "ASAS",
+    "bab": null,
+    "catatan": "",
+    "tanggal": "2026-10-21",
+    "dibuat_oleh": [
+      "yunasimanjuntak00"
+    ],
+    "dibuat_pada": "2026-10-21T05:41:18.395Z"
+  }
+},
+{
+  "model": "nilai.penilaian",
+  "pk": 9,
+  "fields": {
+    "periode": 1,
+    "kelas": 1,
+    "mata_pelajaran": 1,
+    "jenis": "HARIAN",
+    "bab": null,
+    "catatan": "",
+    "tanggal": "2026-11-04",
+    "dibuat_oleh": [
+      "yunasimanjuntak00"
+    ],
+    "dibuat_pada": "2026-11-04T10:11:09.859Z"
+  }
+},
+{
+  "model": "nilai.penilaian",
+  "pk": 10,
+  "fields": {
+    "periode": 1,
+    "kelas": 1,
+    "mata_pelajaran": 1,
+    "jenis": "HARIAN",
+    "bab": null,
+    "catatan": "",
+    "tanggal": "2026-11-04",
+    "dibuat_oleh": [
+      "yunasimanjuntak00"
+    ],
+    "dibuat_pada": "2026-11-04T10:11:21.758Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 1,
+  "fields": {
+    "penilaian": 1,
+    "siswa": 1,
+    "angka": "70.00",
+    "diperbarui_pada": "2026-10-21T05:06:42.152Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 2,
+  "fields": {
+    "penilaian": 2,
+    "siswa": 1,
+    "angka": "75.00",
+    "diperbarui_pada": "2026-10-21T05:38:59.313Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 3,
+  "fields": {
+    "penilaian": 3,
+    "siswa": 1,
+    "angka": "78.00",
+    "diperbarui_pada": "2026-10-21T05:39:34.059Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 4,
+  "fields": {
+    "penilaian": 4,
+    "siswa": 1,
+    "angka": "72.00",
+    "diperbarui_pada": "2026-10-21T05:40:09.945Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 5,
+  "fields": {
+    "penilaian": 5,
+    "siswa": 1,
+    "angka": "80.00",
+    "diperbarui_pada": "2026-10-21T05:40:46.259Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 6,
+  "fields": {
+    "penilaian": 6,
+    "siswa": 1,
+    "angka": "85.00",
+    "diperbarui_pada": "2026-10-21T05:41:18.398Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 7,
+  "fields": {
+    "penilaian": 1,
+    "siswa": 2,
+    "angka": "80.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.264Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 8,
+  "fields": {
+    "penilaian": 1,
+    "siswa": 5,
+    "angka": "80.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.267Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 9,
+  "fields": {
+    "penilaian": 1,
+    "siswa": 4,
+    "angka": "92.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.267Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 10,
+  "fields": {
+    "penilaian": 1,
+    "siswa": 3,
+    "angka": "78.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.267Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 11,
+  "fields": {
+    "penilaian": 2,
+    "siswa": 2,
+    "angka": "83.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.283Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 12,
+  "fields": {
+    "penilaian": 2,
+    "siswa": 5,
+    "angka": "89.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.283Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 13,
+  "fields": {
+    "penilaian": 2,
+    "siswa": 4,
+    "angka": "88.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.283Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 14,
+  "fields": {
+    "penilaian": 3,
+    "siswa": 2,
+    "angka": "76.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.283Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 15,
+  "fields": {
+    "penilaian": 3,
+    "siswa": 5,
+    "angka": "88.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.296Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 16,
+  "fields": {
+    "penilaian": 3,
+    "siswa": 4,
+    "angka": "70.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.301Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 17,
+  "fields": {
+    "penilaian": 3,
+    "siswa": 3,
+    "angka": "80.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.301Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 19,
+  "fields": {
+    "penilaian": 4,
+    "siswa": 4,
+    "angka": "86.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.312Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 20,
+  "fields": {
+    "penilaian": 4,
+    "siswa": 3,
+    "angka": "80.00",
+    "diperbarui_pada": "2026-10-24T22:43:23.315Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 21,
+  "fields": {
+    "penilaian": 5,
+    "siswa": 2,
+    "angka": "80.00",
+    "diperbarui_pada": "2026-10-24T22:47:28.596Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 22,
+  "fields": {
+    "penilaian": 5,
+    "siswa": 5,
+    "angka": "78.00",
+    "diperbarui_pada": "2026-10-24T22:47:28.596Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 23,
+  "fields": {
+    "penilaian": 5,
+    "siswa": 4,
+    "angka": "88.00",
+    "diperbarui_pada": "2026-10-24T22:47:28.596Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 24,
+  "fields": {
+    "penilaian": 5,
+    "siswa": 3,
+    "angka": "82.00",
+    "diperbarui_pada": "2026-10-24T22:47:28.596Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 25,
+  "fields": {
+    "penilaian": 6,
+    "siswa": 2,
+    "angka": "78.00",
+    "diperbarui_pada": "2026-10-24T22:47:54.342Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 26,
+  "fields": {
+    "penilaian": 6,
+    "siswa": 5,
+    "angka": "68.00",
+    "diperbarui_pada": "2026-10-24T22:47:54.359Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 27,
+  "fields": {
+    "penilaian": 6,
+    "siswa": 4,
+    "angka": "80.00",
+    "diperbarui_pada": "2026-10-24T22:47:54.359Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 28,
+  "fields": {
+    "penilaian": 6,
+    "siswa": 3,
+    "angka": "95.00",
+    "diperbarui_pada": "2026-10-24T22:47:54.359Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 29,
+  "fields": {
+    "penilaian": 2,
+    "siswa": 3,
+    "angka": "90.00",
+    "diperbarui_pada": "2026-10-25T01:06:36.343Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 30,
+  "fields": {
+    "penilaian": 4,
+    "siswa": 5,
+    "angka": "88.00",
+    "diperbarui_pada": "2026-10-25T01:06:46.864Z"
+  }
+},
+{
+  "model": "nilai.nilai",
+  "pk": 32,
+  "fields": {
+    "penilaian": 4,
+    "siswa": 2,
+    "angka": "87.00",
+    "diperbarui_pada": "2026-10-25T01:13:13.189Z"
+  }
+}
+]

@@ -12,8 +12,11 @@
 <body>
     <div class="halaman">
 
-        <!-- PANEL KIRI -->
+        <!-- ================= PANEL KIRI (biru + foto di latar) =================
+             Foto TIDAK ditulis di sini sebagai <img>, tapi dipasang sebagai LATAR lewat login.css
+             (lihat .panel-kiri di BAGIAN B). Jadi foto tidak bisa "melebihi" panel. -->
         <section class="panel-kiri">
+            <!-- 1. Logo -->
             <div class="logo">
                 <div class="logo-ikon">SD</div>
                 <div>
@@ -22,24 +25,22 @@
                 </div>
             </div>
 
+            <!-- 2. Kalimat sambutan -->
             <div class="sambutan">
-                <p class="label-kecil">SETIAP SISWA BERARTI.</p>
                 <h1>Lebih dekat dengan perkembangan <span>setiap siswa.</span></h1>
                 <p class="deskripsi">Sistem Informasi Absensi dan Rekap Nilai Siswa.<br>
                 Lebih mudah mencatat, lebih baik mendampingi.</p>
             </div>
 
-            <div class="ilustrasi-sementara">Ilustrasi sekolah<br>(sementara)</div>
-
+            <!-- 3. Footer kiri (selalu di paling bawah panel) -->
             <p class="footer-kiri">SDN 007 Loa Janan · Tahun ajaran 2025/2026</p>
         </section>
 
-        <!-- PANEL KANAN -->
+        <!-- ================= PANEL KANAN (form login) ================= -->
         <section class="panel-kanan">
             <div class="kotak-form">
                 <p class="label-kecil hijau">SELAMAT DATANG DI SIMONA 007</p>
                 <h2>Masuk ke akun Anda</h2>
-                <p class="subjudul">Mulai hari yang baik bersama siswa.</p>
 
                 {% if form.non_field_errors %}
                     <div class="pesan-error">Username atau password salah. Silakan coba lagi.</div>
@@ -70,6 +71,7 @@
     </div>
 
     <script>
+        // Tombol "Lihat": ganti jenis kotak password jadi teks biasa (kelihatan) atau sebaliknya
         function lihatPassword() {
             const kolom = document.getElementById('password');
             const tombol = document.querySelector('.tombol-mata');
