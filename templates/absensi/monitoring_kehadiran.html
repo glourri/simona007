@@ -1,6 +1,7 @@
 {% extends 'base_admin.html' %}
 {% load static %}
-{# 🆕 BARU (Kajol) - Halaman Monitoring Kehadiran (admin), mengikuti Figma #}
+{# 🆕 BARU (Kajol) - Halaman Monitoring Kehadiran (admin) #}
+{# ✏️ DIUBAH (Revisi Tahap 2): isinya RINGKASAN saja -> grafik, kelas perlu perhatian, Top 10 siswa jarang masuk #}
 
 {% block title %}Monitoring Kehadiran{% endblock %}
 {% block remah_roti %}Monitoring Kehadiran{% endblock %}
@@ -11,7 +12,6 @@
 <div class="kepala-halaman">
     <div>
         <h1>Monitoring Kehadiran</h1>
-        <p class="subjudul">Pantau kehadiran seluruh kelas dalam satu halaman.</p>
     </div>
 </div>
 
@@ -48,16 +48,6 @@
     </div>
 </form>
 
-{# ========== 4 KARTU: jumlah catatan Hadir / Sakit / Izin / Alpa ========== #}
-<section class="adm-empat">
-    {% for k in kartu %}
-        <div class="dash-kartu">
-            <span class="adm-status {{ k.kode }}"><i class="bi bi-{{ k.ikon }}"></i> {{ k.label }}</span>
-            <div class="adm-angka">{{ k.jumlah }} <small>catatan</small></div>
-        </div>
-    {% endfor %}
-</section>
-
 {# ========== GRAFIK + KELAS YANG PERLU PERHATIAN ========== #}
 <section class="dash-dua">
     <div class="dash-kartu">
@@ -78,17 +68,14 @@
 
     <div class="dash-kartu adm-perhatian">
         <i class="bi bi-exclamation-triangle dash-ikon dash-ikon-oranye"></i>
-        <h3 class="adm-perhatian-judul">Kelas yang Perlu Perhatian</h3>
+        <h3 class="adm-perhatian-judul">Kelas yang perlu diperhatikan</h3>
         {% if terendah %}
             <div class="adm-perhatian-isi">
                 <h4>Kelas {{ terendah.kelas.nama }}</h4>
                 <span class="adm-persen-besar">{{ terendah.persen|floatformat:0 }}%</span>
             </div>
-            {% if terendah.persen >= 90 %}
-                <p class="adm-perhatian-teks">Semua kelas kehadirannya baik (90% ke atas). Kelas ini yang paling rendah, tetap dipantau ya.</p>
-            {% else %}
-                <p class="adm-perhatian-teks">Kehadiran kelas ini paling rendah pada periode yang dipilih. Koordinasikan dengan wali kelas untuk mendampingi siswa.</p>
-            {% endif %}
+            {# ✏️ DIUBAH (Revisi): kalimat dipersingkat #}
+            <p class="adm-perhatian-teks">Kehadiran terendah pada periode ini.</p>
             {% if not kelas or kelas.id != terendah.kelas.id %}
                 <a class="adm-tombol-putih" href="{{ link_perhatian }}">Lihat Kehadiran Kelas {{ terendah.kelas.nama }}</a>
             {% endif %}
@@ -98,7 +85,47 @@
     </div>
 </section>
 
-{% include 'absensi/_tabel_admin.html' %}
+{# ========== 🆕 BARU (Revisi): TOP 10 SISWA JARANG MASUK ========== #}
+{# Urutan: alpa terbanyak dulu, lalu total tidak hadir. Siswa yang selalu hadir tidak ditampilkan. #}
+<section class="dash-kartu dash-kartu-tabel adm-jarak">
+    <div class="dash-kepala adm-kepala-tabel">
+        <div>
+            <h3>10 Siswa yang perlu diperhatikan</h3>
+            <p>{% if kelas %}Kelas {{ kelas.nama }}{% else %}Semua kelas{% endif %} · {{ label_periode }}</p>
+        </div>
+    </div>
+    <div class="dash-gulir">
+        <table class="dash-tabel adm-tabel">
+            <thead>
+                <tr>
+                    <th>No</th><th>Nama siswa</th><th>Kelas</th>
+                    <th class="tengah">Alpa</th><th class="tengah">Sakit</th><th class="tengah">Izin</th>
+                    <th>Persentase hadir</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in top10 %}
+                    <tr>
+                        <td><span class="dash-nomor">{{ forloop.counter }}</span></td>
+                        <td><strong class="adm-nama">{{ b.siswa.nama_lengkap }}</strong><span class="adm-nis">NIS {{ b.siswa.nis }}</span></td>
+                        <td><span class="dash-chip">{{ b.siswa.kelas.nama }}</span></td>
+                        <td class="tengah angka-a"><strong>{{ b.A }}</strong></td>
+                        <td class="tengah angka-s">{{ b.S }}</td>
+                        <td class="tengah angka-i">{{ b.I }}</td>
+                        <td>
+                            <div class="adm-bar">
+                                <span class="adm-bar-latar"><span class="adm-bar-isi {{ b.warna }}" style="width: {{ b.persen|floatformat:0 }}%"></span></span>
+                                <span>{{ b.persen|floatformat:0 }}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="dash-kosong">Semua siswa selalu hadir pada periode ini.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}
 
 {% block script %}
@@ -109,7 +136,7 @@
     if (kanvas) {
         const grafik = JSON.parse(document.getElementById('data-grafik').textContent);
 
-        // ✏️ DIUBAH: tulisan grafik pakai font & warna yang sama dengan halaman (bukan Arial hitam)
+        // Tulisan grafik pakai font & warna yang sama dengan halaman
         Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
         Chart.defaults.font.size = 11;
         Chart.defaults.color = '#8a9a95';
@@ -117,7 +144,7 @@
         // Kelas yang sedang difilter = hijau tua, kelas lain = hijau mint
         const warna = grafik.sorot.map(function (s) { return s ? '#0f766e' : '#5cc8a8'; });
 
-        // 🆕 BARU: plugin kecil yang menulis angka % di atas tiap batang
+        // Plugin kecil yang menulis angka % di atas tiap batang
         const labelAtasBatang = {
             id: 'labelAtasBatang',
             afterDatasetsDraw: function (chart) {
@@ -145,7 +172,6 @@
                 layout: { padding: { top: 22 } },   // ruang untuk angka di atas batang
                 plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.parsed.y + '%'; } } } },
                 scales: {
-                    // ✏️ DIUBAH: cukup 5 angka (0, 25, 50, 75, 100), garis bantu tipis, tanpa garis tepi
                     y: { min: 0, max: 100, ticks: { stepSize: 25, callback: function (v) { return v + '%'; } },
                          grid: { color: '#f1efe9' }, border: { display: false } },
                     x: { grid: { display: false }, border: { display: false } },

@@ -8,23 +8,18 @@
 
 {% block konten %}
 
+{# ✏️ DIUBAH (Revisi): kalimat pembuka & tombol Unduh Laporan dihapus (unduhan pindah ke menu Laporan) #}
 <div class="kepala-halaman">
     <div>
         <h1>Dashboard Admin</h1>
-        <p class="subjudul">Gambaran sekolah, untuk keputusan yang lebih baik.</p>
     </div>
-    <a class="tombol-putih tombol-aktif" href="?unduh=excel" title="Rekap kehadiran semua kelas bulan ini">
-        <i class="bi bi-download"></i> Unduh Laporan
-    </a>
 </div>
 
 {# ========== BANNER SALAM ========== #}
 <section class="banner">
     <div>
-        <p class="label-kecil">✦ SEMANGAT UNTUK HARI YANG BAIK</p>
+        {# ✏️ DIUBAH (Revisi): label & kalimat motivasi dihapus, cukup sapaan + tanggal #}
         <h2>{{ salam }}, {{ user.nama_lengkap }}<span>.</span></h2>
-        <p>Pantau kehadiran dan perkembangan belajar siswa.<br>
-           Semua informasi sekolah, dalam satu tempat.</p>
         <p class="info-tanggal">
             <i class="bi bi-calendar3"></i> {{ hari_ini|date:"l, j F Y" }}
             {% if periode_aktif %} · Tahun ajaran {{ periode_aktif.tahun_ajaran }}{% endif %}
@@ -199,22 +194,9 @@
                 <span class="dash-alpa">{{ p.jumlah_alpa }} <small>alpa</small></span>
             </div>
         {% empty %}
-            <p class="dash-kosong">Belum ada siswa yang alpa. Mantap!</p>
+            <p class="dash-kosong">Belum ada siswa yang alpa.</p>
         {% endfor %}
-        <div class="dash-pesan"><i class="bi bi-heart"></i> Perhatian kecil hari ini, perubahan besar untuk masa depan mereka.</div>
         <a class="dash-link dash-link-bawah" href="{% url 'rekap_kehadiran' %}">Lihat rekap kehadiran <i class="bi bi-arrow-right"></i></a>
-    </div>
-</section>
-
-{# ========== AKSES CEPAT ========== #}
-<section class="akses-cepat">
-    <div>
-        <h3>Akses Cepat</h3>
-        <p>Lebih sedikit langkah, lebih banyak waktu untuk siswa.</p>
-    </div>
-    <div class="akses-tombol">
-        <a href="{% url 'data_master' %}"><i class="bi bi-database"></i><span><strong>Data Master</strong><small>Kelola data sekolah</small></span><i class="bi bi-arrow-right"></i></a>
-        <a href="{% url 'rekap_kehadiran' %}"><i class="bi bi-download"></i><span><strong>Rekap &amp; Unduh</strong><small>Laporan kehadiran Excel</small></span><i class="bi bi-arrow-right"></i></a>
     </div>
 </section>
 {% endblock %}

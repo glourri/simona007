@@ -1,152 +1,45 @@
-{% extends 'base_guru.html' %}
+{% extends 'base_admin.html' %}
 {% load static %}
+{# 🆕 BARU (Kajol) - Halaman Rekap Kehadiran (admin): rentang tanggal bebas, seperti mutasi rekening #}
+{# ✏️ DIUBAH (Revisi Tahap 2): isinya DATA LENGKAP -> tabel semua siswa + riwayat per pertemuan #}
 
-{% block judul %}Riwayat & Rekap Absensi{% endblock %}
-{% block breadcrumb %}Riwayat &amp; Rekap Absensi{% endblock %}
-{% block css %}<link rel="stylesheet" href="{% static 'css/absensi.css' %}">{% endblock %}
+{% block title %}Rekap Kehadiran{% endblock %}
+{% block remah_roti %}Rekap Kehadiran{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/absensi_admin.css' %}">{% endblock %}
 
 {% block konten %}
-<div class="abs-kepala">
+
+<div class="kepala-halaman">
     <div>
-        <h1>Riwayat &amp; Rekap Absensi</h1>
-        <p>Setiap kehadiran adalah bagian dari perjalanan belajar.</p>
+        <h1>Rekap Kehadiran</h1>
     </div>
-    <span class="abs-sekolah"><i class="bi bi-building"></i> SDN 007 Loa Janan</span>
 </div>
 
-{% if pesan_blokir %}
-    <div class="abs-info abs-info-blokir"><i class="bi bi-info-circle"></i> {{ pesan_blokir }}</div>
-{% else %}
-
-{# ===== FILTER: kelas otomatis, cukup pilih periode ===== #}
-<form method="get" class="abs-panel abs-filter-rekap">
-    <div class="abs-isian-grid">
-        <div class="abs-isian">
-            <label for="kelas">Kelas</label>
-            {% if daftar_kelas|length > 1 %}
-                <select name="kelas" id="kelas" onchange="this.form.submit()">
-                    {% for k in daftar_kelas %}
-                        <option value="{{ k.pk }}" {% if k == kelas %}selected{% endif %}>{{ k.nama }}</option>
-                    {% endfor %}
-                </select>
-            {% else %}
-                <div class="abs-teks-kunci">Kelas {{ kelas.nama }}</div>
-            {% endif %}
-        </div>
-        <div class="abs-isian">
-            <label for="periode">Periode</label>
-            <select name="periode" id="periode" onchange="this.form.submit()">
-                {% for nilai, label in pilihan_periode %}
-                    <option value="{{ nilai }}" {% if nilai == periode_dipilih %}selected{% endif %}>{{ label }}</option>
+{# ========== FILTER: Kelas + Dari tanggal + Sampai tanggal ========== #}
+<form method="get" class="dash-kartu">
+    <div class="adm-filter adm-filter-4">
+        <div>
+            <label for="f-kelas">Kelas</label>
+            <select id="f-kelas" name="kelas">
+                <option value="">Semua kelas</option>
+                {% for k in semua_kelas %}
+                    <option value="{{ k.id }}" {% if kelas and k.id == kelas.id %}selected{% endif %}>Kelas {{ k.nama }}</option>
                 {% endfor %}
             </select>
         </div>
+        <div>
+            <label for="f-dari">Dari tanggal</label>
+            <input type="date" id="f-dari" name="dari" value="{{ dari|date:'Y-m-d' }}" max="{{ hari_ini|date:'Y-m-d' }}">
+        </div>
+        <div>
+            <label for="f-sampai">Sampai tanggal</label>
+            <input type="date" id="f-sampai" name="sampai" value="{{ sampai|date:'Y-m-d' }}" max="{{ hari_ini|date:'Y-m-d' }}">
+        </div>
+        <button type="submit" class="adm-tombol"><i class="bi bi-funnel"></i> Tampilkan</button>
     </div>
 </form>
 
-{# ===== 4 KARTU TOTAL ===== #}
-<div class="abs-ringkas-grid">
-    {% for r in ringkasan %}
-        <div class="abs-kartu-ringkas">
-            <span class="abs-pil abs-pil-{{ r.kode }}">
-                <i class="bi {% if r.kode == 'H' %}bi-check-lg{% elif r.kode == 'S' %}bi-heart{% elif r.kode == 'I' %}bi-info-circle{% else %}bi-x-lg{% endif %}"></i>
-                {{ r.label }}
-            </span>
-            <div class="abs-angka">{{ r.jumlah }} <small>catatan</small></div>
-        </div>
-    {% endfor %}
-</div>
+<p class="adm-keterangan"><i class="bi bi-calendar3"></i> Menampilkan <strong>{{ label_rentang }}</strong>{% if kelas %} · Kelas {{ kelas.nama }}{% else %} · Semua kelas{% endif %}</p>
 
-{# ===== REKAP PER SISWA ===== #}
-<div class="abs-panel abs-panel-tabel abs-rekap-panel">
-    <div class="abs-panel-kepala">
-        <div>
-            <h2>Rekap Kehadiran per Siswa</h2>
-            <p class="abs-sub">{{ label_periode }} · {{ jumlah_hari }} hari absen selesai</p>
-        </div>
-        {# Tombol Excel: alamat yang sama + unduh=excel #}
-        <a class="abs-tombol-garis" href="?kelas={{ kelas.pk }}&periode={{ periode_dipilih }}&unduh=excel">
-            <i class="bi bi-download"></i> Excel
-        </a>
-    </div>
-    <div class="abs-gulir">
-        <table class="abs-tabel-rekap">
-            <thead>
-                <tr>
-                    <th>No</th><th class="kiri">Nama siswa</th>
-                    <th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th>
-                    <th class="kiri">Persentase hadir</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for r in rekap %}
-                    <tr>
-                        <td>{{ forloop.counter }}</td>
-                        <td class="kiri">
-                            <div class="abs-nama-kecil">{{ r.siswa.nama_lengkap }}</div>
-                            <div class="abs-nis">NIS {{ r.siswa.nis }}</div>
-                        </td>
-                        <td class="abs-teks-h">{{ r.H }}</td>
-                        <td class="abs-teks-s">{{ r.S }}</td>
-                        <td class="abs-teks-i">{{ r.I }}</td>
-                        <td class="abs-teks-a">{{ r.A }}</td>
-                        <td class="kiri">
-                            {% if r.persen is not None %}
-                                <div class="abs-bar-wrap">
-                                    <div class="abs-bar"><span class="{{ r.warna }}" style="width: {{ r.persen }}%"></span></div>
-                                    <span>{{ r.persen }}%</span>
-                                </div>
-                            {% else %}
-                                <span class="abs-nis">Belum ada data</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="7" class="abs-kosong-sel">Belum ada siswa aktif di kelas ini.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
-
-{# ===== RIWAYAT PER PERTEMUAN ===== #}
-<div class="abs-panel abs-panel-tabel">
-    <div class="abs-panel-kepala">
-        <div>
-            <h2>Riwayat per Pertemuan</h2>
-            <p class="abs-sub">{{ riwayat|length }} hari tercatat di periode ini</p>
-        </div>
-    </div>
-    <div class="abs-gulir">
-        <table class="abs-tabel-rekap">
-            <thead>
-                <tr>
-                    <th class="kiri">Tanggal</th><th>Hadir / Sakit / Izin / Alpa</th><th>Status</th><th>Detail</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for s in riwayat %}
-                    <tr>
-                        <td class="kiri">{{ s.tanggal|date:"l, j F Y" }}</td>
-                        <td>{{ s.jml_h }} / {{ s.jml_s }} / {{ s.jml_i }} / {{ s.jml_a }}</td>
-                        <td>
-                            <span class="abs-status abs-status-{{ s.status }}">
-                                {% if s.status == 'selesai' %}<i class="bi bi-check-lg"></i> Selesai{% else %}<i class="bi bi-pencil"></i> Draft{% endif %}
-                            </span>
-                        </td>
-                        <td>
-                            {# Lihat = buka Isi Absensi langkah 2 di tanggal itu (bisa sekaligus edit) #}
-                            <a class="abs-lihat" href="{% url 'isi_absensi' %}?kelas={{ kelas.pk }}&tanggal={{ s.tanggal|date:'Y-m-d' }}&langkah=2">
-                                <i class="bi bi-eye"></i> Lihat
-                            </a>
-                        </td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="4" class="abs-kosong-sel">Belum ada absensi di periode ini.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
-{% endif %}
+{% include 'absensi/_tabel_admin.html' %}
 {% endblock %}

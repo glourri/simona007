@@ -10,6 +10,7 @@ from django.utils import timezone
 from master.models import Jadwal, Periode
 from nilai.models import Penilaian
 from nilai.views import ambil_tugas_guru, susun_rekap
+from absensi.ringkasan_guru import data_kehadiran_guru   # 🆕 BARU (Kajol): data kehadiran untuk dashboard guru
 
 from .forms import DataDiriForm, FotoForm
 
@@ -97,6 +98,8 @@ def dashboard_guru(request):
         'jadwal_hari_ini': jadwal_hari_ini,
         'progres_nilai': progres_nilai,
     }
+    # 🆕 BARU (Kajol): kartu Isi Absensi, Kehadiran kelas Anda, dan grafik Tren Kehadiran
+    konteks.update(data_kehadiran_guru(kelas_wali))
     return render(request, 'akun/dashboard_guru.html', konteks)
 
 

@@ -1,15 +1,18 @@
 # =====================================================================
 # 🆕 BARU (Kajol) - Halaman absensi sisi ADMIN
-#   1. monitoring_kehadiran : pantau semua kelas per BULAN / per SEMESTER
-#   2. rekap_kehadiran      : rekap rentang tanggal bebas (Dari - Sampai) + Excel
+# ✏️ DIUBAH (Revisi Tahap 2): pembagian tugas tiap halaman dibuat jelas
+#   1. monitoring_kehadiran : RINGKASAN untuk ambil keputusan
+#                             (grafik per kelas, kelas perlu perhatian, Top 10 siswa sering alpa)
+#   2. rekap_kehadiran      : DATA LENGKAP (tabel semua siswa + riwayat per pertemuan)
 #   3. detail_absensi       : lihat isi satu pertemuan (hanya baca, admin tidak mengubah)
+#   Semua unduhan (Excel) dipindah ke menu Laporan.
 #
 # Aturan hitung (sama dengan sisi guru):
 #   - Yang dihitung HANYA absen berstatus "Selesai" (draft belum dihitung).
 #   - % hadir = Hadir / (Hadir + Sakit + Izin + Alpa) x 100   <- RUMUS SEMENTARA,
 #     tunggu jawaban Mba Anjar. Kalau berubah, cukup ubah fungsi hitung_persen() di bawah.
 # =====================================================================
-from datetime import date, datetime, timedelta
+from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
@@ -59,16 +62,6 @@ def warna_persen(persen):
     if persen >= 75:
         return 'sedang'
     return 'kurang'
-
-
-def susun_kartu(jumlah):
-    """Data untuk 4 kartu Hadir / Sakit / Izin / Alpa di atas halaman."""
-    return [
-        {'kode': 'hadir', 'label': 'Hadir', 'ikon': 'check-lg', 'jumlah': jumlah['H']},
-        {'kode': 'sakit', 'label': 'Sakit', 'ikon': 'heart', 'jumlah': jumlah['S']},
-        {'kode': 'izin', 'label': 'Izin', 'ikon': 'info-circle', 'jumlah': jumlah['I']},
-        {'kode': 'alpa', 'label': 'Alpa', 'ikon': 'x-lg', 'jumlah': jumlah['A']},
-    ]
 
 
 def rekap_per_siswa(sesi_selesai, daftar_kelas):
@@ -149,20 +142,12 @@ def baca_tanggal(teks, cadangan):
         return cadangan
 
 
-def rentang_semester(periode):
-    """Semester 1 = Juli-Desember tahun pertama, Semester 2 = Januari-Juni tahun kedua."""
-    tahun_awal = int(periode.tahun_ajaran[:4])
-    if periode.semester == 1:
-        return date(tahun_awal, 7, 1), date(tahun_awal, 12, 31)
-    return date(tahun_awal + 1, 1, 1), date(tahun_awal + 1, 6, 30)
-
-
 def tanggal_indo(tgl):
     return f'{tgl.day} {NAMA_BULAN[tgl.month]} {tgl.year}'
 
 
 def unduh_excel(judul, keterangan, baris, nama_file):
-    """Buat file Excel rekap per siswa (header hijau toska seperti tampilan web)."""
+    """Buat file Excel rekap per siswa (masih dipakai Dashboard; dirapikan di Tahap 3)."""
     wb = Workbook()
     ws = wb.active
     ws.title = 'Rekap Kehadiran'
@@ -196,8 +181,25 @@ def unduh_excel(judul, keterangan, baris, nama_file):
     return respon
 
 
+def top_jarang_masuk(baris, jumlah=10):
+    """
+    🆕 BARU (Revisi): Top 10 siswa yang paling jarang masuk.
+    Urutan: Alpa terbanyak dulu (bolos = yang perlu ditindaklanjuti),
+    kalau alpanya sama -> yang total tidak hadirnya (S+I+A) lebih banyak di atas.
+    Siswa yang selalu hadir tidak ikut ditampilkan.
+    """
+    tidak_hadir = [b for b in baris if b['S'] + b['I'] + b['A'] > 0]
+    tidak_hadir.sort(key=lambda b: (-b['A'], -(b['S'] + b['I'] + b['A']), b['siswa'].nama_lengkap))
+    return tidak_hadir[:jumlah]
+
+
+def pilihan_kelas(request, semua_kelas):
+    """🆕 BARU (Revisi): kelas yang dipilih di filter (None = semua kelas)."""
+    return next((k for k in semua_kelas if str(k.id) == request.GET.get('kelas')), None)
+
+
 # ---------------------------------------------------------------------
-# 1. MONITORING KEHADIRAN
+# 1. MONITORING KEHADIRAN (ringkasan)
 # ---------------------------------------------------------------------
 @login_required
 def monitoring_kehadiran(request):
@@ -214,12 +216,11 @@ def monitoring_kehadiran(request):
         periode = next((p for p in semua_periode if p.aktif), semua_periode[0] if semua_periode else None)
 
     # --- Filter Kelas (kosong = semua kelas) ---
-    kelas = next((k for k in semua_kelas if str(k.id) == request.GET.get('kelas')), None)
+    kelas = pilihan_kelas(request, semua_kelas)
 
     sesi_periode = SesiAbsensi.objects.filter(periode=periode) if periode else SesiAbsensi.objects.none()
 
     # --- Filter Periode: "Seluruh semester" atau bulan yang ADA datanya ---
-    # Pilihan bulan diambil dari data asli, jadi admin tidak memilih bulan yang pasti kosong.
     kunci_bulan_ini = hari_ini.strftime('%Y-%m')
     pilihan_periode = [{'nilai': 'semester', 'label': 'Seluruh semester'}]
     for tgl in sesi_periode.dates('tanggal', 'month', order='DESC'):
@@ -239,34 +240,17 @@ def monitoring_kehadiran(request):
         sesi_periode = sesi_periode.filter(tanggal__year=tahun, tanggal__month=bulan)
     label_periode = next(p['label'] for p in pilihan_periode if p['nilai'] == periode_dipilih)
 
-    # Grafik selalu membandingkan SEMUA kelas; tabel mengikuti filter kelas
+    # Grafik selalu membandingkan SEMUA kelas; Top 10 mengikuti filter kelas
     selesai_semua = sesi_periode.filter(status=SesiAbsensi.Status.SELESAI)
-    sesi_tampil = sesi_periode.filter(kelas=kelas) if kelas else sesi_periode
-    selesai_tampil = sesi_tampil.filter(status=SesiAbsensi.Status.SELESAI)
-
-    jumlah = hitung_huruf(KehadiranSiswa.objects.filter(sesi__in=selesai_tampil))
-    baris = rekap_per_siswa(selesai_tampil, [kelas] if kelas else semua_kelas)
-
-    # --- Unduh Excel (isi = tabel Rekap per Siswa sesuai filter) ---
-    if request.GET.get('unduh') == 'excel':
-        nama_kelas = f'Kelas {kelas.nama}' if kelas else 'Semua kelas'
-        semester_teks = f'{periode.get_semester_display()} {periode.tahun_ajaran}' if periode else '-'
-        return unduh_excel(
-            'Rekap Kehadiran Siswa - SDN 007 Loa Janan',
-            f'{nama_kelas} · {label_periode} · {semester_teks}',
-            baris,
-            f'Monitoring_Kehadiran_{(kelas.nama if kelas else "Semua")}_{periode_dipilih}.xlsx'.replace(' ', '_'),
-        )
+    selesai_tampil = selesai_semua.filter(kelas=kelas) if kelas else selesai_semua
+    top10 = top_jarang_masuk(rekap_per_siswa(selesai_tampil, [kelas] if kelas else semua_kelas))
 
     # --- Grafik + Kelas yang Perlu Perhatian (persen terendah) ---
     per_kelas = persen_per_kelas(selesai_semua, semua_kelas)
     ada_data = [p for p in per_kelas if p['persen'] is not None]
     terendah = min(ada_data, key=lambda p: p['persen']) if ada_data else None
 
-    parameter = request.GET.copy()
-    parameter['unduh'] = 'excel'
     parameter_perhatian = request.GET.copy()
-    parameter_perhatian.pop('unduh', None)
     if terendah:
         parameter_perhatian['kelas'] = str(terendah['kelas'].id)
 
@@ -279,11 +263,8 @@ def monitoring_kehadiran(request):
         'pilihan_periode': pilihan_periode,
         'periode_dipilih': periode_dipilih,
         'label_periode': label_periode,
-        'kartu': susun_kartu(jumlah),
-        'baris': baris,
-        'riwayat': riwayat_pertemuan(sesi_tampil),
+        'top10': top10,
         'terendah': terendah,
-        'link_excel': '?' + parameter.urlencode(),
         'link_perhatian': '?' + parameter_perhatian.urlencode(),
         'data_grafik': {
             'label': [f'Kelas {p["kelas"].nama}' for p in per_kelas],
@@ -294,7 +275,7 @@ def monitoring_kehadiran(request):
 
 
 # ---------------------------------------------------------------------
-# 2. REKAP KEHADIRAN (rentang tanggal bebas, seperti mutasi rekening)
+# 2. REKAP KEHADIRAN (data lengkap, rentang tanggal bebas)
 # ---------------------------------------------------------------------
 @login_required
 def rekap_kehadiran(request):
@@ -303,7 +284,7 @@ def rekap_kehadiran(request):
 
     hari_ini = timezone.localdate()
     semua_kelas = list(Kelas.objects.order_by('nama'))
-    kelas = next((k for k in semua_kelas if str(k.id) == request.GET.get('kelas')), None)
+    kelas = pilihan_kelas(request, semua_kelas)
 
     # Default: tanggal 1 bulan ini sampai hari ini
     dari = baca_tanggal(request.GET.get('dari'), hari_ini.replace(day=1))
@@ -311,41 +292,10 @@ def rekap_kehadiran(request):
     if dari > sampai:  # kalau kebalik, ditukar otomatis
         dari, sampai = sampai, dari
 
-    # Tombol cepat: Bulan ini / Bulan lalu / Semester ini (biar admin tidak ketik tanggal)
-    akhir_bulan_lalu = hari_ini.replace(day=1) - timedelta(days=1)
-    cepat = [
-        {'label': 'Bulan ini', 'dari': hari_ini.replace(day=1), 'sampai': hari_ini},
-        {'label': 'Bulan lalu', 'dari': akhir_bulan_lalu.replace(day=1), 'sampai': akhir_bulan_lalu},
-    ]
-    periode_aktif = Periode.objects.filter(aktif=True).first()
-    if periode_aktif:
-        awal_smt, akhir_smt = rentang_semester(periode_aktif)
-        cepat.append({'label': 'Semester ini', 'dari': awal_smt, 'sampai': min(akhir_smt, hari_ini)})
-    for c in cepat:
-        c['aktif'] = (c['dari'] == dari and c['sampai'] == sampai)
-
     sesi_tampil = SesiAbsensi.objects.filter(tanggal__range=(dari, sampai))
     if kelas:
         sesi_tampil = sesi_tampil.filter(kelas=kelas)
     selesai_tampil = sesi_tampil.filter(status=SesiAbsensi.Status.SELESAI)
-
-    jumlah = hitung_huruf(KehadiranSiswa.objects.filter(sesi__in=selesai_tampil))
-    baris = rekap_per_siswa(selesai_tampil, [kelas] if kelas else semua_kelas)
-    label_rentang = f'{tanggal_indo(dari)} – {tanggal_indo(sampai)}'
-
-    if request.GET.get('unduh') == 'excel':
-        nama_kelas = f'Kelas {kelas.nama}' if kelas else 'Semua kelas'
-        return unduh_excel(
-            'Rekap Kehadiran Siswa - SDN 007 Loa Janan',
-            f'{nama_kelas} · {label_rentang}',
-            baris,
-            f'Rekap_Kehadiran_{(kelas.nama if kelas else "Semua")}_{dari:%Y%m%d}-{sampai:%Y%m%d}.xlsx'.replace(' ', '_'),
-        )
-
-    parameter = request.GET.copy()
-    parameter['dari'] = dari.isoformat()
-    parameter['sampai'] = sampai.isoformat()
-    parameter['unduh'] = 'excel'
 
     return render(request, 'absensi/rekap_kehadiran.html', {
         'menu_aktif': 'rekap_kehadiran',
@@ -354,12 +304,9 @@ def rekap_kehadiran(request):
         'dari': dari,
         'sampai': sampai,
         'hari_ini': hari_ini,
-        'cepat': cepat,
-        'label_rentang': label_rentang,
-        'kartu': susun_kartu(jumlah),
-        'baris': baris,
+        'label_rentang': f'{tanggal_indo(dari)} – {tanggal_indo(sampai)}',
+        'baris': rekap_per_siswa(selesai_tampil, [kelas] if kelas else semua_kelas),
         'riwayat': riwayat_pertemuan(sesi_tampil),
-        'link_excel': '?' + parameter.urlencode(),
     })
 
 
@@ -375,16 +322,16 @@ def detail_absensi(request, pk):
     daftar = sesi.kehadiran.select_related('siswa').order_by('siswa__nama_lengkap')
     jumlah = hitung_huruf(sesi.kehadiran.all())
 
-    # Tombol Kembali: balik ke halaman asal (monitoring/rekap dengan filternya), kalau aman
+    # Tombol Kembali: balik ke halaman asal (rekap dengan filternya), kalau aman
     kembali = request.GET.get('kembali', '')
     if not url_has_allowed_host_and_scheme(kembali, allowed_hosts={request.get_host()}):
-        kembali = reverse('monitoring_kehadiran')
+        kembali = reverse('rekap_kehadiran')
 
     return render(request, 'absensi/detail_absensi.html', {
-        'menu_aktif': 'monitoring_kehadiran',
+        'menu_aktif': 'rekap_kehadiran',
         'sesi': sesi,
         'daftar': daftar,
-        'kartu': susun_kartu(jumlah),
+        'jumlah': jumlah,
         'persen': hitung_persen(jumlah['H'], jumlah['S'], jumlah['I'], jumlah['A']),
         'belum_diisi': daftar.filter(status='').count(),
         'kembali': kembali,

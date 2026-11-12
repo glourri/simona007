@@ -1,6 +1,4 @@
-/* ===== Gaya halaman absensi sisi ADMIN (Dashboard, Monitoring, Rekap) - buatan Kajol ===== */
-.tombol-aktif { cursor: pointer; text-decoration: none; }
-.tombol-aktif:hover { background: #f7f6f1; }
+/* ===== Gaya halaman absensi sisi ADMIN (Dashboard, Monitoring, Rekap, Detail, Laporan) - buatan Kajol ===== */
 .banner-gambar { width: 220px; height: auto; flex-shrink: 0; }
 .teks-naik { color: #15803d; }
 .teks-turun { color: #b91c1c; }
@@ -36,7 +34,7 @@
 .lencana-status.belum { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; }
 .dash-catatan { font-size: 11px; color: #8a9a95; padding: 12px 18px; border-top: 1px solid #efede6; }
 
-/* Perlu Perhatian */
+/* Perlu Perhatian (dashboard) + nomor bulat (dipakai juga di Top 10 Monitoring) */
 .dash-perhatian { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #efede6; }
 .dash-perhatian strong { display: block; font-size: 13px; }
 .dash-perhatian span { font-size: 11px; color: #8a9a95; }
@@ -44,29 +42,33 @@
 .dash-nomor { width: 24px; height: 24px; border-radius: 50%; background: #f1f0eb; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
 .dash-alpa { font-size: 18px !important; font-weight: 800; color: #b7792b !important; }
 .dash-alpa small { font-size: 11px; font-weight: 500; }
-.dash-pesan { margin-top: 12px; background: #fbf7ee; border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #6b7b76; }
 
-/* Akses Cepat */
-.akses-cepat { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 20px; flex-wrap: wrap; }
-.akses-cepat h3 { font-size: 15px; font-weight: 800; }
-.akses-cepat p { font-size: 12px; color: #8a9a95; }
-.akses-tombol { display: flex; gap: 10px; flex-wrap: wrap; }
-.akses-tombol a {
-    display: flex; align-items: center; gap: 10px; background: #ffffff; border: 1px solid #ebe9e2;
-    border-radius: 10px; padding: 10px 14px; text-decoration: none; color: #1f3a35; font-size: 12px;
-}
-.akses-tombol a:hover { background: #f7f6f1; }
-.akses-tombol strong { display: block; }
-.akses-tombol small { color: #8a9a95; }
+/* Kotak ikon kecil di pojok kartu (ikon grafik hijau, ikon segitiga oranye) */
+.dash-ikon-kotak { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+                   background: #eef6f2; color: #4b7a6d; border: 1px solid #dceee5; flex-shrink: 0; }
+.dash-ikon-kotak.oranye { background: #fdf3e3; color: #b7792b; border-color: #f6e2bf; }
 
-@media (max-width: 1000px) {
-    .dash-dua { grid-template-columns: 1fr; }
-    .banner-gambar { display: none; }
-}
+/* Angka besar di legenda tren (mis. "96%") */
+.dash-angka-tren { font-size: 14px; font-weight: 800; color: #1f3a35; margin-right: 4px; }
+.dash-legenda-bawah { margin: 10px 0 0; }
+.dash-legenda .titik-mint { background: #5cc8a8; }
 
+/* Pengganti grafik kalau datanya belum ada (biar tidak terlihat rusak) */
+.dash-grafik-kosong { height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+                      border: 1px dashed #e2e2dc; border-radius: 10px; background: #fbfaf7; color: #8a9a95; font-size: 12px; text-align: center; padding: 0 16px; }
+.dash-grafik-kosong i { font-size: 28px; color: #b9c9c2; }
+
+/* Link hijau "Lihat semua" / "Lihat rekap kehadiran" */
+.dash-link { color: #0f766e; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.dash-link:hover { text-decoration: underline; }
+.dash-link-bawah { margin-top: 14px; }
+
+/* Avatar inisial guru di tabel Status Input Guru */
+.dash-avatar { width: 30px; height: 30px; border-radius: 50%; background: #fdf3e3; color: #b7792b; font-size: 10px; font-weight: 700;
+               display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
 /* ===================================================================
-   🆕 BARU (Langkah G & H) - Monitoring, Rekap, Detail Kehadiran
+   Monitoring, Rekap, Detail Kehadiran
    Warna status SAMA dengan sisi guru:
    Hadir = hijau, Sakit = biru, Izin = kuning/amber, Alpa = merah, Belum = abu-abu
    =================================================================== */
@@ -91,31 +93,22 @@
 }
 .adm-tombol:hover { background: #115e59; }
 
-/* Tombol putih bergaris (Excel, Kembali, Lihat Kehadiran Kelas X) */
+/* Tombol putih bergaris (Kembali, Lihat Kehadiran Kelas X) */
 .adm-tombol-putih {
     display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px;
     border: 1px solid #e2e2dc; border-radius: 8px; background: #ffffff; color: #1f3a35;
-    font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap;
+    font-family: inherit; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap;
 }
 .adm-tombol-putih:hover { background: #f7f6f1; }
-
-/* Chip "Pilih cepat" di halaman Rekap */
-.adm-cepat { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: #8a9a95; }
-.adm-cepat a { border: 1px solid #e2e2dc; border-radius: 999px; padding: 4px 12px; color: #1f3a35; text-decoration: none; background: #ffffff; }
-.adm-cepat a:hover { background: #f7f6f1; }
-.adm-cepat a.aktif { background: #0f766e; border-color: #0f766e; color: #ffffff; }
 .adm-keterangan { font-size: 12px; color: #6b7b76; margin-top: 12px; }
 
-/* --- 4 kartu Hadir / Sakit / Izin / Alpa --- */
-.adm-empat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+/* Label status Hadir / Sakit / Izin / Alpa (halaman Detail) */
 .adm-status { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; border: 1px solid; }
 .adm-status.hadir { background: #dcfce7; color: #15803d; border-color: #86efac; }   /* hijau */
 .adm-status.sakit { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }   /* biru */
 .adm-status.izin  { background: #fef3c7; color: #b45309; border-color: #fcd34d; }   /* amber */
 .adm-status.alpa  { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }   /* merah */
 .adm-status.kosong { background: #f1f0eb; color: #8a9a95; border-color: #e2e2dc; } /* abu-abu */
-.adm-angka { font-size: 26px; font-weight: 800; margin-top: 10px; }
-.adm-angka small { font-size: 12px; font-weight: 500; color: #8a9a95; }
 
 /* Warna angka H/S/I/A di tabel */
 .angka-h { color: #15803d; }
@@ -132,7 +125,7 @@
 .adm-perhatian-teks { font-size: 12px; color: #6b7b76; }
 .adm-perhatian .adm-tombol-putih { align-self: flex-start; }
 
-/* --- Tabel Rekap per Siswa & Riwayat --- */
+/* --- Tabel Top 10, Rekap per Siswa & Riwayat --- */
 .adm-jarak { margin-top: 16px; }
 .adm-kepala-tabel { flex-wrap: wrap; }
 .adm-aksi { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -156,42 +149,36 @@
 .adm-bar-isi.kurang { background: #dc2626; }
 
 /* --- Halaman Detail --- */
-.adm-info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.adm-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 .adm-info span:first-child { display: block; font-size: 11px; color: #8a9a95; margin-bottom: 4px; }
 .adm-info strong { font-size: 13px; }
 .adm-peringatan { margin-top: 16px; background: #fff7ed; border: 1px solid #fdba74; color: #c2410c; border-radius: 8px; padding: 10px 12px; font-size: 12px; }
 
-/* --- Layar kecil / HP --- */
-@media (max-width: 1000px) {
-    .adm-filter, .adm-filter-4 { grid-template-columns: 1fr; }
-    .adm-empat, .adm-info { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .adm-cari input { width: 120px; }
-}
+/* ===================================================================
+   Halaman Laporan
+   =================================================================== */
+/* Wadah 2 tombol: diberi jarak dari kotak pilihan di atasnya */
+.lap-tombol { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1px solid #efede6; }
 
+/* Dua tombol unduh: ukuran & huruf SAMA, hanya warnanya yang beda
+   - .utama = hijau penuh (tombol yang paling sering dipakai)
+   - biasa  = putih bergaris hijau */
+.lap-unduh {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 20px; border-radius: 8px; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 700;   /* inherit: tombol ikut font Plus Jakarta Sans */
+    border: 1px solid #0f766e; background: #ffffff; color: #0f766e;
+}
+.lap-unduh:hover { background: #eef6f2; }
+.lap-unduh.utama { background: #0f766e; color: #ffffff; }
+.lap-unduh.utama:hover { background: #115e59; }
 
 /* ===================================================================
-   🆕 BARU (Perbaikan Dashboard) - grafik & detail sesuai Figma
+   Layar kecil / HP
    =================================================================== */
-/* Kotak ikon kecil di pojok kartu (ikon grafik hijau, ikon segitiga oranye) */
-.dash-ikon-kotak { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
-                   background: #eef6f2; color: #4b7a6d; border: 1px solid #dceee5; flex-shrink: 0; }
-.dash-ikon-kotak.oranye { background: #fdf3e3; color: #b7792b; border-color: #f6e2bf; }
-
-/* Angka besar di legenda tren (mis. "96%") */
-.dash-angka-tren { font-size: 14px; font-weight: 800; color: #1f3a35; margin-right: 4px; }
-.dash-legenda-bawah { margin: 10px 0 0; }
-.dash-legenda .titik-mint { background: #5cc8a8; }
-
-/* Pengganti grafik kalau datanya belum ada (biar tidak terlihat rusak) */
-.dash-grafik-kosong { height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-                      border: 1px dashed #e2e2dc; border-radius: 10px; background: #fbfaf7; color: #8a9a95; font-size: 12px; text-align: center; padding: 0 16px; }
-.dash-grafik-kosong i { font-size: 28px; color: #b9c9c2; }
-
-/* Link hijau "Lihat semua →" / "Lihat rekap kehadiran →" */
-.dash-link { color: #0f766e; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
-.dash-link:hover { text-decoration: underline; }
-.dash-link-bawah { margin-top: 14px; }
-
-/* Avatar inisial guru di tabel Status Input Guru */
-.dash-avatar { width: 30px; height: 30px; border-radius: 50%; background: #fdf3e3; color: #b7792b; font-size: 10px; font-weight: 700;
-               display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+@media (max-width: 1000px) {
+    .dash-dua { grid-template-columns: 1fr; }
+    .banner-gambar { display: none; }
+    .adm-filter, .adm-filter-4 { grid-template-columns: 1fr; }
+    .adm-cari input { width: 120px; }
+}

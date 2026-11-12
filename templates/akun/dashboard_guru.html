@@ -1,26 +1,26 @@
 {% extends 'base_guru.html' %}
+{% load static %}
 
 {% block judul %}Dashboard Guru{% endblock %}
 {% block breadcrumb %}Dashboard{% endblock %}
+{# 🆕 BARU (Kajol): gaya kartu & grafik kehadiran #}
+{% block css %}<link rel="stylesheet" href="{% static 'css/kehadiran_guru.css' %}">{% endblock %}
 
 {% block konten %}
 
 {# 1. JUDUL HALAMAN #}
+{# ✏️ DIUBAH (Revisi): kalimat pembuka & tombol Unduh Laporan dihapus (unduhan pindah ke menu Laporan) #}
 <div class="judul-halaman">
     <div>
         <h1>Dashboard Guru</h1>
-        <p>Gambaran kelas Anda, untuk keputusan yang lebih baik.</p>
     </div>
-    <button type="button" class="tombol-putih" data-segera><i class="bi bi-download"></i> Unduh Laporan</button>
 </div>
 
 {# 2. BANNER SAPAAN #}
 <section class="banner">
     <div>
-        <div class="banner-label">✦ SEMANGAT UNTUK HARI YANG BAIK</div>
+        {# ✏️ DIUBAH (Revisi): label & kalimat motivasi dihapus, cukup sapaan + tanggal #}
         <h2>{{ sapaan }}, {{ user.nama_lengkap|default:user.username }}.</h2>
-        <p>Mari mulai hari dengan mendampingi siswa belajar.</p>
-        {% if kelas_wali %}<p>Kelas {{ kelas_wali.nama }} siap untuk kegiatan belajar hari ini.</p>{% endif %}
         <div class="banner-info">
             <span><i class="bi bi-calendar3"></i> {{ sekarang|date:"l, j F Y" }}</span>
             <span>• Tahun ajaran {{ periode.tahun_ajaran|default:"-" }}</span>
@@ -47,11 +47,21 @@
 
 {# 3. TIGA KARTU: pintasan absensi, pintasan nilai, kehadiran #}
 <section class="baris-kartu">
-    <a class="kartu kartu-pintasan" href="{% url 'segera_hadir' 'isi-absensi' %}">
+    {# ✏️ DIUBAH (Kajol): kartu ke halaman Isi Absensi asli + status absen hari ini #}
+    <a class="kartu kartu-pintasan" href="{{ kh_url_isi|default:'#' }}">
         <div class="ikon-kotak hijau"><i class="bi bi-calendar-check"></i></div>
         <div>
-            <strong>Isi Absensi Hari Ini</strong>
-            <span class="abu">{% if kelas_wali %}Kelas {{ kelas_wali.nama }} · {{ jumlah_siswa_wali }} siswa{% else %}Catat kehadiran siswa{% endif %}</span>
+            <strong>{% if kh_status == 'selesai' %}Lihat / Ubah Absensi{% else %}Isi Absensi Hari Ini{% endif %}</strong>
+            <span class="abu">{% if kelas_wali %}Kelas {{ kelas_wali.nama }} · {{ jumlah_siswa_wali }} siswa{% else %}Anda belum terdaftar sebagai wali kelas{% endif %}</span>
+            {% if kh_status == 'selesai' %}
+                <span class="kg-status selesai"><i class="bi bi-check-lg"></i> Selesai · {{ kh_diubah|time:"H.i" }}</span>
+            {% elif kh_status == 'draft' %}
+                <span class="kg-status draft"><i class="bi bi-pencil"></i> Draft, belum disimpan</span>
+            {% elif kh_status == 'belum' %}
+                <span class="kg-status belum"><i class="bi bi-clock"></i> Belum diisi</span>
+            {% elif kh_status == 'libur' %}
+                <span class="kg-status libur"><i class="bi bi-calendar-heart"></i> Libur: {{ kh_libur }}</span>
+            {% endif %}
         </div>
         <i class="bi bi-arrow-right panah"></i>
     </a>
@@ -63,21 +73,45 @@
         </div>
         <i class="bi bi-arrow-right panah"></i>
     </a>
+    {# ✏️ DIUBAH (Kajol): % hadir bulan ini + naik/turun + ringkasan hari ini #}
     <div class="kartu">
         <span class="abu">Kehadiran kelas Anda</span>
-        <div class="kosong-kecil">Data kehadiran akan tampil setelah absensi berjalan.</div>
+        {% if kh_persen is not None %}
+            <div class="kg-angka">{{ kh_persen|floatformat:0 }}% <small>{{ kh_label_persen }}</small></div>
+            {% if kh_selisih is not None %}
+                <div class="kg-selisih {% if kh_selisih >= 0 %}naik{% else %}turun{% endif %}">
+                    <i class="bi {% if kh_selisih >= 0 %}bi-graph-up-arrow{% else %}bi-graph-down-arrow{% endif %}"></i>
+                    {% if kh_selisih > 0 %}+{% endif %}{{ kh_selisih|floatformat:1 }}% dari bulan lalu
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="kosong-kecil">Data kehadiran akan tampil setelah absensi pertama disimpan permanen.</div>
+        {% endif %}
+        {% if kh_hari_ini %}
+            <div class="kg-hari-ini">
+                Hari ini:
+                <span class="kg-h">{{ kh_hari_ini.H }} hadir</span>{% if kh_hari_ini.S %} · <span class="kg-s">{{ kh_hari_ini.S }} sakit</span>{% endif %}{% if kh_hari_ini.I %} · <span class="kg-i">{{ kh_hari_ini.I }} izin</span>{% endif %}{% if kh_hari_ini.A %} · <span class="kg-a">{{ kh_hari_ini.A }} alpa</span>{% endif %}
+            </div>
+        {% elif kh_status == 'belum' %}
+            <div class="kg-hari-ini">Hari ini belum diabsen.</div>
+        {% endif %}
     </div>
 </section>
 
-{# 4. TREN KEHADIRAN (placeholder) + JADWAL HARI INI #}
+{# 4. TREN KEHADIRAN + JADWAL HARI INI #}
 <section class="baris-dua">
+    {# ✏️ DIUBAH (Kajol): grafik tren kehadiran 6 bulan terakhir #}
     <div class="kartu">
         <h3>Tren Kehadiran{% if kelas_wali %} Kelas {{ kelas_wali.nama }}{% endif %}</h3>
-        <span class="abu">Perkembangan kehadiran siswa</span>
-        <div class="kotak-placeholder">
-            <i class="bi bi-graph-up"></i>
-            <p>Grafik kehadiran akan tampil setelah fitur absensi berjalan.</p>
-        </div>
+        <span class="abu">Persentase hadir 6 bulan terakhir{% if kh_label_tren %} · {{ kh_label_tren }}{% endif %}</span>
+        {% if kh_ada_tren %}
+            <div class="kg-grafik"><canvas id="grafik-tren-kelas"></canvas></div>
+        {% else %}
+            <div class="kotak-placeholder">
+                <i class="bi bi-graph-up"></i>
+                <p>Grafik akan tampil setelah ada absensi yang disimpan permanen.</p>
+            </div>
+        {% endif %}
     </div>
 
     <div class="kartu">
@@ -124,4 +158,49 @@
     {% endfor %}
 </section>
 
+{% endblock %}
+
+{# 🆕 BARU (Kajol): menggambar grafik tren dengan Chart.js #}
+{% block script %}
+{% if kh_ada_tren %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{{ kh_data_tren|json_script:"data-tren-kelas" }}
+<script>
+    const trenKelas = JSON.parse(document.getElementById('data-tren-kelas').textContent);
+    Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+    Chart.defaults.color = '#8a9a95';
+
+    // Batas bawah sumbu Y otomatis: 5% di bawah nilai terendah, dibulatkan ke kelipatan 5
+    const ada = trenKelas.nilai.filter(function (v) { return v !== null; });
+    const bawah = Math.max(0, Math.floor((Math.min.apply(null, ada) - 5) / 5) * 5);
+
+    const kanvas = document.getElementById('grafik-tren-kelas');
+    const gradasi = kanvas.getContext('2d').createLinearGradient(0, 0, 0, 220);   // area hijau memudar ke bawah
+    gradasi.addColorStop(0, 'rgba(15, 118, 110, 0.18)');
+    gradasi.addColorStop(1, 'rgba(15, 118, 110, 0)');
+
+    new Chart(kanvas, {
+        type: 'line',
+        data: {
+            labels: trenKelas.label,
+            datasets: [{
+                data: trenKelas.nilai,
+                borderColor: '#0f766e', borderWidth: 2.5, backgroundColor: gradasi,
+                fill: true, tension: 0.4, spanGaps: true,
+                pointRadius: 5, pointHoverRadius: 7, pointBorderWidth: 2,
+                pointBackgroundColor: '#ffffff', pointBorderColor: '#0f766e',
+            }],
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.parsed.y + '%'; } } } },
+            scales: {
+                y: { min: bawah, max: 100, ticks: { stepSize: 5, callback: function (v) { return v + '%'; } },
+                     grid: { color: '#efede6' }, border: { display: false } },
+                x: { grid: { display: false }, border: { display: false } },
+            },
+        },
+    });
+</script>
+{% endif %}
 {% endblock %}

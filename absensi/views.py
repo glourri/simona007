@@ -81,14 +81,13 @@ def isi_absensi(request):
     pesan_blokir = cek_blokir(kelas, periode, tanggal, hari_ini)
     jumlah_siswa = kelas.siswa.filter(aktif=True).count() if kelas else 0
 
-    # Layar: 1 = pilih, 2 = isi, 3 = konfirmasi, 4 = selesai
+    # Layar: 1 = pilih, 2 = isi, 3 = konfirmasi
+    # ✏️ DIUBAH (Revisi): layar ke-4 "Absensi berhasil disimpan" dihapus.
+    # Setelah Simpan Permanen guru langsung kembali ke Dashboard (lihat simpan_permanen).
     langkah = 1
     diminta = request.GET.get('langkah')
-    if not pesan_blokir:
-        if diminta in ('2', '3'):
-            langkah = int(diminta)
-        elif diminta == 'selesai':
-            langkah = 4
+    if not pesan_blokir and diminta in ('2', '3'):
+        langkah = int(diminta)
 
     sesi = None
     baris = []
@@ -107,10 +106,6 @@ def isi_absensi(request):
     if langkah == 3 and (sesi is None or siswa_belum):
         langkah = 2
         tampilkan_peringatan = True
-
-    # Layar selesai hanya kalau sesinya memang "Selesai"
-    if langkah == 4 and (sesi is None or sesi.status != SesiAbsensi.Status.SELESAI):
-        langkah = 1
 
     ringkasan = [
         {'kode': kode, 'label': label, 'jumlah': sum(1 for b in baris if b['status'] == kode)}
@@ -228,8 +223,9 @@ def simpan_permanen(request):
     sesi.status = SesiAbsensi.Status.SELESAI
     sesi.diisi_oleh = request.user
     sesi.save()
-    messages.success(request, 'Absensi berhasil disimpan permanen.')
-    return redirect(alamat_absensi(kelas, tanggal, 'selesai'))
+    # ✏️ DIUBAH (Revisi): langsung kembali ke Dashboard + pesan singkat (toast hijau)
+    messages.success(request, f'Absensi Kelas {kelas.nama} tanggal {tanggal.day} {BULAN[tanggal.month - 1]} tersimpan.')
+    return redirect('dashboard_guru')
 
 
 # ===== FUNGSI BARU: daftar bulan dalam satu semester =====

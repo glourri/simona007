@@ -43,6 +43,7 @@
         {% url 'input_nilai' as u_input %}
         {% url 'rekap_nilai' as u_rekap %}
         {% url 'nilai_rapor' as u_rapor %}
+        {% url 'laporan' as u_laporan %}{# 🆕 BARU (Kajol, Tahap 3) #}
         {% url 'profil' as u_profil %}
 
         <nav class="menu">
@@ -55,6 +56,8 @@
             {% if user.kelas_perwalian.exists %}
                 <a href="{{ u_rapor }}" class="{% if request.path == u_rapor %}aktif{% endif %}"><i class="bi bi-book"></i> Nilai Rapor</a>
             {% endif %}
+                        {# 🆕 BARU (Kajol, Tahap 3): semua unduhan absen & nilai ada di sini #}
+            <a href="{{ u_laporan }}" class="{% if request.path == u_laporan %}aktif{% endif %}"><i class="bi bi-download"></i> Laporan</a>
             <a href="{{ u_profil }}" class="{% if request.path == u_profil %}aktif{% endif %}"><i class="bi bi-person"></i> Profil Saya</a>
         </nav>
 
