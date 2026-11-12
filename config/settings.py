@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-g=uwx#yhnd53-1e3-*wb05na#&3)-9$nca^1c)*cj4+xe-za14
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']   # sementara untuk tes bareng di Wi-Fi. WAJIB diganti saat deploy
 
 
 # Application definition
