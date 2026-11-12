@@ -3,7 +3,7 @@
 # ✏️ DIUBAH (Revisi Tahap 4): pembagian tugas tiap halaman
 #   - Dashboard admin (beranda/views.py) : yang perlu DIURUS -> status absen hari ini,
 #                                          kelas perlu diperhatikan, 10 siswa perlu diperhatikan
-#   1. monitoring_kehadiran : GRAFIK -> tren 6 bulan + perbandingan kehadiran per kelas
+#   1. monitoring_kehadiran : GRAFIK -> tren 6 bulan + perbandingan kehadiran per kelas + pola per hari
 #   2. rekap_kehadiran      : DATA LENGKAP (tabel semua siswa + riwayat per pertemuan)
 #   3. detail_absensi       : lihat isi satu pertemuan (hanya baca, admin tidak mengubah)
 #   Semua unduhan (Excel) ada di menu Laporan.
@@ -145,6 +145,13 @@ def tanggal_indo(tgl):
     return f'{tgl.day} {NAMA_BULAN[tgl.month]} {tgl.year}'
 
 
+def rentang_pendek(dari, sampai):
+    """🆕 BARU: (1 Nov 2026, 12 Nov 2026) -> '1–12 November 2026' (untuk judul pop-up)."""
+    if dari.year == sampai.year and dari.month == sampai.month:
+        return f'{dari.day}–{sampai.day} {NAMA_BULAN[sampai.month]} {sampai.year}'
+    return f'{tanggal_indo(dari)} – {tanggal_indo(sampai)}'
+
+
 def persen_dari_sesi(sesi_qs):
     """✏️ DIPINDAH dari beranda/views.py: % hadir dari sekumpulan sesi. None kalau belum ada catatan."""
     j = hitung_huruf(KehadiranSiswa.objects.filter(sesi__in=sesi_qs))
@@ -175,6 +182,60 @@ def tren_6_bulan(sesi_selesai, hari_ini):
     return label, nilai, rentang
 
 
+# Nama hari versi Django: __week_day 1 = Minggu, 2 = Senin, ..., 7 = Sabtu
+NAMA_HARI_DJANGO = {2: 'Senin', 3: 'Selasa', 4: 'Rabu', 5: 'Kamis', 6: 'Jumat', 7: 'Sabtu', 1: 'Minggu'}
+
+
+def pola_per_hari(sesi_selesai):
+    """
+    🆕 BARU (Revisi Tahap 4): % hadir per nama hari (Senin, Selasa, ...).
+    Gunanya: melihat hari apa siswa paling sering tidak masuk (mis. Sabtu).
+    Hari yang tidak pernah ada absennya tidak ditampilkan (otomatis 5 atau 6 hari sekolah).
+    Hasil: list of {'hari': 'Senin', 'persen': 92.5}, urut Senin -> Minggu.
+    """
+    angka = {
+        b['sesi__tanggal__week_day']: b
+        for b in KehadiranSiswa.objects.filter(sesi__in=sesi_selesai)
+        .values('sesi__tanggal__week_day')
+        .annotate(
+            H=Count('id', filter=Q(status='H')),
+            S=Count('id', filter=Q(status='S')),
+            I=Count('id', filter=Q(status='I')),
+            A=Count('id', filter=Q(status='A')),
+        )
+    }
+    hasil = []
+    for nomor, nama in NAMA_HARI_DJANGO.items():
+        a = angka.get(nomor)
+        persen = hitung_persen(a['H'], a['S'], a['I'], a['A']) if a else None
+        if persen is not None:
+            hasil.append({'hari': nama, 'persen': persen})
+    return hasil
+
+
+SINGKATAN_STATUS = {'S': 'Sakit', 'I': 'Izin', 'A': 'Alpa'}
+
+
+def tanggal_tidak_hadir(sesi_selesai):
+    """
+    🆕 BARU (Revisi Tahap 4): tanggal-tanggal tiap siswa TIDAK hadir (Sakit/Izin/Alpa),
+    dipakai pop-up "riwayat per siswa" di halaman Rekap Kehadiran.
+    Hasil: {'12': [{'tanggal': 'Senin, 3 November 2026', 'status': 'Alpa', 'kode': 'A'}, ...], ...}
+    (kunci = id siswa dalam bentuk teks, supaya bisa dibaca JavaScript)
+    """
+    hasil = {}
+    data = (KehadiranSiswa.objects.filter(sesi__in=sesi_selesai, status__in=['S', 'I', 'A'])
+            .select_related('sesi').order_by('sesi__tanggal'))
+    for k in data:
+        tgl = k.sesi.tanggal
+        hasil.setdefault(str(k.siswa_id), []).append({
+            'tanggal': f'{NAMA_HARI_DJANGO[tgl.isoweekday() % 7 + 1]}, {tanggal_indo(tgl)}',
+            'status': SINGKATAN_STATUS[k.status],
+            'kode': k.status,
+        })
+    return hasil
+
+
 def top_jarang_masuk(baris, jumlah=10):
     """
     🆕 BARU (Revisi): Top 10 siswa yang paling jarang masuk.
@@ -197,6 +258,7 @@ def pilihan_kelas(request, semua_kelas):
 # ✏️ DIUBAH (Revisi Tahap 4): isinya 2 grafik saja
 #   - Tren Kehadiran 6 bulan (dipindah dari dashboard), ikut filter Kelas
 #   - Perbandingan Kehadiran Kelas, ikut filter Periode (🆕 ada pilihan "Hari ini")
+#   - 🆕 Pola Kehadiran per Hari (Senin-Sabtu), ikut filter Kelas & Periode
 #   Kelas perlu diperhatikan & 10 siswa perlu diperhatikan DIPINDAH ke dashboard admin.
 # ---------------------------------------------------------------------
 @login_required
@@ -247,6 +309,13 @@ def monitoring_kehadiran(request):
     per_kelas = persen_per_kelas(sesi_periode.filter(status=SesiAbsensi.Status.SELESAI), semua_kelas)
     jumlah_ada_data = sum(1 for p in per_kelas if p['persen'] is not None)
 
+    # --- 🆕 Grafik pola per hari: ikut filter Kelas DAN Periode ---
+    selesai_tampil = sesi_periode.filter(status=SesiAbsensi.Status.SELESAI)
+    if kelas:
+        selesai_tampil = selesai_tampil.filter(kelas=kelas)
+    pola = pola_per_hari(selesai_tampil)
+    terendah_hari = min(pola, key=lambda p: p['persen']) if len(pola) >= 2 else None
+
     # --- Grafik garis: tren 6 bulan terakhir (semua kelas, atau kelas yang difilter) ---
     selesai = SesiAbsensi.objects.filter(status=SesiAbsensi.Status.SELESAI)
     if kelas:
@@ -273,6 +342,14 @@ def monitoring_kehadiran(request):
             'sorot': [bool(kelas and p['kelas'].id == kelas.id) for p in per_kelas],
         },
         'data_tren': {'label': tren_label, 'nilai': tren_nilai},
+        # 🆕 Pola per hari
+        'ada_pola': bool(pola),
+        'terendah_hari': terendah_hari,
+        'data_pola': {
+            'label': [p['hari'] for p in pola],
+            'nilai': [p['persen'] for p in pola],
+            'sorot': [bool(terendah_hari and p['hari'] == terendah_hari['hari']) for p in pola],
+        },
     })
 
 
@@ -309,6 +386,9 @@ def rekap_kehadiran(request):
         'label_rentang': f'{tanggal_indo(dari)} – {tanggal_indo(sampai)}',
         'baris': rekap_per_siswa(selesai_tampil, [kelas] if kelas else semua_kelas),
         'riwayat': riwayat_pertemuan(sesi_tampil),
+        # 🆕 BARU (Revisi Tahap 4): isi pop-up "riwayat per siswa" (ikut rentang tanggal yang sama)
+        'tidak_hadir': tanggal_tidak_hadir(selesai_tampil),
+        'rentang_pendek': rentang_pendek(dari, sampai),
     })
 
 

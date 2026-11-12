@@ -86,12 +86,32 @@
         {% endif %}
     </div>
 </section>
+
+{# ========== 🆕 BARU (Revisi Tahap 4): POLA KEHADIRAN PER HARI ========== #}
+{# Ikut filter Kelas & Periode. Hari dengan kehadiran terendah diberi warna oranye. #}
+<section class="dash-kartu adm-jarak">
+    <div class="dash-kepala">
+        <div>
+            <h3>Pola Kehadiran per Hari</h3>
+            <p>{% if kelas %}Kelas {{ kelas.nama }}{% else %}Semua kelas{% endif %} · {{ label_periode }}</p>
+        </div>
+        {% if terendah_hari %}
+            <span class="dash-pil">Terendah: {{ terendah_hari.hari }} ({{ terendah_hari.persen|floatformat:0 }}%)</span>
+        {% endif %}
+    </div>
+    {% if ada_pola %}
+        <div class="dash-grafik"><canvas id="grafik-pola"></canvas></div>
+    {% else %}
+        <div class="dash-grafik-kosong"><i class="bi bi-calendar-week"></i><span>Belum ada absen selesai pada periode ini.</span></div>
+    {% endif %}
+</section>
 {% endblock %}
 
 {% block script %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 {{ data_grafik|json_script:"data-grafik" }}
 {{ data_tren|json_script:"data-tren" }}
+{{ data_pola|json_script:"data-pola" }}
 <script>
     // Tulisan grafik pakai font & warna yang sama dengan halaman
     Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
@@ -132,36 +152,30 @@
         });
     }
 
-    // ---------- Grafik batang: perbandingan kehadiran per kelas ----------
-    const kanvas = document.getElementById('grafik-kelas');
-    if (kanvas) {
-        const grafik = JSON.parse(document.getElementById('data-grafik').textContent);
+    // Plugin kecil yang menulis angka % di atas tiap batang (dipakai 2 grafik batang)
+    const labelAtasBatang = {
+        id: 'labelAtasBatang',
+        afterDatasetsDraw: function (chart) {
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.font = "700 12px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillStyle = '#1f3a35';
+            ctx.textAlign = 'center';
+            chart.getDatasetMeta(0).data.forEach(function (batang, i) {
+                const v = chart.data.datasets[0].data[i];
+                if (v !== null) ctx.fillText(Math.round(v) + '%', batang.x, batang.y - 8);
+            });
+            ctx.restore();
+        },
+    };
 
-        // Kelas yang sedang difilter = hijau tua, kelas lain = hijau mint
-        const warna = grafik.sorot.map(function (s) { return s ? '#0f766e' : '#5cc8a8'; });
-
-        // Plugin kecil yang menulis angka % di atas tiap batang
-        const labelAtasBatang = {
-            id: 'labelAtasBatang',
-            afterDatasetsDraw: function (chart) {
-                const ctx = chart.ctx;
-                ctx.save();
-                ctx.font = "700 12px 'Plus Jakarta Sans', sans-serif";
-                ctx.fillStyle = '#1f3a35';
-                ctx.textAlign = 'center';
-                chart.getDatasetMeta(0).data.forEach(function (batang, i) {
-                    const v = chart.data.datasets[0].data[i];
-                    if (v !== null) ctx.fillText(Math.round(v) + '%', batang.x, batang.y - 8);
-                });
-                ctx.restore();
-            },
-        };
-
+    // 🆕 Fungsi gambar grafik batang (dipakai grafik per kelas & pola per hari)
+    function gambarBatang(kanvas, label, nilai, warna) {
         new Chart(kanvas, {
             type: 'bar',
             data: {
-                labels: grafik.label,
-                datasets: [{ data: grafik.nilai, backgroundColor: warna, borderRadius: 6, maxBarThickness: 40 }],
+                labels: label,
+                datasets: [{ data: nilai, backgroundColor: warna, borderRadius: 6, maxBarThickness: 40 }],
             },
             options: {
                 maintainAspectRatio: false,
@@ -175,6 +189,23 @@
             },
             plugins: [labelAtasBatang],
         });
+    }
+
+    // ---------- Grafik batang: perbandingan kehadiran per kelas ----------
+    const kanvasKelas = document.getElementById('grafik-kelas');
+    if (kanvasKelas) {
+        const grafik = JSON.parse(document.getElementById('data-grafik').textContent);
+        // Kelas yang sedang difilter = hijau tua, kelas lain = hijau mint
+        const warna = grafik.sorot.map(function (s) { return s ? '#0f766e' : '#5cc8a8'; });
+        gambarBatang(kanvasKelas, grafik.label, grafik.nilai, warna);
+    }
+
+    // ---------- 🆕 Grafik batang: pola kehadiran per hari (hari terendah = oranye) ----------
+    const kanvasPola = document.getElementById('grafik-pola');
+    if (kanvasPola) {
+        const pola = JSON.parse(document.getElementById('data-pola').textContent);
+        const warnaPola = pola.sorot.map(function (s) { return s ? '#e0a14a' : '#5cc8a8'; });
+        gambarBatang(kanvasPola, pola.label, pola.nilai, warnaPola);
     }
 </script>
 {% endblock %}

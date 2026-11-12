@@ -1,17 +1,38 @@
 {% extends 'base_admin.html' %}
 {% load static %}
 {# 🆕 BARU (Kajol) - Halaman Rekap Kehadiran (admin): rentang tanggal bebas, seperti mutasi rekening #}
+{# ✏️ DIUBAH (Revisi Tahap 2): isinya DATA LENGKAP -> tabel semua siswa + riwayat per pertemuan #}
 
 {% block title %}Rekap Kehadiran{% endblock %}
 {% block remah_roti %}Rekap Kehadiran{% endblock %}
-{% block css %}<link rel="stylesheet" href="{% static 'css/absensi_admin.css' %}">{% endblock %}
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/absensi_admin.css' %}">
+{# 🆕 BARU (Revisi Tahap 4): gaya nama yang bisa diklik + pop-up riwayat per siswa #}
+<style>
+    .adm-nama-klik { background: none; border: 0; padding: 0; font-family: inherit; color: #0f766e; cursor: pointer; text-align: left; }
+    .adm-nama-klik:hover { text-decoration: underline; }
+    .adm-popup { margin: auto; border: 0; border-radius: 14px; padding: 0; width: min(440px, calc(100vw - 32px)); box-shadow: 0 20px 50px rgba(15, 30, 40, .25); font-family: inherit; }
+    .adm-popup::backdrop { background: rgba(15, 30, 40, .45); }
+    .adm-popup-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #efede6; }
+    .adm-popup-kepala h3 { font-size: 16px; font-weight: 800; margin: 0; }
+    .adm-popup-kepala p { font-size: 12px; color: #6b7b76; margin: 4px 0 0; }
+    .adm-popup-tutup { background: none; border: 0; font-size: 24px; line-height: 1; color: #8a9a95; cursor: pointer; }
+    .adm-popup-daftar { list-style: none; margin: 0; padding: 6px 20px 16px; max-height: 360px; overflow-y: auto; }
+    .adm-popup-daftar li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f3f1ec; font-size: 13px; }
+    .adm-popup-daftar li:last-child { border-bottom: 0; }
+    .adm-popup-status { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; color: #fff; }
+    .adm-popup-status.kode-S { background: #0033cc; }   /* Sakit: biru (sama dengan buku absen) */
+    .adm-popup-status.kode-I { background: #008000; }   /* Izin : hijau */
+    .adm-popup-status.kode-A { background: #c00000; }   /* Alpa : merah */
+    .adm-popup-kosong { justify-content: center !important; color: #6b7b76; }
+</style>
+{% endblock %}
 
 {% block konten %}
 
 <div class="kepala-halaman">
     <div>
         <h1>Rekap Kehadiran</h1>
-        <p class="subjudul">Lihat ringkasan dan riwayat kehadiran siswa.</p>
     </div>
 </div>
 
@@ -38,26 +59,9 @@
         <button type="submit" class="adm-tombol"><i class="bi bi-funnel"></i> Tampilkan</button>
     </div>
 
-    {# Tombol cepat: sekali klik, tanggal terisi otomatis #}
-    <div class="adm-cepat">
-        <span>Pilih cepat:</span>
-        {% for c in cepat %}
-            <a href="?kelas={{ kelas.id|default:'' }}&dari={{ c.dari|date:'Y-m-d' }}&sampai={{ c.sampai|date:'Y-m-d' }}" class="{% if c.aktif %}aktif{% endif %}">{{ c.label }}</a>
-        {% endfor %}
-    </div>
 </form>
 
 <p class="adm-keterangan"><i class="bi bi-calendar3"></i> Menampilkan <strong>{{ label_rentang }}</strong>{% if kelas %} · Kelas {{ kelas.nama }}{% else %} · Semua kelas{% endif %}</p>
-
-{# ========== 4 KARTU: jumlah catatan Hadir / Sakit / Izin / Alpa ========== #}
-<section class="adm-empat">
-    {% for k in kartu %}
-        <div class="dash-kartu">
-            <span class="adm-status {{ k.kode }}"><i class="bi bi-{{ k.ikon }}"></i> {{ k.label }}</span>
-            <div class="adm-angka">{{ k.jumlah }} <small>catatan</small></div>
-        </div>
-    {% endfor %}
-</section>
 
 {% include 'absensi/_tabel_admin.html' %}
 {% endblock %}
