@@ -1,7 +1,8 @@
 {% extends 'base_admin.html' %}
 {% load static %}
 {# 🆕 BARU (Kajol) - Halaman Monitoring Kehadiran (admin) #}
-{# ✏️ DIUBAH (Revisi Tahap 2): isinya RINGKASAN saja -> grafik, kelas perlu perhatian, Top 10 siswa jarang masuk #}
+{# ✏️ DIUBAH (Revisi Tahap 4): isinya 2 GRAFIK -> tren 6 bulan (dari dashboard) + perbandingan per kelas.  #}
+{# Kelas perlu diperhatikan & 10 siswa perlu diperhatikan DIPINDAH ke dashboard admin. #}
 
 {% block title %}Monitoring Kehadiran{% endblock %}
 {% block remah_roti %}Monitoring Kehadiran{% endblock %}
@@ -48,82 +49,41 @@
     </div>
 </form>
 
-{# ========== GRAFIK + KELAS YANG PERLU PERHATIAN ========== #}
+{# ========== GRAFIK: TREN 6 BULAN (kiri) + PERBANDINGAN PER KELAS (kanan) ========== #}
 <section class="dash-dua">
+    {# 🆕 DIPINDAH dari dashboard (Revisi Tahap 4). Ikut filter Kelas, tidak ikut filter Periode #}
+    <div class="dash-kartu">
+        <div class="dash-kepala">
+            <div>
+                <h3>{% if kelas %}Tren Kehadiran Kelas {{ kelas.nama }}{% else %}Tren Kehadiran Seluruh Kelas{% endif %}</h3>
+                <p>Persentase hadir per bulan, 6 bulan terakhir</p>
+            </div>
+            <span class="dash-pil">{{ rentang_tren }}</span>
+        </div>
+        {% if tren_akhir is not None %}
+            <div class="dash-grafik"><canvas id="grafik-tren"></canvas></div>
+        {% else %}
+            <div class="dash-grafik-kosong"><i class="bi bi-graph-up"></i><span>Belum ada absen selesai dalam 6 bulan terakhir.</span></div>
+        {% endif %}
+    </div>
+
+    {# ✏️ DIUBAH: ikut filter Periode, termasuk pilihan 🆕 "Hari ini" #}
     <div class="dash-kartu">
         <div class="dash-kepala">
             <div>
                 <h3>Perbandingan Kehadiran Kelas</h3>
-                <p>Persentase hadir tiap kelas · {{ label_periode }}</p>
+                <p>{{ label_periode }}</p>
             </div>
             <span class="dash-ikon-kotak"><i class="bi bi-bar-chart"></i></span>
         </div>
-        {% if terendah %}
+        {% if jumlah_ada_data %}
             <div class="dash-grafik"><canvas id="grafik-kelas"></canvas></div>
         {% else %}
-            {# Kalau belum ada data, tampilkan pesan, bukan grafik kosong #}
             <div class="dash-grafik-kosong"><i class="bi bi-bar-chart"></i><span>Belum ada absen selesai pada periode ini.</span></div>
         {% endif %}
-    </div>
-
-    <div class="dash-kartu adm-perhatian">
-        <i class="bi bi-exclamation-triangle dash-ikon dash-ikon-oranye"></i>
-        <h3 class="adm-perhatian-judul">Kelas yang perlu diperhatikan</h3>
-        {% if terendah %}
-            <div class="adm-perhatian-isi">
-                <h4>Kelas {{ terendah.kelas.nama }}</h4>
-                <span class="adm-persen-besar">{{ terendah.persen|floatformat:0 }}%</span>
-            </div>
-            {# ✏️ DIUBAH (Revisi): kalimat dipersingkat #}
-            <p class="adm-perhatian-teks">Kehadiran terendah pada periode ini.</p>
-            {% if not kelas or kelas.id != terendah.kelas.id %}
-                <a class="adm-tombol-putih" href="{{ link_perhatian }}">Lihat Kehadiran Kelas {{ terendah.kelas.nama }}</a>
-            {% endif %}
-        {% else %}
-            <p class="adm-perhatian-teks">Belum ada data untuk dibandingkan.</p>
+        {% if periode_dipilih == 'hari-ini' %}
+            <div class="dash-legenda dash-legenda-bawah"><span></span><span>{{ jumlah_ada_data }} dari {{ jumlah_kelas }} kelas sudah absen</span></div>
         {% endif %}
-    </div>
-</section>
-
-{# ========== 🆕 BARU (Revisi): TOP 10 SISWA JARANG MASUK ========== #}
-{# Urutan: alpa terbanyak dulu, lalu total tidak hadir. Siswa yang selalu hadir tidak ditampilkan. #}
-<section class="dash-kartu dash-kartu-tabel adm-jarak">
-    <div class="dash-kepala adm-kepala-tabel">
-        <div>
-            <h3>10 Siswa yang perlu diperhatikan</h3>
-            <p>{% if kelas %}Kelas {{ kelas.nama }}{% else %}Semua kelas{% endif %} · {{ label_periode }}</p>
-        </div>
-    </div>
-    <div class="dash-gulir">
-        <table class="dash-tabel adm-tabel">
-            <thead>
-                <tr>
-                    <th>No</th><th>Nama siswa</th><th>Kelas</th>
-                    <th class="tengah">Alpa</th><th class="tengah">Sakit</th><th class="tengah">Izin</th>
-                    <th>Persentase hadir</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for b in top10 %}
-                    <tr>
-                        <td><span class="dash-nomor">{{ forloop.counter }}</span></td>
-                        <td><strong class="adm-nama">{{ b.siswa.nama_lengkap }}</strong><span class="adm-nis">NIS {{ b.siswa.nis }}</span></td>
-                        <td><span class="dash-chip">{{ b.siswa.kelas.nama }}</span></td>
-                        <td class="tengah angka-a"><strong>{{ b.A }}</strong></td>
-                        <td class="tengah angka-s">{{ b.S }}</td>
-                        <td class="tengah angka-i">{{ b.I }}</td>
-                        <td>
-                            <div class="adm-bar">
-                                <span class="adm-bar-latar"><span class="adm-bar-isi {{ b.warna }}" style="width: {{ b.persen|floatformat:0 }}%"></span></span>
-                                <span>{{ b.persen|floatformat:0 }}%</span>
-                            </div>
-                        </td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="7" class="dash-kosong">Semua siswa selalu hadir pada periode ini.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
     </div>
 </section>
 {% endblock %}
@@ -131,15 +91,51 @@
 {% block script %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 {{ data_grafik|json_script:"data-grafik" }}
+{{ data_tren|json_script:"data-tren" }}
 <script>
+    // Tulisan grafik pakai font & warna yang sama dengan halaman
+    Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = '#8a9a95';
+
+    // ---------- 🆕 Grafik garis: tren 6 bulan (dipindah dari dashboard) ----------
+    const kanvasTren = document.getElementById('grafik-tren');
+    if (kanvasTren) {
+        const tren = JSON.parse(document.getElementById('data-tren').textContent);
+        // Batas bawah sumbu Y otomatis: 5% di bawah nilai terendah, dibulatkan ke kelipatan 5
+        const ada = tren.nilai.filter(function (v) { return v !== null; });
+        const bawah = Math.max(0, Math.floor((Math.min.apply(null, ada) - 5) / 5) * 5);
+        const gradasi = kanvasTren.getContext('2d').createLinearGradient(0, 0, 0, 220);   // area hijau memudar ke bawah
+        gradasi.addColorStop(0, 'rgba(15, 118, 110, 0.18)');
+        gradasi.addColorStop(1, 'rgba(15, 118, 110, 0)');
+        new Chart(kanvasTren, {
+            type: 'line',
+            data: {
+                labels: tren.label,
+                datasets: [{
+                    data: tren.nilai,
+                    borderColor: '#0f766e', borderWidth: 2.5, backgroundColor: gradasi,
+                    fill: true, tension: 0.4, spanGaps: true,
+                    pointRadius: 5, pointHoverRadius: 7, pointBorderWidth: 2,
+                    pointBackgroundColor: '#ffffff', pointBorderColor: '#0f766e',
+                }],
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.parsed.y + '%'; } } } },
+                scales: {
+                    y: { min: bawah, max: 100, ticks: { stepSize: 5, callback: function (v) { return v + '%'; } },
+                         grid: { color: '#efede6' }, border: { display: false } },
+                    x: { grid: { display: false }, border: { display: false } },
+                },
+            },
+        });
+    }
+
+    // ---------- Grafik batang: perbandingan kehadiran per kelas ----------
     const kanvas = document.getElementById('grafik-kelas');
     if (kanvas) {
         const grafik = JSON.parse(document.getElementById('data-grafik').textContent);
-
-        // Tulisan grafik pakai font & warna yang sama dengan halaman
-        Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
-        Chart.defaults.font.size = 11;
-        Chart.defaults.color = '#8a9a95';
 
         // Kelas yang sedang difilter = hijau tua, kelas lain = hijau mint
         const warna = grafik.sorot.map(function (s) { return s ? '#0f766e' : '#5cc8a8'; });

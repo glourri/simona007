@@ -7,6 +7,10 @@
 
 {% block css %}
     <link rel="stylesheet" href="{% static 'css/data_master.css' %}">
+    {# 🆕 BARU (Kajol): tombol "Edit Kelas" berupa link <a>, dibuat tampil sama seperti tombol (tanpa garis bawah) #}
+    <style>
+        a.dm-tombol-link { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    </style>
 {% endblock %}
 
 {% block konten %}
@@ -144,7 +148,7 @@
 
     {# 3K-a. Baris alat: keterangan + tombol Tambah Kelas #}
     <div class="dm-alat">
-        <span class="dm-keterangan">Klik nama kelas untuk melihat siswanya dan menambah siswa sekaligus.</span>
+        <span class="dm-keterangan">Klik <strong>Edit Kelas</strong> untuk melihat siswanya, menambah siswa sekaligus, atau mengubah nama kelas & wali kelas.</span>
         <button type="button" class="dm-tombol-hijau" onclick="bukaPopupKelasTambah()"><i class="bi bi-plus-lg"></i> Tambah Kelas</button>
     </div>
 
@@ -164,14 +168,13 @@
                 {% for k in daftar_kelas %}
                     <tr>
                         <td>{{ forloop.counter }}</td>
-                        {# Nama kelas = link ke halaman detail kelas #}
-                        <td><a class="dm-link" href="{% url 'kelas_detail' k.id %}"><strong>{{ k.nama }}</strong> <i class="bi bi-chevron-right"></i></a></td>
+                        {# ✏️ DIUBAH (Kajol): nama kelas tidak bisa diklik lagi (tanda › dihapus) #}
+                        <td><strong>{{ k.nama }}</strong></td>
                         <td>{% if k.wali_kelas %}{{ k.wali_kelas.nama_lengkap|default:k.wali_kelas.username }}{% else %}<span class="dm-abu">Belum diatur</span>{% endif %}</td>
                         <td>{{ k.jumlah_siswa }} siswa</td>
                         <td class="dm-aksi">
-                            <button type="button" class="dm-tombol-teks"
-                                    data-id="{{ k.id }}" data-nama="{{ k.nama }}" data-wali="{{ k.wali_kelas_id|default:'' }}"
-                                    onclick="bukaPopupKelasUbah(this)"><i class="bi bi-pencil"></i> Ubah</button>
+                            {# ✏️ DIUBAH (Kajol): "Ubah" -> "Edit Kelas", membuka halaman detail kelas #}
+                            <a class="dm-tombol-teks dm-tombol-link" href="{% url 'kelas_detail' k.id %}"><i class="bi bi-pencil"></i> Edit Kelas</a>
                             <form method="post" action="{% url 'kelas_hapus' k.id %}"
                                   onsubmit="return confirm('Hapus kelas {{ k.nama|escapejs }}?')">
                                 {% csrf_token %}
@@ -446,13 +449,7 @@
         popupKelas.showModal();
     }
 
-    function bukaPopupKelasUbah(tombol) {
-        document.getElementById('judul-popup-kelas').textContent = 'Ubah Kelas';
-        document.getElementById('kelas-id').value = tombol.dataset.id;
-        document.getElementById('kelas-nama').value = tombol.dataset.nama;
-        document.getElementById('kelas-wali').value = tombol.dataset.wali;
-        popupKelas.showModal();
-    }
+    // ❌ DIHAPUS (Kajol): bukaPopupKelasUbah(), karena ubah kelas sekarang ada di halaman Edit Kelas
 
     function tutupPopupKelas() { popupKelas.close(); }
 

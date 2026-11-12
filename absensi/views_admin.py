@@ -1,28 +1,26 @@
 # =====================================================================
 # 🆕 BARU (Kajol) - Halaman absensi sisi ADMIN
-# ✏️ DIUBAH (Revisi Tahap 2): pembagian tugas tiap halaman dibuat jelas
-#   1. monitoring_kehadiran : RINGKASAN untuk ambil keputusan
-#                             (grafik per kelas, kelas perlu perhatian, Top 10 siswa sering alpa)
+# ✏️ DIUBAH (Revisi Tahap 4): pembagian tugas tiap halaman
+#   - Dashboard admin (beranda/views.py) : yang perlu DIURUS -> status absen hari ini,
+#                                          kelas perlu diperhatikan, 10 siswa perlu diperhatikan
+#   1. monitoring_kehadiran : GRAFIK -> tren 6 bulan + perbandingan kehadiran per kelas
 #   2. rekap_kehadiran      : DATA LENGKAP (tabel semua siswa + riwayat per pertemuan)
 #   3. detail_absensi       : lihat isi satu pertemuan (hanya baca, admin tidak mengubah)
-#   Semua unduhan (Excel) dipindah ke menu Laporan.
+#   Semua unduhan (Excel) ada di menu Laporan.
 #
 # Aturan hitung (sama dengan sisi guru):
 #   - Yang dihitung HANYA absen berstatus "Selesai" (draft belum dihitung).
-#   - % hadir = Hadir / (Hadir + Sakit + Izin + Alpa) x 100   <- RUMUS SEMENTARA,
-#     tunggu jawaban Mba Anjar. Kalau berubah, cukup ubah fungsi hitung_persen() di bawah.
+#   - % hadir = Hadir / (Hadir + Sakit + Izin + Alpa) x 100
+#     = jumlah hari hadir / jumlah hari efektif (✅ sudah dikonfirmasi Mba Anjar)
 # =====================================================================
 from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill
 
 from master.models import Kelas, Periode, Siswa
 
@@ -30,6 +28,7 @@ from .models import KehadiranSiswa, SesiAbsensi
 
 NAMA_BULAN = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
               'Agustus', 'September', 'Oktober', 'November', 'Desember']
+BULAN_PENDEK = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
 
 # ---------------------------------------------------------------------
@@ -46,7 +45,7 @@ def hitung_huruf(kehadiran_qs):
 
 
 def hitung_persen(h, s, i, a):
-    """RUMUS SEMENTARA: Hadir / semua catatan x 100. None = belum ada data."""
+    """Hadir / (H+S+I+A) x 100 = hari hadir / hari efektif. None = belum ada data."""
     total = h + s + i + a
     if total == 0:
         return None
@@ -146,39 +145,34 @@ def tanggal_indo(tgl):
     return f'{tgl.day} {NAMA_BULAN[tgl.month]} {tgl.year}'
 
 
-def unduh_excel(judul, keterangan, baris, nama_file):
-    """Buat file Excel rekap per siswa (masih dipakai Dashboard; dirapikan di Tahap 3)."""
-    wb = Workbook()
-    ws = wb.active
-    ws.title = 'Rekap Kehadiran'
-    ws.append([judul])
-    ws.append([keterangan])
-    ws.append(['Dihitung dari absen berstatus Selesai. % Hadir = Hadir / (H+S+I+A) x 100'])
-    ws.append([])
-    ws['A1'].font = Font(bold=True, size=14)
-    ws['A3'].font = Font(italic=True, size=9, color='6B7B76')
+def persen_dari_sesi(sesi_qs):
+    """✏️ DIPINDAH dari beranda/views.py: % hadir dari sekumpulan sesi. None kalau belum ada catatan."""
+    j = hitung_huruf(KehadiranSiswa.objects.filter(sesi__in=sesi_qs))
+    return hitung_persen(j['H'], j['S'], j['I'], j['A'])
 
-    kepala = ['No', 'Nama Siswa', 'NIS', 'Kelas', 'Hadir', 'Sakit', 'Izin', 'Alpa', '% Hadir']
-    ws.append(kepala)
-    for sel in ws[5]:
-        sel.font = Font(bold=True, color='FFFFFF')
-        sel.fill = PatternFill('solid', fgColor='0F766E')
-        sel.alignment = Alignment(horizontal='center')
 
-    for no, b in enumerate(baris, start=1):
-        ws.append([
-            no, b['siswa'].nama_lengkap, b['siswa'].nis, b['siswa'].kelas.nama,
-            b['H'], b['S'], b['I'], b['A'],
-            b['persen'] if b['persen'] is not None else '-',
-        ])
+def mundur_bulan(tahun, bulan, n):
+    """✏️ DIPINDAH dari beranda/views.py: bulan ke-n sebelum (tahun, bulan). (2026, 2) mundur 3 -> (2025, 11)."""
+    urutan = tahun * 12 + (bulan - 1) - n
+    return urutan // 12, urutan % 12 + 1
 
-    for kolom, lebar in zip('ABCDEFGHI', [5, 32, 14, 8, 8, 8, 8, 8, 10]):
-        ws.column_dimensions[kolom].width = lebar
 
-    respon = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    respon['Content-Disposition'] = f'attachment; filename="{nama_file}"'
-    wb.save(respon)
-    return respon
+def tren_6_bulan(sesi_selesai, hari_ini):
+    """
+    ✏️ DIPINDAH dari dashboard admin: % hadir tiap bulan, 6 bulan terakhir (bulan ini paling kanan).
+    Hasil: label grafik, nilai grafik, dan teks rentang mis. 'Juni – November 2026'.
+    """
+    label, nilai = [], []
+    for n in range(5, -1, -1):
+        tahun, bulan = mundur_bulan(hari_ini.year, hari_ini.month, n)
+        label.append(BULAN_PENDEK[bulan])
+        nilai.append(persen_dari_sesi(sesi_selesai.filter(tanggal__year=tahun, tanggal__month=bulan)))
+    tahun_awal, bulan_awal = mundur_bulan(hari_ini.year, hari_ini.month, 5)
+    if tahun_awal == hari_ini.year:
+        rentang = f'{NAMA_BULAN[bulan_awal]} – {NAMA_BULAN[hari_ini.month]} {hari_ini.year}'
+    else:
+        rentang = f'{NAMA_BULAN[bulan_awal]} {tahun_awal} – {NAMA_BULAN[hari_ini.month]} {hari_ini.year}'
+    return label, nilai, rentang
 
 
 def top_jarang_masuk(baris, jumlah=10):
@@ -194,12 +188,16 @@ def top_jarang_masuk(baris, jumlah=10):
 
 
 def pilihan_kelas(request, semua_kelas):
-    """🆕 BARU (Revisi): kelas yang dipilih di filter (None = semua kelas)."""
+    """Kelas yang dipilih di filter (None = semua kelas)."""
     return next((k for k in semua_kelas if str(k.id) == request.GET.get('kelas')), None)
 
 
 # ---------------------------------------------------------------------
-# 1. MONITORING KEHADIRAN (ringkasan)
+# 1. MONITORING KEHADIRAN (grafik)
+# ✏️ DIUBAH (Revisi Tahap 4): isinya 2 grafik saja
+#   - Tren Kehadiran 6 bulan (dipindah dari dashboard), ikut filter Kelas
+#   - Perbandingan Kehadiran Kelas, ikut filter Periode (🆕 ada pilihan "Hari ini")
+#   Kelas perlu diperhatikan & 10 siswa perlu diperhatikan DIPINDAH ke dashboard admin.
 # ---------------------------------------------------------------------
 @login_required
 def monitoring_kehadiran(request):
@@ -220,9 +218,12 @@ def monitoring_kehadiran(request):
 
     sesi_periode = SesiAbsensi.objects.filter(periode=periode) if periode else SesiAbsensi.objects.none()
 
-    # --- Filter Periode: "Seluruh semester" atau bulan yang ADA datanya ---
+    # --- Filter Periode: "Hari ini" (🆕, hanya di semester aktif), "Seluruh semester", atau bulan yang ADA datanya ---
     kunci_bulan_ini = hari_ini.strftime('%Y-%m')
-    pilihan_periode = [{'nilai': 'semester', 'label': 'Seluruh semester'}]
+    pilihan_periode = []
+    if periode and periode.aktif:
+        pilihan_periode.append({'nilai': 'hari-ini', 'label': f'Hari ini ({tanggal_indo(hari_ini)})'})
+    pilihan_periode.append({'nilai': 'semester', 'label': 'Seluruh semester'})
     for tgl in sesi_periode.dates('tanggal', 'month', order='DESC'):
         kunci = tgl.strftime('%Y-%m')
         label = f'{NAMA_BULAN[tgl.month]} {tgl.year}'
@@ -235,24 +236,23 @@ def monitoring_kehadiran(request):
     if periode_dipilih not in nilai_sah:
         periode_dipilih = kunci_bulan_ini if kunci_bulan_ini in nilai_sah else 'semester'
 
-    if periode_dipilih != 'semester':
+    if periode_dipilih == 'hari-ini':
+        sesi_periode = sesi_periode.filter(tanggal=hari_ini)
+    elif periode_dipilih != 'semester':
         tahun, bulan = map(int, periode_dipilih.split('-'))
         sesi_periode = sesi_periode.filter(tanggal__year=tahun, tanggal__month=bulan)
     label_periode = next(p['label'] for p in pilihan_periode if p['nilai'] == periode_dipilih)
 
-    # Grafik selalu membandingkan SEMUA kelas; Top 10 mengikuti filter kelas
-    selesai_semua = sesi_periode.filter(status=SesiAbsensi.Status.SELESAI)
-    selesai_tampil = selesai_semua.filter(kelas=kelas) if kelas else selesai_semua
-    top10 = top_jarang_masuk(rekap_per_siswa(selesai_tampil, [kelas] if kelas else semua_kelas))
+    # --- Grafik batang: % hadir SEMUA kelas di periode terpilih (kelas terfilter diberi warna lebih tua) ---
+    per_kelas = persen_per_kelas(sesi_periode.filter(status=SesiAbsensi.Status.SELESAI), semua_kelas)
+    jumlah_ada_data = sum(1 for p in per_kelas if p['persen'] is not None)
 
-    # --- Grafik + Kelas yang Perlu Perhatian (persen terendah) ---
-    per_kelas = persen_per_kelas(selesai_semua, semua_kelas)
-    ada_data = [p for p in per_kelas if p['persen'] is not None]
-    terendah = min(ada_data, key=lambda p: p['persen']) if ada_data else None
-
-    parameter_perhatian = request.GET.copy()
-    if terendah:
-        parameter_perhatian['kelas'] = str(terendah['kelas'].id)
+    # --- Grafik garis: tren 6 bulan terakhir (semua kelas, atau kelas yang difilter) ---
+    selesai = SesiAbsensi.objects.filter(status=SesiAbsensi.Status.SELESAI)
+    if kelas:
+        selesai = selesai.filter(kelas=kelas)
+    tren_label, tren_nilai, rentang_tren = tren_6_bulan(selesai, hari_ini)
+    ada_tren = [v for v in tren_nilai if v is not None]
 
     return render(request, 'absensi/monitoring_kehadiran.html', {
         'menu_aktif': 'monitoring_kehadiran',
@@ -263,14 +263,16 @@ def monitoring_kehadiran(request):
         'pilihan_periode': pilihan_periode,
         'periode_dipilih': periode_dipilih,
         'label_periode': label_periode,
-        'top10': top10,
-        'terendah': terendah,
-        'link_perhatian': '?' + parameter_perhatian.urlencode(),
+        'jumlah_ada_data': jumlah_ada_data,
+        'jumlah_kelas': len(semua_kelas),
+        'rentang_tren': rentang_tren,
+        'tren_akhir': ada_tren[-1] if ada_tren else None,
         'data_grafik': {
             'label': [f'Kelas {p["kelas"].nama}' for p in per_kelas],
             'nilai': [p['persen'] for p in per_kelas],
             'sorot': [bool(kelas and p['kelas'].id == kelas.id) for p in per_kelas],
         },
+        'data_tren': {'label': tren_label, 'nilai': tren_nilai},
     })
 
 

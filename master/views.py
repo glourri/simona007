@@ -212,6 +212,10 @@ def kelas_simpan(request):
     else:
         messages.error(request, 'Gagal menyimpan. ' + gabung_error(form))
 
+    # ✏️ DIUBAH (Kajol): kalau diubah dari halaman Edit Kelas (tombol "Ubah Kelas"),
+    # kembali ke halaman itu lagi, bukan ke tabel tab Kelas
+    if request.POST.get('dari') == 'detail' and kelas_id.isdigit():
+        return redirect('kelas_detail', pk=kelas_id)
     return redirect(alamat_kembali(request, 'kelas'))
 
 
@@ -234,7 +238,7 @@ def kelas_hapus(request, pk):
 
 
 # =====================================================================
-# HALAMAN DETAIL KELAS: daftar siswa + input siswa sekaligus
+# HALAMAN DETAIL KELAS (= halaman "Edit Kelas"): daftar siswa + input siswa sekaligus
 # =====================================================================
 
 JUMLAH_BARIS_AWAL = 10        # banyaknya baris kosong saat halaman dibuka
@@ -315,6 +319,8 @@ def kelas_detail(request, pk):
         'kelas': kelas,
         'daftar_siswa': kelas.siswa.order_by('-aktif', 'nama_lengkap'),
         'baris_list': baris_list,
+        # ✏️ DIUBAH (Kajol): daftar guru untuk pilihan wali kelas di pop-up "Ubah Kelas"
+        'pilihan_guru': User.objects.filter(peran='guru', is_active=True).order_by('nama_lengkap'),
     }
     return render(request, 'master/kelas_detail.html', konteks)
 
@@ -395,4 +401,4 @@ def jadwal_hapus(request, pk):
     keterangan = f'{jadwal.mata_pelajaran.nama} kelas {jadwal.kelas.nama}'
     jadwal.delete()                                          # nilai yang sudah diinput TIDAK ikut terhapus
     messages.success(request, f'Jadwal {keterangan} dihapus.')
-    return redirect(alamat_kembali(request, 'jadwal'))
+    return redirect(alamat_kembali(request, 'jadwal'))

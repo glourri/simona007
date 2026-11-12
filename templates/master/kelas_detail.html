@@ -6,6 +6,10 @@
 
 {% block css %}
     <link rel="stylesheet" href="{% static 'css/data_master.css' %}">
+    {# 🆕 BARU (Kajol): tombol "Ubah Kelas" di kanan judul, tidak ikut melebar/turun baris #}
+    <style>
+        .dm-tombol-ubah-kelas { flex-shrink: 0; align-self: flex-start; white-space: nowrap; }
+    </style>
 {% endblock %}
 
 {% block konten %}
@@ -27,6 +31,10 @@
             <h3 class="dm-judul-kartu">Tambah Siswa Sekaligus</h3>
             <span class="dm-keterangan">Isi tabel di bawah, atau <strong>tempel dari Excel</strong>: blok kolom NIS, Nama, L/P di Excel → Ctrl + C → klik kotak NIS baris pertama → Ctrl + V.</span>
         </div>
+        {# 🆕 BARU (Kajol): ubah nama kelas & wali kelas lewat pop-up #}
+        <button type="button" class="dm-tombol-putih dm-tombol-ubah-kelas" onclick="document.getElementById('popup-kelas').showModal()">
+            <i class="bi bi-pencil"></i> Ubah Kelas
+        </button>
     </div>
 
     <form method="post" id="form-banyak">
@@ -98,6 +106,36 @@
         </table>
     </div>
 </section>
+
+{# ================= 🆕 BARU (Kajol): POP-UP UBAH KELAS ================= #}
+{# Isinya sudah terisi data kelas ini. Disimpan lewat kelas_simpan yang sama dengan tab Kelas, #}
+{# dan dari="detail" membuat halaman kembali ke sini setelah disimpan. #}
+<dialog id="popup-kelas" class="dm-popup">
+    <form method="post" action="{% url 'kelas_simpan' %}">
+        {% csrf_token %}
+        <input type="hidden" name="id" value="{{ kelas.id }}">
+        <input type="hidden" name="dari" value="detail">
+        <div class="dm-popup-kepala">
+            <h3>Ubah Kelas</h3>
+            <button type="button" class="dm-tutup" onclick="this.closest('dialog').close()">&times;</button>
+        </div>
+        <div class="dm-popup-isi">
+            <label class="dm-isian"><span>Nama kelas (mis. 1A)</span>
+                <input type="text" name="nama" value="{{ kelas.nama }}" required></label>
+            <label class="dm-isian"><span>Wali kelas</span>
+                <select name="wali_kelas">
+                    <option value="">-- belum diatur --</option>
+                    {% for g in pilihan_guru %}
+                        <option value="{{ g.id }}" {% if g.id == kelas.wali_kelas_id %}selected{% endif %}>{{ g.nama_lengkap|default:g.username }}</option>
+                    {% endfor %}
+                </select></label>
+        </div>
+        <div class="dm-popup-kaki">
+            <button type="button" class="dm-tombol-putih" onclick="this.closest('dialog').close()">Batal</button>
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-check2"></i> Simpan</button>
+        </div>
+    </form>
+</dialog>
 
 {# ================= BAGIAN 4: POP-UP PESAN (toast) ================= #}
 <div id="dm-toast">

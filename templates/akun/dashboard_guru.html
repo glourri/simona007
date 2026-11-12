@@ -22,13 +22,22 @@
             {% if kelas_wali %}<span><i class="bi bi-people"></i> Wali Kelas {{ kelas_wali.nama }} · {{ jumlah_siswa_wali }} siswa</span>{% endif %}
         </div>
 
-        {# ✏️ DIUBAH (Kajol): tombol absensi langsung ke daftar siswa hari ini + tulisannya ikut status absen #}
+        {# ✏️ DIUBAH (Kajol): tulisan tombol dipersingkat.                                    #}
+        {# Tombol TERANG (tombol-neon) = tugas yang belum dikerjakan.                          #}
+        {# Absen sudah selesai / libur -> tombol absensi jadi GARIS (kalem), Input Nilai jadi terang. #}
         <div class="aksi-banner">
             {% if kelas_wali %}
-                <a class="tombol-neon" href="{{ kh_url_isi|default:'#' }}"><i class="bi bi-calendar-check"></i>
-                    {% if kh_status == 'selesai' %}Absensi Hari Ini Selesai ✓{% elif kh_status == 'draft' %}Lanjutkan Absensi (Draft){% elif kh_status == 'libur' %}Hari Ini Libur{% else %}Isi Absensi Hari Ini{% endif %}
-                </a>
-                <a class="tombol-neon-garis" href="{% url 'input_nilai' %}"><i class="bi bi-pencil"></i> Input Nilai</a>
+                {% if kh_status == 'selesai' or kh_status == 'libur' %}
+                    <a class="tombol-neon-garis" href="{{ kh_url_isi|default:'#' }}"><i class="bi bi-calendar-check"></i>
+                        {% if kh_status == 'libur' %}Hari Ini Libur{% else %}Lihat Absensi{% endif %}
+                    </a>
+                    <a class="tombol-neon" href="{% url 'input_nilai' %}"><i class="bi bi-pencil"></i> Input Nilai</a>
+                {% else %}
+                    <a class="tombol-neon" href="{{ kh_url_isi|default:'#' }}"><i class="bi bi-calendar-check"></i>
+                        {% if kh_status == 'draft' %}Lanjutkan Absensi{% else %}Isi Absensi{% endif %}
+                    </a>
+                    <a class="tombol-neon-garis" href="{% url 'input_nilai' %}"><i class="bi bi-pencil"></i> Input Nilai</a>
+                {% endif %}
             {% else %}
                 <a class="tombol-neon" href="{% url 'input_nilai' %}"><i class="bi bi-pencil"></i> Input Nilai</a>
             {% endif %}

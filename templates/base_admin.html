@@ -36,11 +36,7 @@
             </div>
         </div>
 
-        {# Label ruang #}
-        <div class="sidebar-ruang">
-            <span>RUANG ADMIN</span>
-            <span class="lencana">Admin</span>
-        </div>
+        {# ❌ DIHAPUS (Kajol): label "RUANG ADMIN" + lencana "Admin" (peran sudah terlihat di kartu pengguna bawah) #}
 
         {# Daftar menu. Menu yang sedang dibuka diberi kelas "aktif" (warna hijau) #}
         <nav class="menu">
@@ -115,8 +111,9 @@
         <header class="topbar">
             {# Tombol garis tiga: hanya tampil di HP, untuk membuka sidebar #}
             <button type="button" class="tombol-menu" onclick="bukaSidebar()" aria-label="Buka menu"><i class="bi bi-list"></i></button>
+            {# ✏️ DIUBAH (Kajol): tulisan "Ruang Admin /" dihapus, cukup nama halaman #}
             <div class="remah-roti">
-                Ruang Admin <span>/</span> <strong>{% block remah_roti %}{% endblock %}</strong>
+                <strong>{% block remah_roti %}{% endblock %}</strong>
             </div>
             <div class="topbar-kanan">
                 {% if periode_aktif %}
@@ -157,4 +154,4 @@
 {# JANGAN DIHAPUS: tanpa ini pop-up dan grafik mati #}
 {% block script %}{% endblock %}
 </body>
-</html>
+</html>
