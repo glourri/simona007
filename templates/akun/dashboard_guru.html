@@ -8,97 +8,78 @@
 
 {% block konten %}
 
-{# 1. JUDUL HALAMAN #}
-{# ✏️ DIUBAH (Revisi): kalimat pembuka & tombol Unduh Laporan dihapus (unduhan pindah ke menu Laporan) #}
-<div class="judul-halaman">
-    <div>
-        <h1>Dashboard Guru</h1>
-    </div>
-</div>
+{# ================= 1. BANNER SAPAAN + TOMBOL AKSI (gaya teknologi) ================= #}
+<section class="banner banner-tek">
+    <div class="banner-isi">
+        {# Pil kecil di atas: periode aktif, titik neon berkedip #}
+        <span class="pil-neon"><span class="titik-neon"></span> {{ periode|default:"Belum ada periode aktif" }}</span>
 
-{# 2. BANNER SAPAAN #}
-<section class="banner">
-    <div>
-        {# ✏️ DIUBAH (Revisi): label & kalimat motivasi dihapus, cukup sapaan + tanggal #}
-        <h2>{{ sapaan }}, {{ user.nama_lengkap|default:user.username }}.</h2>
+        {# Sapaan. Nama guru diberi warna neon #}
+        <h2>{{ sapaan }}, <span class="teks-neon">{{ user.nama_lengkap|default:user.username }}</span>.</h2>
+
         <div class="banner-info">
             <span><i class="bi bi-calendar3"></i> {{ sekarang|date:"l, j F Y" }}</span>
-            <span>• Tahun ajaran {{ periode.tahun_ajaran|default:"-" }}</span>
+            {% if kelas_wali %}<span><i class="bi bi-people"></i> Wali Kelas {{ kelas_wali.nama }} · {{ jumlah_siswa_wali }} siswa</span>{% endif %}
+        </div>
+
+        {# ✏️ DIUBAH (Kajol): tombol absensi langsung ke daftar siswa hari ini + tulisannya ikut status absen #}
+        <div class="aksi-banner">
+            {% if kelas_wali %}
+                <a class="tombol-neon" href="{{ kh_url_isi|default:'#' }}"><i class="bi bi-calendar-check"></i>
+                    {% if kh_status == 'selesai' %}Absensi Hari Ini Selesai ✓{% elif kh_status == 'draft' %}Lanjutkan Absensi (Draft){% elif kh_status == 'libur' %}Hari Ini Libur{% else %}Isi Absensi Hari Ini{% endif %}
+                </a>
+                <a class="tombol-neon-garis" href="{% url 'input_nilai' %}"><i class="bi bi-pencil"></i> Input Nilai</a>
+            {% else %}
+                <a class="tombol-neon" href="{% url 'input_nilai' %}"><i class="bi bi-pencil"></i> Input Nilai</a>
+            {% endif %}
         </div>
     </div>
 
-    {# Ilustrasi sekolah sederhana, digambar dengan SVG (kode gambar), tanpa file tambahan #}
+    {# Ilustrasi sekolah (SVG) warna neon, serasi dengan latar gelap. Disembunyikan di HP #}
     <svg class="banner-gambar" viewBox="0 0 240 150" aria-hidden="true">
-        <circle cx="200" cy="30" r="14" fill="#f2d27a"/>
-        <ellipse cx="120" cy="140" rx="110" ry="8" fill="#d5e5dd"/>
-        <circle cx="32" cy="105" r="16" fill="#9cc5b0"/><rect x="30" y="112" width="4" height="26" fill="#8a7a62"/>
-        <circle cx="210" cy="108" r="13" fill="#9cc5b0"/><rect x="208" y="114" width="4" height="24" fill="#8a7a62"/>
-        <polygon points="50,80 120,40 190,80" fill="#3d6e5f"/>
-        <rect x="58" y="78" width="124" height="60" fill="#f4ecd8"/>
-        <rect x="104" y="98" width="32" height="40" rx="14" fill="#3d6e5f"/>
-        <rect x="104" y="64" width="32" height="10" fill="#ffffff" stroke="#3d6e5f"/>
-        <text x="120" y="72" font-size="6" text-anchor="middle" fill="#3d6e5f" font-weight="700">SDN 007</text>
-        <rect x="70" y="92" width="22" height="16" fill="#3d6e5f" opacity="0.8"/>
-        <rect x="148" y="92" width="22" height="16" fill="#3d6e5f" opacity="0.8"/>
-        <line x1="120" y1="40" x2="120" y2="22" stroke="#8a7a62" stroke-width="2"/>
-        <rect x="120" y="22" width="12" height="4" fill="#d9534f"/><rect x="120" y="26" width="12" height="4" fill="#ffffff"/>
+        <circle cx="200" cy="30" r="14" fill="#5bf0b4" opacity="0.9"/>
+        <circle cx="200" cy="30" r="24" fill="#5bf0b4" opacity="0.12"/>
+        <ellipse cx="120" cy="140" rx="110" ry="8" fill="#5bf0b4" opacity="0.12"/>
+        <circle cx="32" cy="105" r="16" fill="#2c6b62"/><rect x="30" y="112" width="4" height="26" fill="#3b5a74"/>
+        <circle cx="210" cy="108" r="13" fill="#2c6b62"/><rect x="208" y="114" width="4" height="24" fill="#3b5a74"/>
+        <polygon points="50,80 120,40 190,80" fill="#5bf0b4"/>
+        <rect x="58" y="78" width="124" height="60" fill="#1c3557" stroke="#5bf0b4" stroke-width="1.5"/>
+        <rect x="104" y="98" width="32" height="40" rx="14" fill="#5bf0b4" opacity="0.85"/>
+        <rect x="104" y="64" width="32" height="10" fill="#0f1e33" stroke="#5bf0b4"/>
+        <text x="120" y="72" font-size="6" text-anchor="middle" fill="#5bf0b4" font-weight="700">SDN 007</text>
+        <rect x="70" y="92" width="22" height="16" fill="#5bf0b4" opacity="0.35"/>
+        <rect x="148" y="92" width="22" height="16" fill="#5bf0b4" opacity="0.35"/>
+        <line x1="120" y1="40" x2="120" y2="22" stroke="#9fb3c8" stroke-width="2"/>
+        <rect x="120" y="22" width="12" height="4" fill="#e5484d"/><rect x="120" y="26" width="12" height="4" fill="#ffffff"/>
     </svg>
 </section>
 
-{# 3. TIGA KARTU: pintasan absensi, pintasan nilai, kehadiran #}
-<section class="baris-kartu">
-    {# ✏️ DIUBAH (Kajol): kartu ke halaman Isi Absensi asli + status absen hari ini #}
-    <a class="kartu kartu-pintasan" href="{{ kh_url_isi|default:'#' }}">
-        <div class="ikon-kotak hijau"><i class="bi bi-calendar-check"></i></div>
-        <div>
-            <strong>{% if kh_status == 'selesai' %}Lihat / Ubah Absensi{% else %}Isi Absensi Hari Ini{% endif %}</strong>
-            <span class="abu">{% if kelas_wali %}Kelas {{ kelas_wali.nama }} · {{ jumlah_siswa_wali }} siswa{% else %}Anda belum terdaftar sebagai wali kelas{% endif %}</span>
-            {% if kh_status == 'selesai' %}
-                <span class="kg-status selesai"><i class="bi bi-check-lg"></i> Selesai · {{ kh_diubah|time:"H.i" }}</span>
-            {% elif kh_status == 'draft' %}
-                <span class="kg-status draft"><i class="bi bi-pencil"></i> Draft, belum disimpan</span>
-            {% elif kh_status == 'belum' %}
-                <span class="kg-status belum"><i class="bi bi-clock"></i> Belum diisi</span>
-            {% elif kh_status == 'libur' %}
-                <span class="kg-status libur"><i class="bi bi-calendar-heart"></i> Libur: {{ kh_libur }}</span>
-            {% endif %}
-        </div>
-        <i class="bi bi-arrow-right panah"></i>
-    </a>
-    <a class="kartu kartu-pintasan" href="{% url 'input_nilai' %}">
-        <div class="ikon-kotak kuning"><i class="bi bi-pencil"></i></div>
-        <div>
-            <strong>Input Nilai</strong>
-            <span class="abu">Catat perkembangan belajar siswa</span>
-        </div>
-        <i class="bi bi-arrow-right panah"></i>
-    </a>
-    {# ✏️ DIUBAH (Kajol): % hadir bulan ini + naik/turun + ringkasan hari ini #}
-    <div class="kartu">
-        <span class="abu">Kehadiran kelas Anda</span>
-        {% if kh_persen is not None %}
-            <div class="kg-angka">{{ kh_persen|floatformat:0 }}% <small>{{ kh_label_persen }}</small></div>
-            {% if kh_selisih is not None %}
-                <div class="kg-selisih {% if kh_selisih >= 0 %}naik{% else %}turun{% endif %}">
-                    <i class="bi {% if kh_selisih >= 0 %}bi-graph-up-arrow{% else %}bi-graph-down-arrow{% endif %}"></i>
-                    {% if kh_selisih > 0 %}+{% endif %}{{ kh_selisih|floatformat:1 }}% dari bulan lalu
-                </div>
-            {% endif %}
-        {% else %}
-            <div class="kosong-kecil">Data kehadiran akan tampil setelah absensi pertama disimpan permanen.</div>
-        {% endif %}
-        {% if kh_hari_ini %}
-            <div class="kg-hari-ini">
-                Hari ini:
-                <span class="kg-h">{{ kh_hari_ini.H }} hadir</span>{% if kh_hari_ini.S %} · <span class="kg-s">{{ kh_hari_ini.S }} sakit</span>{% endif %}{% if kh_hari_ini.I %} · <span class="kg-i">{{ kh_hari_ini.I }} izin</span>{% endif %}{% if kh_hari_ini.A %} · <span class="kg-a">{{ kh_hari_ini.A }} alpa</span>{% endif %}
+{# ================= 2. KEHADIRAN KELAS ANDA ================= #}
+{# ✏️ DIUBAH (Kajol): % hadir bulan ini + naik/turun + ringkasan hari ini #}
+<section class="kartu">
+    <span class="abu">Kehadiran kelas Anda</span>
+    {% if kh_persen is not None %}
+        <div class="kg-angka">{{ kh_persen|floatformat:0 }}% <small>{{ kh_label_persen }}</small></div>
+        {% if kh_selisih is not None %}
+            <div class="kg-selisih {% if kh_selisih >= 0 %}naik{% else %}turun{% endif %}">
+                <i class="bi {% if kh_selisih >= 0 %}bi-graph-up-arrow{% else %}bi-graph-down-arrow{% endif %}"></i>
+                {% if kh_selisih > 0 %}+{% endif %}{{ kh_selisih|floatformat:1 }}% dari bulan lalu
             </div>
-        {% elif kh_status == 'belum' %}
-            <div class="kg-hari-ini">Hari ini belum diabsen.</div>
         {% endif %}
-    </div>
+    {% else %}
+        <div class="kosong-kecil">Data kehadiran akan tampil setelah absensi pertama disimpan permanen.</div>
+    {% endif %}
+    {% if kh_hari_ini %}
+        <div class="kg-hari-ini">
+            Hari ini:
+            <span class="kg-h">{{ kh_hari_ini.H }} hadir</span>{% if kh_hari_ini.S %} · <span class="kg-s">{{ kh_hari_ini.S }} sakit</span>{% endif %}{% if kh_hari_ini.I %} · <span class="kg-i">{{ kh_hari_ini.I }} izin</span>{% endif %}{% if kh_hari_ini.A %} · <span class="kg-a">{{ kh_hari_ini.A }} alpa</span>{% endif %}
+        </div>
+    {% elif kh_status == 'belum' %}
+        <div class="kg-hari-ini">Hari ini belum diabsen.</div>
+    {% endif %}
 </section>
 
-{# 4. TREN KEHADIRAN + JADWAL HARI INI #}
+{# ================= 3. TREN KEHADIRAN + JADWAL HARI INI ================= #}
 <section class="baris-dua">
     {# ✏️ DIUBAH (Kajol): grafik tren kehadiran 6 bulan terakhir #}
     <div class="kartu">
@@ -132,7 +113,7 @@
     </div>
 </section>
 
-{# 5. PROGRES NILAI (tambahan): status nilai tiap kelas + mapel yang diajar #}
+{# ================= 4. PROGRES NILAI: status nilai tiap kelas + mapel yang diajar ================= #}
 <section class="kartu">
     <h3>Progres Nilai Semester Ini</h3>
     <span class="abu">Jumlah siswa yang nilainya sudah lengkap (ST, ASTS, ASAS) per kelas dan mapel</span>
@@ -148,7 +129,7 @@
                 <span class="chip {% if p.ada_asas %}chip-ok{% else %}chip-belum{% endif %}">ASAS {% if p.ada_asas %}✓{% else %}belum{% endif %}</span>
             </div>
             <div class="progres-bar-wadah">
-                                <div class="progres-bar"><progress value="{{ p.persen }}" max="100"></progress></div>
+                <div class="progres-bar"><progress value="{{ p.persen }}" max="100"></progress></div>
                 <span class="abu">{{ p.jumlah_lengkap }}/{{ p.jumlah_siswa }} siswa lengkap</span>
             </div>
             <a class="lencana-tautan" href="{% url 'input_nilai' %}?kelas={{ p.kelas.id }}&mapel={{ p.mapel.id }}">Buka</a>

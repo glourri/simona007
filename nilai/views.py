@@ -306,94 +306,79 @@ def susun_rekap(kelas, mapel, periode, termasuk_nonaktif=False):
 
 
 # =====================================================================
-# HALAMAN GURU: REKAP & RIWAYAT NILAI (per mapel)
+# ✏️ HALAMAN GURU: REKAP & RIWAYAT NILAI (gabungan Rekap Nilai + Nilai Rapor)
+# Alur: pilih kelas -> tabel RINGKAS (nilai akhir per mapel) -> klik nama mapel -> tabel DETAIL
+#   - Wali kelas : ringkasan berisi SEMUA mapel di kelasnya (termasuk mapel guru lain)
+#   - Guru mapel : ringkasan berisi mapel yang DIA AJAR saja
 # =====================================================================
 
 @login_required
 def rekap_nilai(request):
-    if request.user.peran != 'guru':
+    if request.user.peran != 'guru':                         # penjaga pintu: hanya guru
         return redirect('dashboard_admin')
 
     periode = Periode.objects.filter(aktif=True).first()
     tugas = ambil_tugas_guru(request.user, periode) if periode else []
+
+    # ---------- 1. KELAS YANG BOLEH DIPILIH ----------
+    # Gabungan: kelas yang dia ajar (dari jadwal) + kelas yang dia walikan. set = tanpa dobel
+    kelas_set = {kelas for kelas, mapel in tugas} | set(request.user.kelas_perwalian.all())
+    pilihan_kelas = sorted(kelas_set, key=lambda k: k.nama)  # urutkan sesuai nama: 1A, 2A, 4A, ...
+
     kelas_id = request.GET.get('kelas', '')
     mapel_id = request.GET.get('mapel', '')
-    kelas, mapel = cari_tugas_terpilih(tugas, kelas_id, mapel_id)
 
-    konteks = {
-        'periode': periode,
-        'tugas': tugas,
-        'kelas_id': kelas_id,
-        'mapel_id': mapel_id,
-        'kelas': kelas,
-        'mapel': mapel,
-    }
-    if kelas is not None:
-        konteks.update(susun_rekap(kelas, mapel, periode))   # pakai mesin rekap (siswa aktif saja)
-    return render(request, 'nilai/rekap_nilai.html', konteks)
+    # Belum memilih kelas? Pilihkan otomatis: kelas perwaliannya, atau satu-satunya kelas yang dia pegang
+    if not kelas_id:
+        perwalian = [k for k in pilihan_kelas if k.wali_kelas_id == request.user.id]
+        if len(perwalian) == 1:
+            kelas_id = str(perwalian[0].id)
+        elif len(pilihan_kelas) == 1:
+            kelas_id = str(pilihan_kelas[0].id)
 
-
-# =====================================================================
-# HALAMAN WALI KELAS (+ ADMIN MODE PANTAU): NILAI RAPOR (semua mapel)
-# =====================================================================
-
-@login_required
-def nilai_rapor(request):
-    # Siapa yang boleh membuka, dan kelas mana saja yang boleh dipilih
-    if request.user.peran == 'admin':
-        pilihan_kelas = Kelas.objects.all()                   # admin -> semua kelas (hanya memantau)
-    else:
-        pilihan_kelas = request.user.kelas_perwalian.all()    # guru -> kelas yang dia walikan saja
-
-    periode = Periode.objects.filter(aktif=True).first()
-    kelas_id = request.GET.get('kelas', '')
-
-    # Wali kelas (BUKAN admin) yang cuma pegang 1 kelas -> kelasnya langsung dipilihkan
-    if not kelas_id and request.user.peran != 'admin' and pilihan_kelas.count() == 1:
-        kelas_id = str(pilihan_kelas.first().id)
-
-    # Ambil kelas yang dipilih, tapi HANYA dari pilihan_kelas (supaya nggak bisa diakali lewat alamat)
-    kelas = pilihan_kelas.filter(id=kelas_id).first() if kelas_id.isdigit() else None
+    # Ambil kelas HANYA dari pilihan_kelas (supaya tidak bisa diakali lewat alamat)
+    kelas = next((k for k in pilihan_kelas if str(k.id) == kelas_id), None)
 
     konteks = {
         'periode': periode,
         'pilihan_kelas': pilihan_kelas,
         'kelas_id': kelas_id,
         'kelas': kelas,
-        'hanya_memantau': request.user.peran == 'admin',      # True kalau admin -> tampilkan "mode pantau"
-        # Kerangka halaman. Guru -> layout guru (sidebar). Admin -> kerangka polos sementara,
-        # nanti diganti 'base_admin.html' setelah layout admin Kajol masuk
-        'kerangka': 'base_polos.html' if request.user.peran == 'admin' else 'base_guru.html',
     }
     if kelas is None or periode is None:
-        return render(request, 'nilai/nilai_rapor.html', konteks)
+        return render(request, 'nilai/rekap_nilai.html', konteks)
 
-    # Mapel = semua mapel di JADWAL kelas ini pada periode aktif (siapa pun gurunya)
-    # .distinct() supaya mapel yang jadwalnya beberapa hari cuma muncul sekali
-    mapel_list = list(
-        MataPelajaran.objects.filter(jadwal__kelas=kelas, jadwal__periode=periode)
-        .distinct()
-        .order_by('nama')
-    )
+    # ---------- 2. MAPEL YANG DITAMPILKAN DI TABEL RINGKAS ----------
+    adalah_wali = kelas.wali_kelas_id == request.user.id
+    mapel_diajar = [mapel for k, mapel in tugas if k == kelas]          # mapel yang dia ajar di kelas ini
+    if adalah_wali:
+        # Wali kelas -> semua mapel di jadwal kelas ini (siapa pun gurunya)
+        mapel_list = list(
+            MataPelajaran.objects.filter(jadwal__kelas=kelas, jadwal__periode=periode)
+            .distinct()
+            .order_by('nama')
+        )
+    else:
+        mapel_list = mapel_diajar                                       # guru mapel -> mapelnya sendiri saja
+
+    # ---------- 3. ISI TABEL RINGKAS: nilai akhir tiap siswa di tiap mapel ----------
     siswa_list = list(kelas.siswa.filter(aktif=True).order_by('nama_lengkap'))
-
     baris_list = []
-    lengkap_per_mapel = [0] * len(mapel_list)                # hitungan siswa yang TP-nya sudah ada, per mapel
+    lengkap_per_mapel = [0] * len(mapel_list)                # jumlah siswa yang nilai akhirnya sudah ada, per mapel
     for siswa in siswa_list:
-        nilai_akhir_list = []
-        # enumerate memberi nomor urut (0, 1, 2, ...) sekaligus mapel-nya
+        sel_list = []
         for urutan, mapel in enumerate(mapel_list):
             hasil = hitung_nilai_siswa(siswa, kelas, mapel, periode)
-            nilai_akhir_list.append(hasil['nilai_akhir'])
+            sel_list.append({'mapel_id': mapel.id, 'nilai': hasil['nilai_akhir']})
             if hasil['nilai_akhir'] is not None:
                 lengkap_per_mapel[urutan] += 1
         baris_list.append({
             'siswa': siswa,
-            'nilai_akhir_list': nilai_akhir_list,
-            'lengkap': None not in nilai_akhir_list,           # lengkap kalau SEMUA mapel sudah ada TP-nya
+            'sel_list': sel_list,
+            'lengkap': all(sel['nilai'] is not None for sel in sel_list),   # lengkap kalau SEMUA mapel ada nilai akhirnya
         })
 
-    # BARU: nama guru pengampu tiap mapel di kelas ini (dari Jadwal), supaya wali kelas tahu harus menghubungi siapa
+    # Nama guru pengampu tiap mapel (dari Jadwal), supaya wali kelas tahu harus menghubungi siapa
     guru_per_mapel = []
     for mapel in mapel_list:
         nama_guru = sorted({
@@ -402,14 +387,41 @@ def nilai_rapor(request):
         })
         guru_per_mapel.append(', '.join(nama_guru))
 
+    # ---------- 4. TABEL DETAIL: muncul kalau sebuah mapel diklik ----------
+    # Kalau cuma ada 1 mapel (umumnya guru mapel), detailnya langsung ditampilkan
+    if not mapel_id and len(mapel_list) == 1:
+        mapel_id = str(mapel_list[0].id)
+    mapel = next((m for m in mapel_list if str(m.id) == mapel_id), None)   # hanya dari mapel yang boleh dilihat
+
     konteks.update({
-        # zip memasangkan tiga daftar: (Matematika, 1, 'Bu Siti'), (IPA, 0, 'Pak Budi'), ...
+        'adalah_wali': adalah_wali,
+        # zip memasangkan tiga daftar: (Matematika, 5, 'Bu Siti'), (IPA, 0, 'Pak Budi'), ...
         'kolom_mapel': list(zip(mapel_list, lengkap_per_mapel, guru_per_mapel)),
         'baris_list': baris_list,
         'jumlah_siswa': len(siswa_list),
         'jumlah_lengkap': sum(1 for baris in baris_list if baris['lengkap']),
+        'mapel': mapel,
+        'mapel_id': mapel_id,
+        'boleh_input': mapel is not None and mapel in mapel_diajar,   # tombol "Buka Input Nilai" hanya untuk mapel sendiri
     })
-    return render(request, 'nilai/nilai_rapor.html', konteks)
+    if mapel is not None:
+        konteks.update(susun_rekap(kelas, mapel, periode))   # pakai mesin rekap yang sama (siswa aktif saja)
+    return render(request, 'nilai/rekap_nilai.html', konteks)
+
+
+# =====================================================================
+# ✏️ NILAI RAPOR: halamannya sudah digabung ke Rekap & Riwayat Nilai.
+# Alamat lama /rapor/ tetap ada supaya link lama tidak error -> dialihkan otomatis.
+# =====================================================================
+
+@login_required
+def nilai_rapor(request):
+    if request.user.peran == 'admin':
+        return redirect('rekap_sekolah')                    # admin punya halaman sendiri: Rekap Nilai Sekolah
+    alamat = reverse('rekap_nilai')
+    if request.GET.get('kelas'):
+        alamat += f"?kelas={request.GET['kelas']}"          # bawa pilihan kelas kalau ada
+    return redirect(alamat)
 
 
 # =====================================================================
@@ -423,7 +435,8 @@ def monitoring_nilai(request):
         return redirect('dashboard_guru')
 
     periode = Periode.objects.filter(aktif=True).first()
-    konteks = {'periode': periode}
+    # ✏️ menu_aktif -> menu "Monitoring Nilai" di sidebar admin jadi hijau
+    konteks = {'periode': periode, 'menu_aktif': 'monitoring_nilai'}
     if periode is None:
         return render(request, 'nilai/monitoring_nilai.html', konteks)
 
@@ -528,7 +541,7 @@ def rekap_sekolah(request):
     mapel = MataPelajaran.objects.filter(id=mapel_id).first() if mapel_id.isdigit() else None
 
     konteks = {
-        'menu_aktif': 'rekap_sekolah',
+        'menu_aktif': 'rekap_nilai',                       # ✏️ harus 'rekap_nilai' (sesuai base_admin.html) supaya menu hijau
         'pilihan_periode': pilihan_periode,
         'pilihan_kelas': Kelas.objects.all(),
         'pilihan_mapel': MataPelajaran.objects.all().order_by('nama'),

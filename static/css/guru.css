@@ -1,3 +1,4 @@
+@charset "UTF-8";
 /* =====================================================================
    guru.css — SEMUA TAMPILAN HALAMAN GURU
    Dipakai oleh: base_guru.html, dashboard_guru.html, segera_hadir.html,
@@ -473,4 +474,155 @@ th.kolom-no, th.kolom-nama { z-index: 3; }
     /* Profil: kartu identitas di atas, form di bawah; jadwal 2 kolom */
     .grid-profil { grid-template-columns: 1fr; }
     .grid-jadwal { grid-template-columns: 1fr 1fr; }
+}
+
+/* =====================================================================
+   🆕 BAGIAN 16 — REKAP & RIWAYAT NILAI GABUNGAN (link mapel di judul kolom)
+   ===================================================================== */
+.link-mapel {                                              /* nama mapel di judul kolom = bisa diklik */
+    color: var(--hijau); font-weight: 700; text-decoration: none;
+    border-bottom: 1px dashed currentColor;                /* garis putus-putus = tanda bisa diklik */
+}
+.link-mapel:hover { color: #1f5f4d; }
+.link-mapel i { font-size: 10px; }
+.tabel-rekap th.mapel-dipilih { background: #dcebe4; }    /* kolom mapel yang sedang dibuka rinciannya */
+.tabel-rekap td.mapel-dipilih { background: #f1f7f4; }
+
+/* =====================================================================
+   🆕 BAGIAN 17 — TOMBOL KEMBALI & MENU BAWAH (HP)
+   ===================================================================== */
+.topbar-kiri { display: flex; align-items: center; gap: 8px; min-width: 0; }   /* ☰ + ← + breadcrumb berjajar */
+.tombol-kembali {                                          /* tombol ← di topbar */
+    width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px;
+    background: #fff; border: 1px solid var(--garis); color: var(--teks);
+    font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.tombol-kembali:hover { background: var(--hijau-muda); color: var(--hijau); }
+.menu-bawah { display: none; }                             /* di laptop: disembunyikan, pakai sidebar */
+
+@media (max-width: 900px) {
+    /* Menu bawah menempel di dasar layar HP */
+    .menu-bawah {
+        display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        background: #fff; border-top: 1px solid var(--garis);
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.05);
+        padding: 6px 4px calc(6px + env(safe-area-inset-bottom));   /* env(...) = jarak aman untuk HP berponi/garis bawah */
+    }
+    .menu-bawah a {                                        /* satu ikon + tulisan kecil */
+        flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+        padding: 6px 0; border-radius: 8px; font-size: 10px; font-weight: 600; color: var(--abu);
+    }
+    .menu-bawah a i { font-size: 19px; }
+    .menu-bawah a.aktif { color: var(--hijau); background: var(--hijau-muda); }   /* menu yang sedang dibuka */
+
+    /* Isi halaman diberi jarak bawah supaya tidak tertutup menu bawah */
+    .konten { padding-bottom: 90px; }
+    /* Bilah Simpan (Input Nilai) naik sedikit supaya berada di ATAS menu bawah, bukan di belakangnya */
+    .bilah-simpan { bottom: 62px; }
+
+    .breadcrumb { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* teks panjang dipotong "..." */
+    .breadcrumb > a, .breadcrumb > span { display: none; }   /* di HP cukup nama halaman, tanpa "Ruang Guru /" */
+}
+
+/* =====================================================================
+   ✏️ BAGIAN 18 — BANNER DASHBOARD (navy lembut)
+   ===================================================================== */
+.banner-tek {
+    position: relative; overflow: hidden; color: #ffffff; border: none; border-radius: 16px;
+    background: linear-gradient(135deg, var(--navy) 0%, #2b4f7a 100%);   /* navy sidebar -> navy terang */
+    box-shadow: 0 8px 24px rgba(31, 58, 95, 0.18);
+}
+.banner-tek::before { content: none; }
+.banner-tek h2 { color: #ffffff; font-size: 26px; margin: 14px 0 10px; }
+.teks-neon { color: #7fd1b9; }                     /* nama guru hijau muda */
+.pil-neon {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600;
+    color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.20); border-radius: 20px; padding: 5px 12px;
+}
+.titik-neon { width: 7px; height: 7px; border-radius: 50%; background: var(--hijau-terang); }
+.banner-tek .banner-info { color: rgba(255,255,255,0.75); gap: 16px; }
+.banner-tek .banner-info i { color: #7fd1b9; margin-right: 4px; }
+
+/* =====================================================================
+   ✏️ BAGIAN 19 — DUA TOMBOL DI BANNER (warna sama)
+   ===================================================================== */
+.aksi-banner { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+.tombol-neon,
+.tombol-neon-garis {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 220px; padding: 14px 20px;
+    background: var(--hijau-terang); color: #12332b;
+    border: none; border-radius: 10px; box-shadow: none;   /* box-shadow: none = tanpa efek menyala */
+    font-weight: 700; font-size: 13px; transition: background 0.15s;
+}
+.tombol-neon:hover,
+.tombol-neon-garis:hover { background: #4fae8f; }
+
+@media (max-width: 900px) {
+    .banner-tek h2 { font-size: 22px; }
+    .aksi-banner { flex-direction: column; align-items: center; }
+    .tombol-neon,
+    .tombol-neon-garis { width: 88%; padding: 15px 20px; font-size: 14px; }
+}
+
+
+/* =====================================================================
+   ✏️ BAGIAN 19 — DUA TOMBOL AKSI DI BANNER
+   ===================================================================== */
+.aksi-banner { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+
+/* Dua tombol: warna SAMA, hijau SIMONA (sama dengan menu aktif di sidebar) */
+.tombol-neon,
+.tombol-neon-garis {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 220px;                                   /* laptop: lebar sama, tidak mengikuti panjang tulisan */
+    padding: 14px 20px;                             /* tinggi tombol */
+    background: var(--hijau-terang); color: #12332b;
+    border: none; border-radius: 10px;
+    font-weight: 700; font-size: 13px;
+    transition: background 0.15s, transform 0.15s;
+}
+.tombol-neon:hover,
+.tombol-neon-garis:hover { background: #4fae8f; transform: translateY(-1px); }
+
+/* HP: tombol bertumpuk, agak ke tengah (tidak mentok kanan-kiri), lebih tinggi */
+@media (max-width: 900px) {
+    .banner-tek h2 { font-size: 22px; }
+    .aksi-banner { flex-direction: column; align-items: center; }
+    .tombol-neon,
+    .tombol-neon-garis { width: 88%; padding: 15px 20px; font-size: 14px; }
+}
+
+/* =====================================================================
+   ✏️ BAGIAN 19 — DUA TOMBOL AKSI DI BANNER DASHBOARD
+   ===================================================================== */
+.aksi-banner { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+
+/* ✏️ (1) Laptop: dua tombol SAMA LEBAR (tidak mengikuti panjang tulisan) & sedikit lebih tinggi */
+.aksi-banner a {
+    width: 220px;                  /* lebar tetap, ganti angka ini kalau mau lebih lebar/sempit */
+    justify-content: center;       /* ikon + tulisan di tengah tombol */
+    padding: 14px 20px;            /* 14px atas-bawah = tombol lebih tinggi */
+    margin-top: 0;
+}
+
+/* ✏️ (2) Tombol kedua (Input Nilai) warnanya SAMA dengan tombol pertama: neon penuh */
+.tombol-neon-garis {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #5bf0b4; color: #0f1e33;                 /* sama persis dengan .tombol-neon */
+    font-weight: 700; font-size: 13px; border-radius: 10px;
+    box-shadow: 0 0 20px rgba(91, 240, 180, 0.35);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+.tombol-neon-garis:hover { transform: translateY(-2px); box-shadow: 0 0 28px rgba(91, 240, 180, 0.55); }
+
+/* ✏️ (3) HP: tombol bertumpuk, TIDAK mentok kanan-kiri (agak ke tengah), lebih tinggi */
+@media (max-width: 900px) {
+    .aksi-banner { flex-direction: column; align-items: center; }   /* tombol di tengah */
+    .aksi-banner a {
+        width: 88%;                /* tidak penuh: sisa 12% jadi jarak kiri-kanan. Ganti 88% -> 92% kalau mau lebih lebar */
+        padding: 15px 20px;        /* tombol lebih tinggi, enak disentuh jari */
+        font-size: 14px;
+    }
 }

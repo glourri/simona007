@@ -1,61 +1,133 @@
 {% extends 'base_guru.html' %}
 
+{# ✏️ Rekap & Riwayat Nilai = gabungan Rekap Nilai + Nilai Rapor. Alurnya: ringkas dulu, klik mapel untuk detail #}
 {% block judul %}Rekap & Riwayat Nilai{% endblock %}
 {% block breadcrumb %}Rekap &amp; Riwayat Nilai{% endblock %}
 
 {% block konten %}
 
-{# 1. JUDUL HALAMAN #}
+{# ================= BAGIAN 1: JUDUL HALAMAN ================= #}
 <div class="judul-halaman">
     <div>
         <h1>Rekap &amp; Riwayat Nilai</h1>
-        <p>Lihat nilai akhir dan riwayat nilai harian siswa per mata pelajaran.</p>
+        <p>Lihat nilai akhir siswa, lalu klik nama mapel untuk melihat rinciannya.</p>
     </div>
     <span class="abu"><i class="bi bi-building"></i> SDN 007 Loa Janan</span>
 </div>
 
-{# 2. KARTU FILTER (sama seperti Input Nilai, tanpa tab jenis) #}
+{# ================= BAGIAN 2: PILIH KELAS ================= #}
 <section class="kartu">
-    <form method="get" class="baris-filter">
-        <label class="isian-filter">
-            <span>Kelas &amp; mata pelajaran</span>
-            <select onchange="pilihTugas(this)">
-                <option value="">-- pilih --</option>
-                {% for k, m in tugas %}
-                    <option value="{{ k.id }}|{{ m.id }}"
-                        {% if k.id|stringformat:"s" == kelas_id and m.id|stringformat:"s" == mapel_id %}selected{% endif %}>
-                        {{ k.nama }} – {{ m.nama }}
-                    </option>
-                {% endfor %}
-            </select>
-        </label>
-        <input type="hidden" name="kelas" id="isian-kelas" value="{{ kelas_id }}">
-        <input type="hidden" name="mapel" id="isian-mapel" value="{{ mapel_id }}">
-
-        <div class="isian-filter">
-            <span>Semester</span>
-            <div class="label-semester"><i class="bi bi-calendar3"></i> {{ periode|default:"Belum ada periode aktif" }}</div>
-        </div>
-    </form>
+    {% if pilihan_kelas %}
+        <form method="get" class="baris-filter">
+            <label class="isian-filter">
+                <span>Kelas</span>
+                {# Ganti kelas -> halaman langsung dimuat ulang #}
+                <select name="kelas" onchange="this.form.submit()">
+                    <option value="">-- pilih --</option>
+                    {% for k in pilihan_kelas %}
+                        <option value="{{ k.id }}" {% if k.id|stringformat:"s" == kelas_id %}selected{% endif %}>
+                            {{ k.nama }}{% if k.wali_kelas_id == user.id %} (wali kelas){% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <div class="isian-filter">
+                <span>Semester</span>
+                <div class="label-semester"><i class="bi bi-calendar3"></i> {{ periode|default:"Belum ada periode aktif" }}</div>
+            </div>
+        </form>
+    {% else %}
+        <div class="kosong-kecil">Anda belum punya jadwal mengajar atau kelas perwalian di periode ini. Hubungi admin.</div>
+    {% endif %}
 </section>
 
-{% if not tugas %}
-    <section class="kartu"><div class="kosong-kecil">Anda belum punya jadwal mengajar di periode ini. Hubungi admin.</div></section>
-{% elif not kelas %}
+{% if pilihan_kelas and not kelas %}
     <section class="kartu kotak-placeholder">
         <i class="bi bi-hand-index"></i>
-        <p>Pilih kelas dan mata pelajaran di atas untuk melihat rekap nilai.</p>
+        <p>Pilih kelas di atas untuk melihat rekap nilai.</p>
     </section>
-{% else %}
+{% endif %}
 
-{# 3. KARTU TABEL NILAI RAPOR #}
+{% if kelas %}
+{# ================= BAGIAN 3: TABEL RINGKAS (nilai akhir per mapel) ================= #}
 <section class="kartu kartu-tabel">
     <div class="kepala-tabel">
         <div>
-            <h3>Nilai Rapor {{ mapel.nama }}</h3>
-            <span class="abu">Kelas {{ kelas.nama }} · {{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap</span>
+            <h3>Nilai Akhir Kelas {{ kelas.nama }}</h3>
+            <span class="abu">
+                {% if adalah_wali %}Anda wali kelas ini: semua mapel ditampilkan · {% endif %}
+                {{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap
+            </span>
         </div>
-        <a class="tombol-putih" href="{% url 'input_nilai' %}?kelas={{ kelas.id }}&mapel={{ mapel.id }}&jenis=ST"><i class="bi bi-pencil"></i> Buka Input Nilai</a>
+    </div>
+
+    {% if kolom_mapel %}
+        <div class="tabel-geser">
+            <table class="tabel-nilai tabel-rekap">
+                <thead>
+                    <tr>
+                        <th class="kolom-no">No.</th>
+                        <th class="kolom-nama">Nama siswa</th>
+                        {% for m, jumlah, guru in kolom_mapel %}
+                            {# Mapel yang sedang dibuka detailnya diberi warna (class mapel-dipilih) #}
+                            <th class="tengah {% if mapel and m.id == mapel.id %}mapel-dipilih{% endif %}">
+                                {# Nama mapel = link. #detail -> halaman langsung turun ke tabel detail #}
+                                <a class="link-mapel" href="?kelas={{ kelas.id }}&mapel={{ m.id }}#detail">{{ m.nama }} <i class="bi bi-chevron-down"></i></a>
+                                <div class="catatan-kolom">{{ guru }}</div>
+                                <div class="terisi {% if jumlah < jumlah_siswa %}kurang{% endif %}">{{ jumlah }}/{{ jumlah_siswa }} lengkap</div>
+                            </th>
+                        {% endfor %}
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for baris in baris_list %}
+                        <tr>
+                            <td class="kolom-no">{{ forloop.counter }}</td>
+                            <td class="kolom-nama">
+                                <strong>{{ baris.siswa.nama_lengkap }}</strong>
+                                <span class="abu">NIS {{ baris.siswa.nis }}</span>
+                            </td>
+                            {% for sel in baris.sel_list %}
+                                <td class="tengah {% if mapel and sel.mapel_id == mapel.id %}mapel-dipilih{% endif %}">
+                                    {% if sel.nilai is not None %}<strong>{{ sel.nilai|floatformat:"-2" }}</strong>{% else %}<span class="strip">–</span>{% endif %}
+                                </td>
+                            {% endfor %}
+                            <td>
+                                {% if baris.lengkap %}<span class="lencana-status ok"><i class="bi bi-check2"></i> Lengkap</span>
+                                {% else %}<span class="lencana-status belum"><i class="bi bi-clock"></i> Belum lengkap</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="20" class="kosong-kecil">Belum ada siswa aktif di kelas ini.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="catatan-bawah">Angka = Nilai Akhir tiap mapel. Tanda "–" berarti belum lengkap (ST, ASTS, atau ASAS belum ada). Klik nama mapel untuk melihat rinciannya.</p>
+    {% else %}
+        <div class="kotak-placeholder">
+            <i class="bi bi-calendar-x"></i>
+            <p>Belum ada jadwal mapel untuk kelas ini di periode aktif.</p>
+        </div>
+    {% endif %}
+</section>
+
+{% if mapel %}
+{# ================= BAGIAN 4: TABEL DETAIL MAPEL YANG DIKLIK ================= #}
+{# id="detail" = tujuan lompatan dari link #detail di atas #}
+<section class="kartu kartu-tabel" id="detail">
+    <div class="kepala-tabel">
+        <div>
+            <h3>Rincian {{ mapel.nama }} · Kelas {{ kelas.nama }}</h3>
+            <span class="abu">ST per bab, ASTS, ASAS, dan nilai akhir</span>
+        </div>
+        {# Tombol ke Input Nilai hanya muncul untuk mapel yang dia ajar sendiri #}
+        {% if boleh_input %}
+            <a class="tombol-putih" href="{% url 'input_nilai' %}?kelas={{ kelas.id }}&mapel={{ mapel.id }}&jenis=ST"><i class="bi bi-pencil"></i> Buka Input Nilai</a>
+        {% else %}
+            <span class="abu"><i class="bi bi-eye"></i> Hanya lihat</span>
+        {% endif %}
     </div>
 
     <div class="tabel-geser">
@@ -69,7 +141,6 @@
                     <th class="tengah">ASTS</th>
                     <th class="tengah">ASAS</th>
                     <th class="tengah kolom-tp">Nilai Akhir</th>
-                    <th>Status</th>
                 </tr>
             </thead>
             <tbody>
@@ -87,25 +158,21 @@
                         <td class="tengah">{{ baris.hasil.asts|floatformat:"-2"|default:"–" }}</td>
                         <td class="tengah">{{ baris.hasil.asas|floatformat:"-2"|default:"–" }}</td>
                         <td class="tengah kolom-tp">{{ baris.hasil.nilai_akhir|floatformat:"-2"|default:"–" }}</td>
-                        <td>
-                            {% if baris.lengkap %}<span class="lencana-status ok"><i class="bi bi-check2"></i> Lengkap</span>
-                            {% else %}<span class="lencana-status belum"><i class="bi bi-clock"></i> Belum lengkap</span>{% endif %}
-                        </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="10" class="kosong-kecil">Belum ada siswa aktif di kelas ini.</td></tr>
+                    <tr><td colspan="20" class="kosong-kecil">Belum ada siswa aktif di kelas ini.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-    <p class="catatan-bawah">Nilai Akhir = (rata-rata ST + ASTS + ASAS) ÷ 3, dua angka di belakang koma tanpa pembulatan. Tanda "–" berarti belum diisi.</p>
+    <p class="catatan-bawah">Nilai Akhir = (rata-rata ST + ASTS + ASAS) ÷ 3, dua angka di belakang koma tanpa pembulatan.</p>
 </section>
 
-{# 4. KARTU RIWAYAT NILAI HARIAN #}
+{# ================= BAGIAN 5: RIWAYAT NILAI HARIAN MAPEL YANG DIKLIK ================= #}
 <section class="kartu kartu-tabel">
     <div class="kepala-tabel">
         <div>
-            <h3>Riwayat Nilai Harian</h3>
+            <h3>Riwayat Nilai Harian {{ mapel.nama }}</h3>
             <span class="abu">Catatan perkembangan, tidak masuk perhitungan nilai akhir</span>
         </div>
     </div>
@@ -143,18 +210,6 @@
     {% endif %}
 </section>
 {% endif %}
+{% endif %}
 
-{% endblock %}
-
-
-{% block script %}
-<script>
-    // Dropdown "4A – Matematika" berisi "idKelas|idMapel". Dipisah, lalu dimasukkan ke dua isian tersembunyi
-    function pilihTugas(pilihan) {
-        const [kelas, mapel] = pilihan.value.split('|');
-        document.getElementById('isian-kelas').value = kelas || '';
-        document.getElementById('isian-mapel').value = mapel || '';
-        pilihan.form.submit();
-    }
-</script>
 {% endblock %}

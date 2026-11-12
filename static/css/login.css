@@ -1,216 +1,192 @@
+/* =====================================================================
+   login.css — TAMPILAN HALAMAN LOGIN
+   BAGIAN A  Dasar (berlaku di semua layar)
+   BAGIAN B  Panel kiri biru + foto bergradasi (DESKTOP)
+   BAGIAN C  Panel kanan form (DESKTOP)
+   BAGIAN D  Tampilan HP (layar 768px ke bawah) -> menimpa aturan di atas
+   ===================================================================== */
+
+
+/* ===== BAGIAN A — DASAR ===== */
 * {
-    margin: 0;
+    margin: 0;                     /* hapus jarak bawaan browser */
     padding: 0;
-    box-sizing: border-box;
+    box-sizing: border-box;        /* lebar kotak sudah termasuk padding & garis */
 }
 
 body {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    color: #1f3a35;
+    color: #1f3a35;                /* warna teks utama (hijau tua) */
 }
 
 .halaman {
-    display: flex;
-    min-height: 100vh;
+    display: flex;                 /* panel kiri & kanan berdampingan */
+    height: 100vh;                 /* ✏️ PAS setinggi layar (bukan min-height) -> halaman tidak bisa di-scroll */
+    overflow: hidden;              /* ✏️ apa pun yang lebih, dipotong (tidak membuat scroll) */
 }
 
-/* ===== PANEL KIRI ===== */
+
+/* ===== BAGIAN B — PANEL KIRI BIRU + FOTO (DESKTOP) ===== */
 .panel-kiri {
-    flex: 1;
-    background: #1f3a5f;
+    flex: 1;                       /* lebar = setengah layar */
     color: #ffffff;
     padding: 40px 48px;
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    flex-direction: column;        /* isi tersusun dari atas ke bawah */
+    gap: 28px;                     /* jarak antar bagian (logo tidak menempel ke tulisan) */
+    overflow: hidden;              /* foto tidak bisa keluar dari panel */
+
+    /* ✏️ LATAR = 3 lapis. Yang ditulis PERTAMA berada PALING ATAS.
+       rgba(31, 58, 95, X) = biru #1f3a5f dengan kepekatan X (1 = penuh, 0 = tembus pandang) */
+    background:
+        /* Lapis 1: pudar dari KIRI & KANAN -> pinggir biru penuh, tengah tembus */
+        linear-gradient(
+            to right,
+            rgba(31, 58, 95, 1)  0%,       /* pinggir kiri: biru penuh */
+            rgba(31, 58, 95, 0)  30%,      /* 30% dari kiri: sudah tembus, foto terlihat */
+            rgba(31, 58, 95, 0)  70%,      /* sampai 70%: tetap tembus */
+            rgba(31, 58, 95, 1)  100%      /* pinggir kanan: biru penuh */
+        ),
+        /* Lapis 2: pudar dari ATAS ke BAWAH -> atas biru penuh (area tulisan), bawah foto jelas */
+        linear-gradient(
+            to bottom,
+            rgba(31, 58, 95, 1)    0%,     /* paling atas: biru penuh */
+            rgba(31, 58, 95, 1)    45%,    /* sampai 45% tinggi panel: masih biru penuh */
+            rgba(31, 58, 95, 0.6)  65%,    /* mulai memudar */
+            rgba(31, 58, 95, 0.1)  100%    /* paling bawah: foto paling jelas */
+        ),
+        /* Lapis 3: foto sekolah */
+        url('../img/sekolah.png');
+    background-size: cover;                /* foto memenuhi panel PAS sampai garis bawah, tidak gepeng */
+    background-position: center bottom;    /* bagian bawah foto ditempel ke garis bawah panel */
+    background-repeat: no-repeat;
+    background-color: #1f3a5f;             /* cadangan: kalau foto gagal dimuat, tetap biru */
 }
 
-.logo {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.logo-ikon {
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
+/* Logo */
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-ikon {                       /* kotak "SD" */
+    width: 40px; height: 40px; border-radius: 8px;
     background: rgba(255, 255, 255, 0.15);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px;
 }
-
-.logo-nama {
-    font-size: 20px;
-    font-weight: 800;
-}
-
+.logo-nama { font-size: 20px; font-weight: 800; }
 .logo-nama span,
-.sambutan h1 span {
-    color: #7fd1b9;
-}
+.sambutan h1 span { color: #7fd1b9; }   /* "007" dan "setiap siswa." hijau muda */
+.logo-sub { font-size: 9px; letter-spacing: 1.5px; opacity: 0.8; }
 
-.logo-sub {
-    font-size: 9px;
-    letter-spacing: 1.5px;
-    opacity: 0.8;
+/* Kalimat sambutan */
+.label-kecil {                     /* tulisan kecil huruf besar, mis. "SETIAP SISWA BERARTI." */
+    font-size: 10px; font-weight: 600; letter-spacing: 1.5px;
+    margin-bottom: 12px; opacity: 0.85;
 }
-
-.label-kecil {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 1.5px;
-    margin-bottom: 12px;
-    opacity: 0.85;
+.sambutan h1 {                     /* judul besar "Lebih dekat dengan ..." */
+    font-size: clamp(28px, 3.2vw, 40px);   /* ✏️ ukuran menyesuaikan layar: min 28px, maks 40px */
+    font-weight: 800; line-height: 1.2;
+    max-width: 380px; margin-bottom: 16px;
 }
-
-.sambutan h1 {
-    font-size: 40px;
-    font-weight: 800;
-    line-height: 1.2;
-    max-width: 360px;
-    margin-bottom: 20px;
-}
-
-.deskripsi {
-    font-size: 13px;
-    line-height: 1.7;
-    opacity: 0.85;
-}
-
-.ilustrasi-sementara {
-    height: 180px;
-    border: 2px dashed rgba(255, 255, 255, 0.3);
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    font-size: 13px;
-    opacity: 0.6;
-}
+.deskripsi { font-size: 13px; line-height: 1.7; opacity: 0.85; }
 
 .footer-kiri {
-    font-size: 10px;
-    opacity: 0.7;
+    font-size: 10px; opacity: 0.95;
+    margin-top: auto;                          /* selalu menempel di paling bawah panel */
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); /* bayangan tipis supaya terbaca di atas foto */
 }
 
-/* ===== PANEL KANAN ===== */
+
+/* ===== BAGIAN C — PANEL KANAN FORM (DESKTOP) ===== */
 .panel-kanan {
-    flex: 1;
-    background: #faf8f4;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    flex: 1;                       /* setengah layar */
+    background: #faf8f4;           /* krem muda */
+    display: flex; align-items: center; justify-content: center;   /* form di tengah */
     padding: 40px 24px;
+    overflow-y: auto;              /* ✏️ kalau layar sangat pendek, cukup panel ini yang di-scroll */
+}
+.kotak-form { width: 100%; max-width: 320px; }
+
+.label-kecil.hijau { color: #4b7a6d; opacity: 1; }
+.kotak-form h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+.subjudul { font-size: 12px; color: #8a9a95; margin-bottom: 24px; }
+
+.pesan-error {                     /* kotak merah "Username atau password salah" */
+    background: #fdecec; color: #b42318; border: 1px solid #f5c2c0;
+    border-radius: 8px; padding: 10px 12px; font-size: 12px; margin-bottom: 16px;
 }
 
-.kotak-form {
-    width: 100%;
-    max-width: 280px;
-}
-
-.label-kecil.hijau {
-    color: #4b7a6d;
-    opacity: 1;
-}
-
-.kotak-form h2 {
-    font-size: 22px;
-    font-weight: 800;
-    margin-bottom: 6px;
-}
-
-.subjudul {
-    font-size: 12px;
-    color: #8a9a95;
-    margin-bottom: 24px;
-}
-
-.pesan-error {
-    background: #fdecec;
-    color: #b42318;
-    border: 1px solid #f5c2c0;
-    border-radius: 8px;
-    padding: 10px 12px;
-    font-size: 12px;
-    margin-bottom: 16px;
-}
-
-label {
-    display: block;
-    font-size: 11px;
-    font-weight: 600;
-    margin-bottom: 6px;
-}
+label { display: block; font-size: 11px; font-weight: 600; margin-bottom: 6px; }
 
 input {
-    width: 100%;
-    padding: 10px 12px;
-    font-family: inherit;
-    font-size: 12px;
-    border: 1px solid #e2e2dc;
-    border-radius: 8px;
-    background: #ffffff;
+    width: 100%; padding: 10px 12px;
+    font-family: inherit; font-size: 13px;
+    border: 1px solid #e2e2dc; border-radius: 8px; background: #ffffff;
     margin-bottom: 16px;
 }
+input:focus { outline: none; border-color: #136f5e; }   /* garis hijau saat diklik */
 
-input:focus {
-    outline: none;
-    border-color: #136f5e;
-}
-
-.input-password {
-    position: relative;
-}
-
-.input-password input {
-    padding-right: 70px;
-}
-
+/* Kotak password + tombol "Lihat" di dalamnya */
+.input-password { position: relative; margin-bottom: 16px; }
+.input-password input { padding-right: 76px; margin-bottom: 0; }
 .tombol-mata {
-    position: absolute;
-    right: 8px;
-    top: 7px;
-    border: none;
-    background: none;
-    color: #8a9a95;
-    font-family: inherit;
-    font-size: 11px;
-    cursor: pointer;
+    position: absolute; right: 10px;
+    top: 50%; transform: translateY(-50%);   /* selalu pas di tengah kotak */
+    border: none; background: none; color: #8a9a95;
+    font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
 }
 
 .tombol-masuk {
-    width: 100%;
-    padding: 11px;
-    border: none;
-    border-radius: 8px;
-    background: #136f5e;
-    color: #ffffff;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    margin-top: 8px;
+    width: 100%; padding: 11px; margin-top: 8px;
+    border: none; border-radius: 8px; background: #136f5e; color: #ffffff;
+    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
+.tombol-masuk:hover { background: #0f5a4c; }
 
-.tombol-masuk:hover {
-    background: #0f5a4c;
-}
+.footer-kanan { text-align: center; font-size: 9px; color: #a5b0ac; margin-top: 32px; }
 
-.footer-kanan {
-    text-align: center;
-    font-size: 9px;
-    color: #a5b0ac;
-    margin-top: 32px;
-}
 
-/* ===== LAYAR HP ===== */
+/* =====================================================================
+   BAGIAN D — TAMPILAN HP (layar 768px ke bawah)
+   Semua aturan di dalam @media ini MENIMPA aturan desktop di atas
+   ===================================================================== */
 @media (max-width: 768px) {
+
+    /* D1. Susunan: panel biru di ATAS, form di BAWAH. Di HP halaman BOLEH di-scroll */
+    .halaman { flex-direction: column; height: auto; min-height: 100vh; overflow: visible; }
+
+    /* D2. Panel biru jadi pita di atas. Foto tetap ada dengan gradasi lebih rapat */
     .panel-kiri {
-        display: none;
+        flex: none;                /* tinggi mengikuti isi */
+        padding: 28px 22px 48px;   /* bawah lebih tebal karena tertutup lengkungan form */
+        gap: 18px;
+        background:
+            linear-gradient(to right, rgba(31,58,95,1) 0%, rgba(31,58,95,0.2) 35%, rgba(31,58,95,0.2) 65%, rgba(31,58,95,1) 100%),
+            linear-gradient(to bottom, rgba(31,58,95,1) 0%, rgba(31,58,95,0.85) 55%, rgba(31,58,95,0.5) 100%),
+            url('../img/sekolah.png');
+        background-size: cover;
+        background-position: center 70%;
+        background-repeat: no-repeat;
     }
+    .sambutan h1 { font-size: 24px; max-width: none; margin-bottom: 8px; }
+    .deskripsi { font-size: 12px; }
+    .footer-kiri { display: none; }          /* footer kiri disembunyikan di HP */
+
+    /* D3. Form naik sedikit menutupi pita biru, sudut atas melengkung */
+    .panel-kanan {
+        flex: 1;
+        align-items: flex-start;   /* form mulai dari atas */
+        padding: 28px 22px 32px;
+        margin-top: -20px;
+        border-radius: 20px 20px 0 0;
+        position: relative;        /* supaya tampil DI ATAS pita biru */
+        overflow: visible;
+    }
+    .kotak-form { max-width: 420px; }
+    .label-kecil.hijau { display: none; }   /* "SELAMAT DATANG" sudah ada di pita biru */
+
+    /* D4. Kotak isian & tombol lebih besar, mudah disentuh jari */
+    label { font-size: 13px; }
+    input { font-size: 16px; padding: 13px 14px; }   /* 16px = HP tidak otomatis zoom saat mengetik */
+    .tombol-mata { font-size: 13px; }
+    .tombol-masuk { font-size: 15px; padding: 14px; }
+    .footer-kanan { font-size: 10px; }
 }
