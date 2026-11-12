@@ -1,5 +1,6 @@
 # =====================================================================
 # 🆕 BARU (Kajol) - Isi lonceng notifikasi untuk ADMIN dan GURU
+# ✏️ DIUBAH (Revisi): kalimat notifikasi dipersingkat
 #
 # Notifikasi TIDAK disimpan di database. Setiap kali halaman dibuka,
 # isinya dihitung ulang dari data absensi yang sudah ada:
@@ -123,7 +124,7 @@ def notifikasi_nilai_guru(user, periode):
         daftar.append(notif(
             'nilai-kosong-' + '-'.join(kosong), 'journal-plus', 'biru',
             f'{len(kosong)} mapel belum ada nilai sama sekali',
-            ringkas(kosong) + '. Yuk mulai input nilai sumatif.',
+            ringkas(kosong) + '.',                                    # ✏️ DIUBAH (Revisi)
             reverse('input_nilai'),
         ))
     return daftar
@@ -211,7 +212,7 @@ def notifikasi_admin(hari_ini, sekarang):
         daftar.append(notif(
             f'selesai-{s.pk}', 'check-circle', 'hijau',
             f'Kelas {s.kelas.nama} selesai absen',
-            'Absensi hari ini sudah disimpan permanen.',
+            'Absensi hari ini tersimpan.',                            # ✏️ DIUBAH (Revisi)
             reverse('detail_absensi', args=[s.pk]),
             timezone.localtime(s.diubah_pada).strftime('%H.%M'),
         ))
@@ -234,14 +235,14 @@ def notifikasi_guru(user, hari_ini):
                 daftar.append(notif(
                     f'belum-{kelas.pk}-{hari_ini}', 'alarm', 'kuning',
                     f'Absen Kelas {kelas.nama} hari ini belum diisi',
-                    'Yuk isi sekarang, cukup beberapa klik.',
+                    'Klik untuk mengisi.',                            # ✏️ DIUBAH (Revisi)
                     alamat_absensi(kelas, hari_ini),
                 ))
             elif sesi.status == SesiAbsensi.Status.DRAFT:
                 daftar.append(notif(
                     f'draft-{sesi.pk}', 'pencil-square', 'kuning',
                     f'Absen Kelas {kelas.nama} hari ini masih Draft',
-                    'Jangan lupa Konfirmasi dan Simpan Permanen.',
+                    'Belum disimpan permanen.',                       # ✏️ DIUBAH (Revisi)
                     alamat_absensi(kelas, hari_ini, 2),
                 ))
 
@@ -254,7 +255,7 @@ def notifikasi_guru(user, hari_ini):
             daftar.append(notif(
                 f'draft-{s.pk}', 'clock-history', 'merah',
                 f'Absen {tanggal_indo(s.tanggal)} belum selesai',
-                f'Kelas {kelas.nama} masih Draft, belum disimpan permanen.',
+                f'Kelas {kelas.nama} masih Draft.',                   # ✏️ DIUBAH (Revisi)
                 alamat_absensi(kelas, s.tanggal, 2),
             ))
 
@@ -264,7 +265,7 @@ def notifikasi_guru(user, hari_ini):
             daftar.append(notif(
                 f'alpa-{a["siswa_id"]}-{hari_ini:%Y%m}-{a["jumlah"]}', 'exclamation-triangle', 'merah',
                 f'{a["siswa__nama_lengkap"]} sering alpa',
-                f'{a["jumlah"]} kali alpa bulan ini. Mungkin perlu dihubungi orang tuanya.',
+                f'{a["jumlah"]} kali alpa bulan ini.',                # ✏️ DIUBAH (Revisi)
                 f'{reverse("rekap_absensi")}?kelas={a["sesi__kelas_id"]}',
             ))
 
@@ -280,7 +281,7 @@ def notifikasi_guru(user, hari_ini):
         daftar.append(notif(
             f'libur-{libur_besok.pk}', 'calendar-heart', 'biru',
             f'Besok libur: {libur_besok.keterangan}',
-            f'Sampai {tanggal_indo(libur_besok.tanggal_selesai)}. Absensi tidak perlu diisi.',
+            f'Sampai {tanggal_indo(libur_besok.tanggal_selesai)}.',   # ✏️ DIUBAH (Revisi)
         ))
     return daftar
 

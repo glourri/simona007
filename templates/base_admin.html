@@ -36,11 +36,7 @@
             </div>
         </div>
 
-        {# Label ruang #}
-        <div class="sidebar-ruang">
-            <span>RUANG ADMIN</span>
-            <span class="lencana">Admin</span>
-        </div>
+        {# ❌ DIHAPUS (Kajol): label "RUANG ADMIN" + lencana "Admin" (peran sudah terlihat di kartu pengguna bawah) #}
 
         {# Daftar menu. Menu yang sedang dibuka diberi kelas "aktif" (warna hijau) #}
         <nav class="menu">
@@ -68,6 +64,10 @@
             </a>
             <a href="{% url 'rekap_sekolah' %}" class="menu-item {% if menu_aktif == 'rekap_nilai' %}aktif{% endif %}">
                 <i class="bi bi-journal-text"></i> Rekap Nilai Sekolah
+            </a>
+                        {# 🆕 BARU (Kajol, Tahap 3): semua unduhan absen & nilai ada di sini #}
+            <a href="{% url 'laporan' %}" class="menu-item {% if menu_aktif == 'laporan' %}aktif{% endif %}">
+                <i class="bi bi-download"></i> Laporan
             </a>
             {# ✏️ (Lulu) Pengaturan: sekarang sudah tersambung ke halamannya #}
             <a href="{% url 'pengaturan' %}" class="menu-item {% if menu_aktif == 'pengaturan' %}aktif{% endif %}">
@@ -111,8 +111,9 @@
         <header class="topbar">
             {# Tombol garis tiga: hanya tampil di HP, untuk membuka sidebar #}
             <button type="button" class="tombol-menu" onclick="bukaSidebar()" aria-label="Buka menu"><i class="bi bi-list"></i></button>
+            {# ✏️ DIUBAH (Kajol): tulisan "Ruang Admin /" dihapus, cukup nama halaman #}
             <div class="remah-roti">
-                Ruang Admin <span>/</span> <strong>{% block remah_roti %}{% endblock %}</strong>
+                <strong>{% block remah_roti %}{% endblock %}</strong>
             </div>
             <div class="topbar-kanan">
                 {% if periode_aktif %}
@@ -153,4 +154,4 @@
 {# JANGAN DIHAPUS: tanpa ini pop-up dan grafik mati #}
 {% block script %}{% endblock %}
 </body>
-</html>
+</html>

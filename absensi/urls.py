@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_admin
+from . import laporan, views, views_admin
 
 urlpatterns = [
     # ----- Sisi GURU (sudah ada) -----
@@ -13,4 +13,7 @@ urlpatterns = [
     path('absensi/monitoring/', views_admin.monitoring_kehadiran, name='monitoring_kehadiran'),
     path('absensi/rekap-kehadiran/', views_admin.rekap_kehadiran, name='rekap_kehadiran'),
     path('absensi/detail/<int:pk>/', views_admin.detail_absensi, name='detail_absensi'),
+
+    # ----- 🆕 BARU (Tahap 3): Laporan, dipakai guru & admin -----
+    path('laporan/', laporan.laporan, name='laporan'),
 ]

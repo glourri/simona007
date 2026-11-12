@@ -40,6 +40,7 @@
         {% url 'rekap_absensi' as u_rekap_absensi %}
         {% url 'input_nilai' as u_input %}
         {% url 'rekap_nilai' as u_rekap %}
+        {% url 'laporan' as u_laporan %}{# 🆕 BARU (Kajol, Tahap 3) #}
         {% url 'profil' as u_profil %}
 
         <nav class="menu">
@@ -48,6 +49,8 @@
             <a href="{{ u_rekap_absensi }}" class="{% if request.path == u_rekap_absensi %}aktif{% endif %}"><i class="bi bi-bar-chart"></i> Riwayat &amp; Rekap Absensi</a>
             <a href="{{ u_input }}" class="{% if request.path == u_input %}aktif{% endif %}"><i class="bi bi-pencil"></i> Input Nilai</a>
             <a href="{{ u_rekap }}" class="{% if request.path == u_rekap %}aktif{% endif %}"><i class="bi bi-journal-text"></i> Rekap &amp; Riwayat Nilai</a>
+            {# 🆕 BARU (Kajol, Tahap 3): semua unduhan absen & nilai ada di sini #}
+            <a href="{{ u_laporan }}" class="{% if request.path == u_laporan %}aktif{% endif %}"><i class="bi bi-download"></i> Laporan</a>
             <a href="{{ u_profil }}" class="{% if request.path == u_profil %}aktif{% endif %}"><i class="bi bi-person"></i> Profil Saya</a>
         </nav>
 

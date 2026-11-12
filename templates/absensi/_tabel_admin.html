@@ -1,12 +1,14 @@
-{# 🆕 BARU (Kajol) - Potongan tabel yang DIPAKAI BERSAMA oleh Monitoring & Rekap Kehadiran #}
-{# Isi: (1) Rekap Kehadiran per Siswa + tombol Excel, (2) Riwayat per Pertemuan #}
+{# 🆕 BARU (Kajol) - Potongan tabel untuk halaman Rekap Kehadiran (admin) #}
+{# Isi: (1) Rekap Kehadiran per Siswa, (2) Riwayat per Pertemuan #}
+{# ✏️ DIUBAH (Revisi Tahap 2): tombol Excel dipindah ke menu Laporan #}
+{# 🆕 BARU (Revisi Tahap 4): nama siswa bisa diklik -> pop-up tanggal-tanggal dia tidak hadir #}
 
 {# ========== 1. REKAP KEHADIRAN PER SISWA ========== #}
 <section class="dash-kartu dash-kartu-tabel adm-jarak">
     <div class="dash-kepala adm-kepala-tabel">
         <div>
             <h3>Rekap Kehadiran per Siswa</h3>
-            <p>Dihitung dari absen yang sudah <strong>Selesai</strong> · {{ baris|length }} siswa</p>
+            <p>Dihitung dari absen yang sudah <strong>Selesai</strong> · {{ baris|length }} siswa · klik nama untuk melihat tanggal tidak hadir</p>
         </div>
         <div class="adm-aksi">
             {# Kotak cari: menyaring baris tabel langsung di layar, tanpa memuat ulang halaman #}
@@ -14,7 +16,6 @@
                 <i class="bi bi-search"></i>
                 <input type="search" id="cari-siswa" placeholder="Cari nama siswa…" autocomplete="off">
             </label>
-            <a class="adm-tombol-putih" href="{{ link_excel }}"><i class="bi bi-download"></i> Excel</a>
         </div>
     </div>
     <div class="dash-gulir adm-gulir-tinggi">
@@ -30,7 +31,13 @@
             <tbody id="tabel-siswa">
                 {% for b in baris %}
                     <tr data-nama="{{ b.siswa.nama_lengkap|lower }}">
-                        <td><strong class="adm-nama">{{ b.siswa.nama_lengkap }}</strong><span class="adm-nis">NIS {{ b.siswa.nis }}</span></td>
+                        <td>
+                            {# 🆕 Nama = tombol. data-* dibaca JavaScript untuk mengisi pop-up #}
+                            <button type="button" class="adm-nama adm-nama-klik" data-id="{{ b.siswa.id }}"
+                                    data-nama="{{ b.siswa.nama_lengkap }}" data-kelas="{{ b.siswa.kelas.nama }}"
+                                    onclick="bukaRiwayatSiswa(this)">{{ b.siswa.nama_lengkap }}</button>
+                            <span class="adm-nis">NIS {{ b.siswa.nis }}</span>
+                        </td>
                         <td><span class="dash-chip">{{ b.siswa.kelas.nama }}</span></td>
                         <td class="tengah angka-h">{{ b.H }}</td>
                         <td class="tengah angka-s">{{ b.S }}</td>
@@ -97,6 +104,21 @@
     </div>
 </section>
 
+{# ========== 🆕 BARU (Revisi Tahap 4): POP-UP RIWAYAT PER SISWA ========== #}
+<dialog id="popup-riwayat" class="adm-popup">
+    <div class="adm-popup-kepala">
+        <div>
+            <h3 id="riwayat-nama">Nama siswa</h3>
+            <p id="riwayat-sub">Kelas · rentang</p>
+        </div>
+        <button type="button" class="adm-popup-tutup" onclick="this.closest('dialog').close()" aria-label="Tutup">&times;</button>
+    </div>
+    <ul id="riwayat-isi" class="adm-popup-daftar"></ul>
+</dialog>
+
+{# Data tanggal tidak hadir semua siswa, dikirim dari views_admin.py (tanggal_tidak_hadir) #}
+{{ tidak_hadir|json_script:"data-tidak-hadir" }}
+
 {# Skrip kotak cari: sembunyikan baris yang namanya tidak cocok dengan ketikan #}
 <script>
     document.getElementById('cari-siswa').addEventListener('input', function () {
@@ -109,4 +131,31 @@
         });
         document.getElementById('cari-kosong').hidden = tampil > 0 || kata === '';
     });
+
+    // 🆕 Pop-up riwayat per siswa: ambil daftar tanggal siswa itu, lalu tampilkan
+    const dataTidakHadir = JSON.parse(document.getElementById('data-tidak-hadir').textContent);
+    function bukaRiwayatSiswa(tombol) {
+        const daftar = dataTidakHadir[tombol.dataset.id] || [];
+        document.getElementById('riwayat-nama').textContent = tombol.dataset.nama;
+        document.getElementById('riwayat-sub').textContent =
+            'Kelas ' + tombol.dataset.kelas + ' · {{ rentang_pendek|escapejs }} · ' + daftar.length + ' hari tidak hadir';
+
+        const isi = document.getElementById('riwayat-isi');
+        isi.innerHTML = '';
+        if (daftar.length === 0) {
+            isi.innerHTML = '<li class="adm-popup-kosong">Selalu hadir pada rentang tanggal ini.</li>';
+        }
+        daftar.forEach(function (d) {
+            // textContent (bukan innerHTML) supaya aman dari teks aneh
+            const li = document.createElement('li');
+            const tanggal = document.createElement('span');
+            tanggal.textContent = d.tanggal;
+            const status = document.createElement('span');
+            status.className = 'adm-popup-status kode-' + d.kode;      // warna: S biru, I hijau, A merah
+            status.textContent = d.status;
+            li.append(tanggal, status);
+            isi.appendChild(li);
+        });
+        document.getElementById('popup-riwayat').showModal();
+    }
 </script>

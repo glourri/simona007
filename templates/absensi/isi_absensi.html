@@ -6,12 +6,11 @@
 {% block css %}<link rel="stylesheet" href="{% static 'css/absensi.css' %}">{% endblock %}
 
 {% block konten %}
+{# ✏️ DIUBAH (Revisi): kalimat pembuka & label sekolah dihapus, cukup judul #}
 <div class="abs-kepala">
     <div>
         <h1>Isi Absensi</h1>
-        <p>Catat kehadiran siswa dengan mudah, cepat, dan akurat.</p>
     </div>
-    <span class="abs-sekolah"><i class="bi bi-building"></i> SDN 007 Loa Janan</span>
 </div>
 
 {# ===== STEPPER: tiap langkah bisa "selesai" (centang) ===== #}
@@ -35,8 +34,7 @@
 {% if langkah == 1 %}
 {# ================= LANGKAH 1: pilih kelas & tanggal ================= #}
 <div class="abs-panel">
-    <h2>Mulai absensi hari ini</h2>
-    <p class="abs-sub">Pilih kelas dan tanggal. Daftar siswa akan tampil otomatis.</p>
+    <h2>Pilih kelas dan tanggal</h2>
 
     <form method="get">
         <div class="abs-isian-grid">
@@ -129,7 +127,7 @@
                     {% for kode, label in pilihan_status %}
                         <button type="button" data-status="{{ kode }}" data-label="{{ label }}"
                                 class="abs-tombol abs-{{ kode|lower }}{% if b.status == kode %} aktif{% endif %}">
-                            <i class="bi {% if kode == 'H' %}bi-check-lg{% elif kode == 'S' %}bi-heart{% elif kode == 'I' %}bi-info-circle{% else %}bi-x-lg{% endif %}"></i>
+                            {# ✏️ DIUBAH (Revisi): ikon dihapus, cukup tulisan #}
                             <span>{{ label }}</span>
                         </button>
                     {% endfor %}
@@ -154,10 +152,8 @@
 <div class="abs-ringkas-grid">
     {% for r in ringkasan %}
         <div class="abs-kartu-ringkas">
-            <span class="abs-pil abs-pil-{{ r.kode }}">
-                <i class="bi {% if r.kode == 'H' %}bi-check-lg{% elif r.kode == 'S' %}bi-heart{% elif r.kode == 'I' %}bi-info-circle{% else %}bi-x-lg{% endif %}"></i>
-                {{ r.label }}
-            </span>
+            {# ✏️ DIUBAH (Revisi): ikon dihapus #}
+            <span class="abs-pil abs-pil-{{ r.kode }}">{{ r.label }}</span>
             <div class="abs-angka">{{ r.jumlah }} <small>siswa</small></div>
         </div>
     {% endfor %}
@@ -167,9 +163,7 @@
     <h2>Periksa sebelum menyimpan</h2>
     <p class="abs-sub">Kelas {{ kelas.nama }} · {{ tanggal|date:"j F Y" }}</p>
 
-    <div class="abs-info abs-info-sukses">
-        <i class="bi bi-check-lg"></i> Semua siswa sudah diisi. Data siap disimpan permanen.
-    </div>
+    <div class="abs-info abs-info-sukses">Semua siswa sudah diisi.</div>
 
     <div class="abs-daftar-periksa">
         {% for b in baris %}
@@ -189,22 +183,6 @@
         <a class="abs-tombol-garis" href="?kelas={{ kelas.pk }}&tanggal={{ tanggal|date:'Y-m-d' }}&langkah=2">Kembali ke Daftar Siswa</a>
         <button type="submit" class="abs-tombol-utama"><i class="bi bi-check-lg"></i> Simpan Permanen</button>
     </form>
-</div>
-
-{% else %}
-{# ================= LAYAR SELESAI ================= #}
-<div class="abs-panel abs-sukses">
-    <div class="abs-sukses-ikon"><i class="bi bi-check-lg"></i></div>
-    <h2>Absensi berhasil disimpan!</h2>
-    <p class="abs-sub">
-        Absensi kelas {{ kelas.nama }} pada {{ tanggal|date:"j F Y" }} telah tersimpan permanen.<br>
-        Data sudah masuk ke rekap kehadiran.
-    </p>
-    <div class="abs-sukses-tombol">
-        {# DIUBAH (Langkah E): sekarang ke halaman rekap asli #}
-        <a class="abs-tombol-utama" href="{% url 'rekap_absensi' %}?kelas={{ kelas.pk }}"><i class="bi bi-bar-chart"></i> Lihat Rekap Absensi</a>
-        <a class="abs-tombol-garis" href="{% url 'isi_absensi' %}">Isi Absensi Lainnya</a>
-    </div>
 </div>
 {% endif %}
 {% endblock %}

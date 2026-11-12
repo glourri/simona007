@@ -28,15 +28,10 @@
     <div><span>Diisi oleh</span><strong>{{ sesi.diisi_oleh.nama_lengkap|default:"–" }}</strong></div>
     <div><span>Terakhir diubah</span><strong>{{ sesi.diubah_pada|date:"j F Y, H.i" }}</strong></div>
     <div><span>Persentase hadir</span><strong>{% if persen is not None %}{{ persen|floatformat:1 }}%{% else %}–{% endif %}</strong></div>
-</section>
-
-<section class="adm-empat">
-    {% for k in kartu %}
-        <div class="dash-kartu">
-            <span class="adm-status {{ k.kode }}"><i class="bi bi-{{ k.ikon }}"></i> {{ k.label }}</span>
-            <div class="adm-angka">{{ k.jumlah }} <small>siswa</small></div>
-        </div>
-    {% endfor %}
+    {# ✏️ DIUBAH (Revisi Tahap 2): 4 kartu H/S/I/A diganti satu baris jumlah #}
+    <div><span>Jumlah</span>
+        <strong><span class="angka-h">{{ jumlah.H }} hadir</span> · <span class="angka-s">{{ jumlah.S }} sakit</span> · <span class="angka-i">{{ jumlah.I }} izin</span> · <span class="angka-a">{{ jumlah.A }} alpa</span></strong>
+    </div>
 </section>
 
 {% if belum_diisi %}
@@ -61,10 +56,10 @@
                         <td><strong class="adm-nama">{{ d.siswa.nama_lengkap }}</strong></td>
                         <td>{{ d.siswa.nis }}</td>
                         <td>
-                            {% if d.status == 'H' %}<span class="adm-status hadir"><i class="bi bi-check-lg"></i> Hadir</span>
-                            {% elif d.status == 'S' %}<span class="adm-status sakit"><i class="bi bi-heart"></i> Sakit</span>
-                            {% elif d.status == 'I' %}<span class="adm-status izin"><i class="bi bi-info-circle"></i> Izin</span>
-                            {% elif d.status == 'A' %}<span class="adm-status alpa"><i class="bi bi-x-lg"></i> Alpa</span>
+                            {% if d.status == 'H' %}<span class="adm-status hadir">Hadir</span>
+                            {% elif d.status == 'S' %}<span class="adm-status sakit">Sakit</span>
+                            {% elif d.status == 'I' %}<span class="adm-status izin">Izin</span>
+                            {% elif d.status == 'A' %}<span class="adm-status alpa">Alpa</span>
                             {% else %}<span class="adm-status kosong">Belum diisi</span>{% endif %}
                         </td>
                     </tr>

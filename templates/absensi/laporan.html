@@ -1,0 +1,93 @@
+{% extends kerangka %}
+{% load static %}
+{# 🆕 BARU (Kajol) - Menu LAPORAN: satu tempat untuk semua unduhan (guru & admin) #}
+{# "kerangka" diisi dari views: base_admin.html untuk admin, base_guru.html untuk guru #}
+
+{# Judul tab & remah roti: base_admin pakai title/remah_roti, base_guru pakai judul/breadcrumb #}
+{% block title %}Laporan{% endblock %}
+{% block remah_roti %}Laporan{% endblock %}
+{% block judul %}Laporan{% endblock %}
+{% block breadcrumb %}Laporan{% endblock %}
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/absensi_admin.css' %}">
+{# ✏️ DIUBAH: gaya tombol unduh ditulis langsung di sini supaya pasti terbaca #}
+<style>
+    /* Wadah 2 tombol: diberi jarak dari kotak pilihan di atasnya */
+    .lap-tombol { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1px solid #efede6; }
+    /* Dua tombol unduh: ukuran & huruf SAMA, beda warna saja */
+    .lap-unduh {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        height: 44px; padding: 0 20px; border-radius: 8px; cursor: pointer;
+        font-family: inherit; font-size: 13px; font-weight: 700;   /* ikut font Plus Jakarta Sans */
+        border: 1px solid #0f766e; background: #ffffff; color: #0f766e;
+    }
+    .lap-unduh:hover { background: #eef6f2; }
+    .lap-unduh.utama { background: #0f766e; color: #ffffff; }   /* tombol utama: hijau penuh */
+    .lap-unduh.utama:hover { background: #115e59; }
+</style>
+{% endblock %}
+
+{% block konten %}
+<div class="kepala-halaman judul-halaman">
+    <div>
+        <h1>Laporan</h1>
+    </div>
+</div>
+
+{# ========== LAPORAN KEHADIRAN (format buku absen) ========== #}
+<section class="dash-kartu">
+    <div class="dash-kepala">
+        <div>
+            <h3>Laporan Kehadiran</h3>
+            <p>Format buku absen: H, S, I, A, M (Minggu), Libur</p>
+        </div>
+        <span class="dash-ikon-kotak"><i class="bi bi-file-earmark-spreadsheet"></i></span>
+    </div>
+
+    {% if not kelas %}
+        <p class="dash-kosong">Belum ada kelas. {% if user.peran == 'guru' %}Anda belum terdaftar sebagai wali kelas.{% endif %}</p>
+    {% else %}
+    <form method="get">
+        <div class="adm-filter">
+            <div>
+                <label for="f-kelas">Kelas</label>
+                <select id="f-kelas" name="kelas">
+                    {% for k in daftar_kelas %}
+                        <option value="{{ k.pk }}" {% if k.pk == kelas.pk %}selected{% endif %}>Kelas {{ k.nama }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="f-semester">Semester</label>
+                {# Ganti semester -> halaman dimuat ulang supaya pilihan bulannya ikut berganti #}
+                <select id="f-semester" name="semester" onchange="this.form.submit()">
+                    {% for p in semua_periode %}
+                        <option value="{{ p.pk }}" {% if periode_dipilih and p.pk == periode_dipilih.pk %}selected{% endif %}>
+                            {{ p.get_semester_display }} · {{ p.tahun_ajaran }}{% if p.aktif %} (aktif){% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="f-bulan">Bulan</label>
+                <select id="f-bulan" name="bulan">
+                    {% for b in pilihan_bulan %}
+                        <option value="{{ b.nilai }}" {% if b.nilai == bulan_dipilih %}selected{% endif %}>{{ b.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        {# Kedua tombol pakai gaya yang sama (ukuran & huruf seragam), beda warna saja #}
+        <div class="lap-tombol">
+            <button type="submit" name="unduh" value="bulan" class="lap-unduh utama">
+                <i class="bi bi-download"></i> Unduh 1 Bulan
+            </button>
+            <button type="submit" name="unduh" value="semester" class="lap-unduh">
+                <i class="bi bi-download"></i> Unduh 1 Semester (6 bulan)
+            </button>
+        </div>
+    </form>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,17 +1,18 @@
 {% extends 'base_guru.html' %}
 {% load static %}
+{# Halaman GURU: Riwayat & Rekap Absensi kelas perwalian #}
+{# ⚠️ Jangan ketuker dengan rekap_kehadiran.html (itu halaman ADMIN) #}
 
 {% block judul %}Riwayat & Rekap Absensi{% endblock %}
 {% block breadcrumb %}Riwayat &amp; Rekap Absensi{% endblock %}
 {% block css %}<link rel="stylesheet" href="{% static 'css/absensi.css' %}">{% endblock %}
 
 {% block konten %}
+{# ✏️ DIUBAH (Revisi): kalimat pembuka & label sekolah dihapus #}
 <div class="abs-kepala">
     <div>
         <h1>Riwayat &amp; Rekap Absensi</h1>
-        <p>Setiap kehadiran adalah bagian dari perjalanan belajar.</p>
     </div>
-    <span class="abs-sekolah"><i class="bi bi-building"></i> SDN 007 Loa Janan</span>
 </div>
 
 {% if pesan_blokir %}
@@ -44,19 +45,6 @@
     </div>
 </form>
 
-{# ===== 4 KARTU TOTAL ===== #}
-<div class="abs-ringkas-grid">
-    {% for r in ringkasan %}
-        <div class="abs-kartu-ringkas">
-            <span class="abs-pil abs-pil-{{ r.kode }}">
-                <i class="bi {% if r.kode == 'H' %}bi-check-lg{% elif r.kode == 'S' %}bi-heart{% elif r.kode == 'I' %}bi-info-circle{% else %}bi-x-lg{% endif %}"></i>
-                {{ r.label }}
-            </span>
-            <div class="abs-angka">{{ r.jumlah }} <small>catatan</small></div>
-        </div>
-    {% endfor %}
-</div>
-
 {# ===== REKAP PER SISWA ===== #}
 <div class="abs-panel abs-panel-tabel abs-rekap-panel">
     <div class="abs-panel-kepala">
@@ -64,10 +52,7 @@
             <h2>Rekap Kehadiran per Siswa</h2>
             <p class="abs-sub">{{ label_periode }} · {{ jumlah_hari }} hari absen selesai</p>
         </div>
-        {# Tombol Excel: alamat yang sama + unduh=excel #}
-        <a class="abs-tombol-garis" href="?kelas={{ kelas.pk }}&periode={{ periode_dipilih }}&unduh=excel">
-            <i class="bi bi-download"></i> Excel
-        </a>
+        {# ✏️ DIUBAH (Revisi): tombol Excel dipindah ke menu Laporan #}
     </div>
     <div class="abs-gulir">
         <table class="abs-tabel-rekap">
