@@ -9,9 +9,12 @@
     {# Font dan ikon (sama dengan yang dipakai layout admin Kajol) #}
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-       <link rel="stylesheet" href="{% static 'css/guru.css' %}?v=10">
+    {# ?v=angka -> naikkan setiap kali file CSS diubah, supaya browser mengambil versi baru #}
+    <link rel="stylesheet" href="{% static 'css/guru.css' %}?v=12">
     {# 🆕 BARU (Kajol) Tampilan lonceng notifikasi #}
     <link rel="stylesheet" href="{% static 'css/lonceng.css' %}">
+    {# 🆕 (Lulu) Tampilan pop-up tengah #}
+    <link rel="stylesheet" href="{% static 'css/popup.css' %}?v=1">
     {# DIUBAH (Kajol): lubang untuk CSS tambahan per halaman #}
     {% block css %}{% endblock %}
 </head>
@@ -29,8 +32,6 @@
             </div>
         </a>
 
-       
-
         {# Alamat tiap menu disimpan dulu ke variabel (as ...), lalu dibandingkan dengan alamat halaman sekarang #}
         {% url 'dashboard_guru' as u_dashboard %}
         {# DIUBAH (Kajol): Isi Absensi sekarang ke halaman asli, bukan "segera hadir" #}
@@ -47,7 +48,6 @@
             <a href="{{ u_isi_absensi }}" class="{% if request.path == u_isi_absensi %}aktif{% endif %}"><i class="bi bi-calendar-check"></i> Isi Absensi</a>
             <a href="{{ u_rekap_absensi }}" class="{% if request.path == u_rekap_absensi %}aktif{% endif %}"><i class="bi bi-bar-chart"></i> Riwayat &amp; Rekap Absensi</a>
             <a href="{{ u_input }}" class="{% if request.path == u_input %}aktif{% endif %}"><i class="bi bi-pencil"></i> Input Nilai</a>
-            {# ✏️ (Lulu) Menu Nilai Rapor DIHAPUS: isinya sudah digabung ke Rekap & Riwayat Nilai #}
             <a href="{{ u_rekap }}" class="{% if request.path == u_rekap %}aktif{% endif %}"><i class="bi bi-journal-text"></i> Rekap &amp; Riwayat Nilai</a>
             {# 🆕 BARU (Kajol, Tahap 3): semua unduhan absen & nilai ada di sini #}
             <a href="{{ u_laporan }}" class="{% if request.path == u_laporan %}aktif{% endif %}"><i class="bi bi-download"></i> Laporan</a>
@@ -89,11 +89,10 @@
     {# ================= AREA KANAN ================= #}
     <div class="area-kanan">
         <header class="topbar">
-            {# 🆕 (Lulu) topbar-kiri = wadah tombol ☰, tombol ←, dan breadcrumb supaya berjajar rapi #}
+            {# topbar-kiri = wadah tombol ☰, tombol ←, dan breadcrumb supaya berjajar rapi #}
             <div class="topbar-kiri">
-                {# Tombol garis tiga (hamburger): hanya tampil di HP, untuk membuka sidebar #}
                 <button type="button" class="tombol-menu" onclick="bukaSidebar()" aria-label="Buka menu"><i class="bi bi-list"></i></button>
-                {# 🆕 (Lulu) Tombol kembali: tidak muncul di Dashboard (halaman awal) #}
+                {# Tombol kembali: tidak muncul di Dashboard (halaman awal) #}
                 {% if request.path != u_dashboard %}
                     <button type="button" class="tombol-kembali" onclick="kembali()" aria-label="Kembali" title="Kembali"><i class="bi bi-arrow-left"></i></button>
                 {% endif %}
@@ -113,7 +112,7 @@
     </div>
 </div>
 
-{# ================= 🆕 (Lulu) MENU BAWAH: hanya tampil di HP (diatur guru.css BAGIAN 17) ================= #}
+{# ================= MENU BAWAH: hanya tampil di HP (diatur guru.css BAGIAN 17) ================= #}
 <nav class="menu-bawah">
     <a href="{{ u_dashboard }}" class="{% if request.path == u_dashboard %}aktif{% endif %}"><i class="bi bi-house"></i><span>Beranda</span></a>
     <a href="{{ u_isi_absensi }}" class="{% if request.path == u_isi_absensi %}aktif{% endif %}"><i class="bi bi-calendar-check"></i><span>Absensi</span></a>
@@ -122,14 +121,9 @@
     <a href="{{ u_profil }}" class="{% if request.path == u_profil %}aktif{% endif %}"><i class="bi bi-person"></i><span>Profil</span></a>
 </nav>
 
-{# ================= POP-UP PESAN (toast), dipakai semua halaman guru ================= #}
-<div id="wadah-toast">
-    {% for pesan in messages %}
-        <div class="toast toast-{{ pesan.tags }}">
-            <span>{{ pesan }}</span>
-            <button type="button" class="tutup-toast" onclick="this.parentElement.remove()">&times;</button>
-        </div>
-    {% endfor %}
+{# ✏️ (Lulu) PESAN DARI DJANGO: disembunyikan (hidden), dibaca popup.js lalu ditampilkan di tengah layar #}
+<div id="data-pesan" hidden>
+    {% for pesan in messages %}<div data-jenis="{{ pesan.tags }}">{{ pesan }}</div>{% endfor %}
 </div>
 
 <script>
@@ -143,8 +137,7 @@
         document.getElementById('lapisan').classList.remove('terbuka');
     }
 
-    // 🆕 (Lulu) Tombol kembali: balik ke halaman sebelumnya di web ini.
-    // Kalau halaman ini dibuka langsung (tidak ada halaman sebelumnya dari SIMONA) -> ke Dashboard
+    // Tombol kembali: ke halaman sebelumnya di web ini. Kalau tidak ada -> ke Dashboard
     function kembali() {
         const dariSini = document.referrer && new URL(document.referrer).origin === location.origin;
         if (dariSini) {
@@ -154,34 +147,15 @@
         }
     }
 
-    // buat pop up baru lewat JavaScript buat tombol yang belum berfungsi
-    function tampilkanToast(teks, jenis){
-        const toast = document.createElement('div');
-        toast.className = 'toast toast-' + jenis;
-        toast.innerHTML = '<span></span><button type="button" class="tutup-toast">&times;</button>';
-        toast.querySelector('span').textContent = teks;
-        toast.querySelector('button').onclick = function () { toast.remove(); };
-        document.getElementById('wadah-toast').appendChild(toast);
-        hilangkanNanti(toast);
-    }
-
-    //pop up hilang sendiri setelah 5 detik kecuali yang merah/error
-    function hilangkanNanti (toast){
-        if (toast.classList.contains('toast-error')) return;
-        setTimeout(function () {
-            toast.style.opacity = '0';
-            setTimeout(function () { toast.remove(); }, 500);
-        }, 5000);
-    }
-    document.querySelectorAll('.toast').forEach(hilangkanNanti);
-
-    // Semua tombol bertanda data-segera -> tampilkan pesan "segera hadir"
+    // Semua tombol bertanda data-segera -> tampilkan pesan "segera hadir" (pop-up tengah)
     document.querySelectorAll('[data-segera]').forEach(function (tombol) {
         tombol.addEventListener('click', function () {
-            tampilkanToast('Fitur ini sedang disiapkan dan segera hadir.', 'info');
+            tampilkanPesan('Fitur ini sedang disiapkan dan segera hadir.', 'info');
         });
     });
 </script>
+{# 🆕 (Lulu) Mesin pop-up tengah. Dimuat SEBELUM block script supaya halaman lain bisa memakainya #}
+<script src="{% static 'js/popup.js' %}?v=1"></script>
 {% block script %}{% endblock %}
 </body>
 </html>

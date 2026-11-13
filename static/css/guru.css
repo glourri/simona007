@@ -626,3 +626,22 @@ th.kolom-no, th.kolom-nama { z-index: 3; }
         font-size: 14px;
     }
 }
+
+/* =====================================================================
+   ✏️ BAGIAN 20 — PAKSA DUA TOMBOL BANNER WARNANYA SAMA
+   ".aksi-banner .tombol-..." (2 nama class) lebih kuat dari aturan lama yang cuma 1 nama class,
+   jadi aturan ini selalu menang walaupun masih ada sisa kode neon di atas.
+   ===================================================================== */
+.aksi-banner .tombol-neon,
+.aksi-banner .tombol-neon-garis {
+    background: var(--hijau-terang);   /* hijau SIMONA, sama dengan menu aktif */
+    color: #12332b;
+    border: none;
+    box-shadow: none;                  /* hilangkan efek menyala */
+    transform: none;
+}
+.aksi-banner .tombol-neon:hover,
+.aksi-banner .tombol-neon-garis:hover {
+    background: #4fae8f;               /* sedikit lebih gelap saat disorot mouse */
+    box-shadow: none;
+}
