@@ -7,7 +7,7 @@
     <title>Masuk - SIMONA 007</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+    <link rel="stylesheet" href="{% static 'css/login.css' %}?v=3">{# ✏️ ?v=3 = paksa browser ambil CSS terbaru #}
 </head>
 <body>
     <div class="halaman">
@@ -33,12 +33,22 @@
             </div>
 
             <!-- 3. Footer kiri (selalu di paling bawah panel) -->
-            <p class="footer-kiri">SDN 007 Loa Janan · Tahun ajaran 2025/2026</p>
+            {# ✏️ DIUBAH (Kajol): tahun ajaran diambil dari periode aktif, bukan ditulis mati #}
+            <p class="footer-kiri">SDN 007 Loa Janan{% if periode_aktif %} · Tahun ajaran {{ periode_aktif.tahun_ajaran }}{% endif %}</p>
         </section>
 
         <!-- ================= PANEL KANAN (form login) ================= -->
+        {# ✏️ DIUBAH (Kajol): form dibungkus kartu putih + hiasan latar, supaya panel kanan tidak kosong #}
         <section class="panel-kanan">
+            <span class="hiasan hiasan-1"></span>   {# lingkaran hijau buram, pojok kanan atas #}
+            <span class="hiasan hiasan-2"></span>   {# lingkaran biru buram, pojok kiri bawah #}
             <div class="kotak-form">
+                {# Lencana ikon gembok di atas judul #}
+                <div class="lencana-ikon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                    </svg>
+                </div>
                 <p class="label-kecil hijau">SELAMAT DATANG DI SIMONA 007</p>
                 <h2>Masuk ke akun Anda</h2>
 
@@ -61,11 +71,13 @@
                         <button type="button" class="tombol-mata" onclick="lihatPassword()">Lihat</button>
                     </div>
 
-                    <button type="submit" class="tombol-masuk">→ Masuk</button>
+                    {# ✏️ DIUBAH (Kajol): panah di tombol dihapus #}
+                    <button type="submit" class="tombol-masuk">Masuk</button>
                 </form>
 
-                <p class="footer-kanan">© 2026 SDN 007 Loa Janan. Belajar, tumbuh, bersama.</p>
             </div>
+            {# ✏️ DIUBAH (Kajol): footer dipindah ke luar kartu, menempel di bawah panel #}
+            <p class="footer-kanan">© 2026 SDN 007 Loa Janan. Belajar, tumbuh, bersama.</p>
         </section>
 
     </div>
@@ -85,4 +97,4 @@
         }
     </script>
 </body>
-</html>
+</html>

@@ -1,14 +1,14 @@
 {# 🆕 BARU (Kajol) - Potongan tabel untuk halaman Rekap Kehadiran (admin) #}
 {# Isi: (1) Rekap Kehadiran per Siswa, (2) Riwayat per Pertemuan #}
 {# ✏️ DIUBAH (Revisi Tahap 2): tombol Excel dipindah ke menu Laporan #}
-{# 🆕 BARU (Revisi Tahap 4): nama siswa bisa diklik -> pop-up tanggal-tanggal dia tidak hadir #}
+{# 🆕 BARU (Revisi Tahap 4): tombol ⓘ di ujung baris -> pop-up tanggal-tanggal siswa tidak hadir #}
 
 {# ========== 1. REKAP KEHADIRAN PER SISWA ========== #}
 <section class="dash-kartu dash-kartu-tabel adm-jarak">
     <div class="dash-kepala adm-kepala-tabel">
         <div>
             <h3>Rekap Kehadiran per Siswa</h3>
-            <p>Dihitung dari absen yang sudah <strong>Selesai</strong> · {{ baris|length }} siswa · klik nama untuk melihat tanggal tidak hadir</p>
+            <p>Dihitung dari absen yang sudah <strong>Selesai</strong> · {{ baris|length }} siswa</p>
         </div>
         <div class="adm-aksi">
             {# Kotak cari: menyaring baris tabel langsung di layar, tanpa memuat ulang halaman #}
@@ -25,19 +25,13 @@
                     <th>Nama siswa</th><th>Kelas</th>
                     <th class="tengah">Hadir</th><th class="tengah">Sakit</th>
                     <th class="tengah">Izin</th><th class="tengah">Alpa</th>
-                    <th>Persentase hadir</th>
+                    <th>Persentase hadir</th><th class="tengah">Info</th>
                 </tr>
             </thead>
             <tbody id="tabel-siswa">
                 {% for b in baris %}
                     <tr data-nama="{{ b.siswa.nama_lengkap|lower }}">
-                        <td>
-                            {# 🆕 Nama = tombol. data-* dibaca JavaScript untuk mengisi pop-up #}
-                            <button type="button" class="adm-nama adm-nama-klik" data-id="{{ b.siswa.id }}"
-                                    data-nama="{{ b.siswa.nama_lengkap }}" data-kelas="{{ b.siswa.kelas.nama }}"
-                                    onclick="bukaRiwayatSiswa(this)">{{ b.siswa.nama_lengkap }}</button>
-                            <span class="adm-nis">NIS {{ b.siswa.nis }}</span>
-                        </td>
+                        <td><strong class="adm-nama">{{ b.siswa.nama_lengkap }}</strong><span class="adm-nis">NIS {{ b.siswa.nis }}</span></td>
                         <td><span class="dash-chip">{{ b.siswa.kelas.nama }}</span></td>
                         <td class="tengah angka-h">{{ b.H }}</td>
                         <td class="tengah angka-s">{{ b.S }}</td>
@@ -53,11 +47,19 @@
                                 <span class="teks-abu">Belum ada data</span>
                             {% endif %}
                         </td>
+                        {# 🆕 Tombol ⓘ: hanya muncul kalau siswa pernah tidak hadir (S/I/A) di rentang ini #}
+                        <td class="tengah">
+                            {% if b.S or b.I or b.A %}
+                                <button type="button" class="adm-info-tombol" title="Lihat tanggal tidak hadir"
+                                        data-id="{{ b.siswa.id }}" data-nama="{{ b.siswa.nama_lengkap }}" data-kelas="{{ b.siswa.kelas.nama }}"
+                                        onclick="bukaRiwayatSiswa(this)"><i class="bi bi-info-circle"></i></button>
+                            {% endif %}
+                        </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="dash-kosong">Belum ada siswa di kelas yang dipilih.</td></tr>
+                    <tr><td colspan="8" class="dash-kosong">Belum ada siswa di kelas yang dipilih.</td></tr>
                 {% endfor %}
-                <tr id="cari-kosong" hidden><td colspan="7" class="dash-kosong">Nama siswa tidak ditemukan.</td></tr>
+                <tr id="cari-kosong" hidden><td colspan="8" class="dash-kosong">Nama siswa tidak ditemukan.</td></tr>
             </tbody>
         </table>
     </div>

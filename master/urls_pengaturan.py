@@ -16,4 +16,7 @@ urlpatterns = [
     path('pengaturan/periode/<int:pk>/aktifkan/', v.periode_aktifkan, name='periode_aktifkan'),
     path('pengaturan/periode/<int:pk>/hapus/', v.periode_hapus, name='periode_hapus'),
     path('pengaturan/periode/<int:pk>/salin-jadwal/', v.salin_jadwal, name='salin_jadwal'),
-]
+    # 🆕 BARU (Kajol): hari libur
+    path('pengaturan/libur/simpan/', v.libur_simpan, name='libur_simpan'),
+    path('pengaturan/libur/<int:pk>/hapus/', v.libur_hapus, name='libur_hapus'),
+]

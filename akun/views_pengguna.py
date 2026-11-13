@@ -42,6 +42,13 @@ def kelola_pengguna(request):
     q = request.GET.get('q', '').strip()
     peran = request.GET.get('peran', '')
     daftar = User.objects.order_by('-is_active', 'peran', 'nama_lengkap')   # yang aktif di atas
+
+    # ✏️ DIUBAH (Kajol): angka kecil di samping tab Semua / Guru / Administrator
+    jumlah = {
+        'semua': User.objects.count(),
+        'guru': User.objects.filter(peran='guru').count(),
+        'admin': User.objects.filter(peran='admin').count(),
+    }
     if q:
         daftar = daftar.filter(Q(nama_lengkap__icontains=q) | Q(username__icontains=q) | Q(nip__icontains=q))
     if peran in ('admin', 'guru'):
@@ -53,6 +60,7 @@ def kelola_pengguna(request):
         'q': q,
         'peran': peran,
         'pilihan_peran': User.Peran.choices,
+        'jumlah': jumlah,
         'kembali': request.get_full_path().replace(reverse('kelola_pengguna'), '', 1),
     }
     return render(request, 'akun/kelola_pengguna.html', konteks)
@@ -122,4 +130,4 @@ def pengguna_ubah_status(request, pk):
     akun.save(update_fields=['is_active'])
     status = 'diaktifkan kembali' if akun.is_active else 'dinonaktifkan'
     messages.success(request, f'Akun {akun.username} {status}.')
-    return redirect(alamat_kembali(request))
+    return redirect(alamat_kembali(request))

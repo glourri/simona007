@@ -53,7 +53,12 @@ def dashboard_admin(request):
     # ---------- Status Input Guru: status absen tiap kelas hari ini ----------
     status_hari_ini = dict(SesiAbsensi.objects.filter(tanggal=hari_ini).values_list('kelas_id', 'status'))
     status_guru = []
+    # ✏️ DIUBAH (Kajol): kelas yang tidak punya siswa aktif (mis. kelas lama "3", "4") tidak ikut ditampilkan,
+    # karena kelas kosong memang tidak perlu diabsen
+    ada_siswa = set(Siswa.objects.filter(aktif=True).values_list('kelas_id', flat=True))
     for k in semua_kelas:
+        if k.id not in ada_siswa:
+            continue
         status_guru.append({
             'kelas': k,
             'guru': k.wali_kelas,
@@ -75,7 +80,7 @@ def dashboard_admin(request):
         'salam': salam,
         'hari_ini': hari_ini,
         'total_siswa': Siswa.objects.filter(aktif=True).count(),
-        'total_kelas': len(semua_kelas),
+        'total_kelas': len(ada_siswa),           # ✏️ DIUBAH (Kajol): hanya kelas yang punya siswa aktif
         'total_guru': get_user_model().objects.filter(peran='guru', is_active=True).count(),
         'persen_hari_ini': persen_hari_ini,
         'selisih_kemarin': selisih_kemarin,

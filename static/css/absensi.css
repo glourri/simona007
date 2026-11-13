@@ -1,84 +1,85 @@
+/* ✏️ DIUBAH (Kajol): semua ukuran huruf, tombol & kotak isian dikecilkan, disamakan dengan halaman Input Nilai (guru.css) */
 /* ===== JUDUL HALAMAN ===== */
 .abs-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
-.abs-kepala h1 { font-size: 32px; font-weight: 800; }
-.abs-kepala p { color: #6b7b76; margin-top: 6px; font-size: 17px; }
-.abs-sekolah { color: #6b7b76; font-size: 15px; white-space: nowrap; }
+.abs-kepala h1 { font-size: 26px; font-weight: 800; }
+.abs-kepala p { color: #6b7b76; margin-top: 4px; font-size: 13px; }
+.abs-sekolah { color: #6b7b76; font-size: 13px; white-space: nowrap; }
 
 /* ===== STEPPER 3 LANGKAH ===== */
 .abs-stepper {
     display: flex; align-items: center; gap: 16px;
-    background: #ffffff; border: 1px solid #ebe9e2; border-radius: 18px;
-    padding: 20px 28px; margin-bottom: 20px;
+    background: #ffffff; border: 1px solid #ebe9e2; border-radius: 12px;
+    padding: 14px 22px; margin-bottom: 16px;
 }
-.abs-langkah { display: flex; align-items: center; gap: 12px; color: #8a9a95; }
+.abs-langkah { display: flex; align-items: center; gap: 10px; color: #8a9a95; }
 .abs-bulatan {
-    width: 44px; height: 44px; border-radius: 50%; background: #f1f0eb;
-    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; flex-shrink: 0;
+    width: 30px; height: 30px; border-radius: 50%; background: #f1f0eb;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;
 }
-.abs-langkah-teks { font-size: 17px; font-weight: 600; }
+.abs-langkah-teks { font-size: 13px; font-weight: 600; }
 .abs-langkah.aktif, .abs-langkah.selesai { color: #0f766e; }
 .abs-langkah.aktif .abs-bulatan, .abs-langkah.selesai .abs-bulatan { background: #e4efe9; color: #0f766e; }
 .abs-garis { flex: 1; height: 2px; background: #e8e6df; min-width: 20px; }
 
 /* ===== PANEL PUTIH ===== */
-.abs-panel { background: #ffffff; border: 1px solid #ebe9e2; border-radius: 20px; padding: 32px; }
-.abs-panel h2 { font-size: 26px; font-weight: 800; }
-.abs-sub { color: #6b7b76; font-size: 16px; margin-top: 6px; }
+.abs-panel { background: #ffffff; border: 1px solid #ebe9e2; border-radius: 12px; padding: 20px 22px; }
+.abs-panel h2 { font-size: 15px; font-weight: 700; }
+.abs-sub { color: #6b7b76; font-size: 12px; margin-top: 4px; }
 
 /* ===== LANGKAH 1: ISIAN ===== */
-.abs-isian-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 28px 0 20px; }
-.abs-isian { display: flex; flex-direction: column; gap: 10px; }
-.abs-isian label { font-size: 16px; font-weight: 600; color: #4b5a56; }
+.abs-isian-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0 14px; }
+.abs-isian { display: flex; flex-direction: column; gap: 6px; }
+.abs-isian label { font-size: 12px; font-weight: 600; color: #4b5a56; }
 .abs-isian select, .abs-isian input {
-    height: 56px; font-size: 18px; font-family: inherit; color: #1f3a35;
-    border: 1px solid #d9d7cf; border-radius: 12px; padding: 0 18px; background: #ffffff;
+    height: 40px; font-size: 13px; font-family: inherit; color: #1f3a35;
+    border: 1px solid #d9d7cf; border-radius: 8px; padding: 0 12px; background: #ffffff;
 }
 .abs-info {
-    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-    background: #e4efe9; border: 1px solid #d3e4da; border-radius: 12px;
-    padding: 18px 22px; font-size: 17px; color: #2f5d52;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #e4efe9; border: 1px solid #d3e4da; border-radius: 8px;
+    padding: 12px 16px; font-size: 13px; color: #2f5d52;
 }
-.abs-info i { font-size: 22px; }
+.abs-info i { font-size: 16px; }
 .abs-info-blokir { background: #fef3c7; border-color: #f5d27a; color: #92400e; }
 
-.abs-panel-bawah { display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid #efede6; margin-top: 24px; padding-top: 24px; }
+.abs-panel-bawah { display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #efede6; margin-top: 18px; padding-top: 16px; }
 .abs-antara { justify-content: space-between; }
 
 /* ===== TOMBOL UMUM ===== */
 .abs-tombol-utama {
-    display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 28px;
-    border: none; border-radius: 12px; background: #0f766e; color: #ffffff;
-    font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px;
+    border: none; border-radius: 8px; background: #0f766e; color: #ffffff;
+    font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
 }
 .abs-tombol-utama:hover { background: #0b5f59; }
 .abs-tombol-garis {
-    display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 24px;
-    border: 1px solid #d9d7cf; border-radius: 12px; background: #ffffff; color: #1f3a35;
-    font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px;
+    border: 1px solid #d9d7cf; border-radius: 8px; background: #ffffff; color: #1f3a35;
+    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
 }
 .abs-tombol-garis:hover { background: #f7f6f1; }
 
 /* ===== LANGKAH 2: TABEL SISWA ===== */
 .abs-panel-tabel { padding: 0; overflow: hidden; }
 .abs-panel-tabel .abs-panel-kepala {
-    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 28px 32px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 18px 22px;
 }
-.abs-panel-tabel .abs-panel-bawah { margin: 0; padding: 24px 32px; }
+.abs-panel-tabel .abs-panel-bawah { margin: 0; padding: 14px 22px; }
 
 .abs-baris {
-    display: grid; grid-template-columns: 48px minmax(0, 1.3fr) 140px minmax(0, 2.6fr);
-    align-items: center; gap: 16px; padding: 18px 32px; border-top: 1px solid #efede6;
+    display: grid; grid-template-columns: 40px minmax(0, 1.3fr) 120px minmax(0, 2.6fr);
+    align-items: center; gap: 14px; padding: 10px 22px; border-top: 1px solid #efede6;
 }
-.abs-baris-judul { background: #f7f6f1; color: #6b7b76; font-size: 16px; padding: 16px 32px; }
-.abs-no { font-size: 18px; }
-.abs-nama { font-size: 18px; font-weight: 700; }
-.abs-nis { font-size: 14px; color: #8a9a95; margin-top: 2px; }
-.abs-kosong { padding: 32px; text-align: center; color: #6b7b76; border-top: 1px solid #efede6; }
+.abs-baris-judul { background: #f7f6f1; color: #6b7b76; font-size: 12px; font-weight: 600; padding: 12px 22px; }
+.abs-no { font-size: 13px; }
+.abs-nama { font-size: 13px; font-weight: 700; }
+.abs-nis { font-size: 11px; color: #8a9a95; margin-top: 2px; }
+.abs-kosong { padding: 24px; text-align: center; color: #6b7b76; border-top: 1px solid #efede6; }
 
 /* Label status */
 .abs-pil {
     display: inline-flex; align-items: center; gap: 6px; justify-self: start;
-    font-size: 14px; padding: 6px 12px; border-radius: 8px;
+    font-size: 12px; padding: 4px 10px; border-radius: 6px;
     border: 1px dashed #c4c9c7; color: #6b7b76; background: #fbfaf6;
 }
 .abs-pil-H { border: 1px solid #15803d; color: #15803d; background: #dcfce7; }
@@ -87,13 +88,13 @@
 .abs-pil-A { border: 1px solid #b91c1c; color: #b91c1c; background: #fee2e2; }
 
 /* 4 tombol status */
-.abs-pilihan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.abs-pilihan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .abs-tombol {
-    height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px;
-    border: 1px solid #e2e2dc; border-radius: 12px; background: #ffffff;
-    font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer;
+    height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid #e2e2dc; border-radius: 8px; background: #ffffff;
+    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
-.abs-tombol i { font-size: 20px; }
+.abs-tombol i { font-size: 14px; }
 .abs-h { color: #15803d; } .abs-s { color: #1d4ed8; } .abs-i { color: #b45309; } .abs-a { color: #b91c1c; }
 .abs-h:hover { background: #f0fdf4; } .abs-s:hover { background: #eff6ff; }
 .abs-i:hover { background: #fffbeb; } .abs-a:hover { background: #fef2f2; }
@@ -103,7 +104,7 @@
 .abs-a.aktif { background: #b91c1c; border-color: #b91c1c; color: #ffffff; }
 
 /* ===== LANGKAH C: penanda simpan otomatis ===== */
-.abs-info-simpan { display: inline-block; margin-top: 8px; font-size: 14px; color: #6b7b76; }
+.abs-info-simpan { display: inline-block; margin-top: 6px; font-size: 12px; color: #6b7b76; }
 .abs-info-simpan.menyimpan { color: #b45309; }
 .abs-info-simpan.tersimpan { color: #15803d; }
 .abs-info-simpan.gagal { color: #b91c1c; font-weight: 700; }
@@ -112,9 +113,9 @@
 .abs-peringatan {
     display: flex; gap: 12px; align-items: flex-start;
     background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b;
-    border-radius: 14px; padding: 16px 20px; margin-bottom: 16px; font-size: 16px;
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; font-size: 13px;
 }
-.abs-peringatan i { font-size: 22px; }
+.abs-peringatan i { font-size: 16px; }
 .abs-siswa.abs-belum { background: #fef2f2; box-shadow: inset 4px 0 0 #b91c1c; }
 
 /* ===== LANGKAH D: 4 kartu ringkasan ===== */
@@ -128,7 +129,7 @@
 .abs-daftar-periksa { margin-top: 8px; }
 .abs-baris-periksa {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 14px 4px; border-bottom: 1px solid #efede6; font-size: 17px;
+    padding: 10px 4px; border-bottom: 1px solid #efede6; font-size: 13px;
 }
 
 /* ===== LANGKAH D: layar sukses ===== */
@@ -148,18 +149,18 @@
 
 /* ===== LAYAR HP: tabel berubah jadi kartu per siswa ===== */
 @media (max-width: 900px) {
-    .abs-kepala h1 { font-size: 26px; }
+    .abs-kepala h1 { font-size: 22px; }
     .abs-sekolah { display: none; }
     .abs-stepper { padding: 14px; gap: 8px; }
-    .abs-bulatan { width: 36px; height: 36px; font-size: 15px; }
+    .abs-bulatan { width: 28px; height: 28px; font-size: 12px; }
     .abs-langkah { flex-direction: column; text-align: center; gap: 6px; flex: 1; }
-    .abs-langkah-teks { font-size: 13px; }
-    .abs-panel { padding: 20px; }
-    .abs-panel h2 { font-size: 21px; }
+    .abs-langkah-teks { font-size: 11px; }
+    .abs-panel { padding: 16px; }
+    .abs-panel h2 { font-size: 15px; }
     .abs-isian-grid { grid-template-columns: 1fr; gap: 16px; }
 
     .abs-panel-tabel { padding: 0; }
-    .abs-panel-tabel .abs-panel-kepala { padding: 20px; }
+    .abs-panel-tabel .abs-panel-kepala { padding: 16px; }
     #abs-semua-hadir { width: 100%; justify-content: center; }
     .abs-baris-judul { display: none; }
     .abs-tabel { padding: 0 12px 4px; }
@@ -171,35 +172,35 @@
     }
     .abs-no { grid-area: no; font-size: 15px; }
     .abs-identitas { grid-area: nama; }
-    .abs-nama { font-size: 16px; }
+    .abs-nama { font-size: 14px; }
     .abs-pil { grid-area: status; font-size: 12px; padding: 4px 8px; }
     .abs-pilihan { grid-area: pilih; gap: 6px; }
-    .abs-tombol { flex-direction: column; gap: 2px; height: 60px; font-size: 13px; }
+    .abs-tombol { flex-direction: column; gap: 2px; height: 48px; font-size: 12px; }   /* tetap cukup besar untuk jari */
     .abs-panel-tabel .abs-panel-bawah { padding: 16px 20px; }
-    .abs-tombol-utama, .abs-tombol-garis { height: 52px; font-size: 16px; padding: 0 18px; }
+    .abs-tombol-utama, .abs-tombol-garis { height: 42px; font-size: 13px; padding: 0 16px; }
 
     .abs-ringkas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .abs-kartu-ringkas { padding: 16px; }
     .abs-angka { font-size: 32px; }
-    .abs-baris-periksa { font-size: 15px; }
+    .abs-baris-periksa { font-size: 13px; }
     .abs-sukses-tombol a { width: 100%; justify-content: center; }
 }
 
 /* ===== BARU (Langkah E): halaman Riwayat & Rekap ===== */
-.abs-filter-rekap { margin-bottom: 20px; padding: 24px 32px; }
+.abs-filter-rekap { margin-bottom: 16px; padding: 18px 22px; }
 .abs-filter-rekap .abs-isian-grid { margin: 0; }
 .abs-teks-kunci {
-    height: 56px; display: flex; align-items: center; padding: 0 18px;
-    border: 1px solid #d9d7cf; border-radius: 12px; background: #f7f6f1; font-size: 18px;
+    height: 40px; display: flex; align-items: center; padding: 0 12px;
+    border: 1px solid #d9d7cf; border-radius: 8px; background: #f7f6f1; font-size: 13px;
 }
-.abs-rekap-panel { margin-bottom: 20px; }
+.abs-rekap-panel { margin-bottom: 16px; }
 .abs-gulir { overflow-x: auto; }   /* tabel bisa digeser ke samping di HP */
 .abs-tabel-rekap { width: 100%; border-collapse: collapse; min-width: 640px; }
 .abs-tabel-rekap th {
-    background: #f7f6f1; color: #6b7b76; font-weight: 600; font-size: 15px;
-    text-align: center; padding: 14px 16px;
+    background: #f7f6f1; color: #6b7b76; font-weight: 600; font-size: 12px;
+    text-align: center; padding: 12px 14px;
 }
-.abs-tabel-rekap td { border-top: 1px solid #efede6; padding: 14px 16px; text-align: center; font-size: 16px; }
+.abs-tabel-rekap td { border-top: 1px solid #efede6; padding: 10px 14px; text-align: center; font-size: 13px; }
 .abs-tabel-rekap .kiri { text-align: left; }
 .abs-nama-kecil { font-weight: 700; }
 .abs-teks-h { color: #15803d; font-weight: 700; }
@@ -209,21 +210,21 @@
 
 /* Bar persentase hadir */
 .abs-bar-wrap { display: flex; align-items: center; gap: 10px; }
-.abs-bar { width: 120px; height: 8px; border-radius: 999px; background: #efede6; overflow: hidden; flex-shrink: 0; }
+.abs-bar { width: 100px; height: 6px; border-radius: 999px; background: #efede6; overflow: hidden; flex-shrink: 0; }
 .abs-bar span { display: block; height: 100%; border-radius: 999px; }
 .abs-bar .baik { background: #15803d; }     /* >= 90% */
 .abs-bar .sedang { background: #d97706; }   /* 75-89% */
 .abs-bar .kurang { background: #b91c1c; }   /* < 75% */
 
 /* Label status di riwayat */
-.abs-status { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 4px 10px; border-radius: 8px; }
+.abs-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 8px; border-radius: 6px; }
 .abs-status-selesai { background: #dcfce7; color: #15803d; border: 1px solid #15803d; }
 .abs-status-draft { background: #fef3c7; color: #b45309; border: 1px solid #b45309; }
 .abs-lihat { color: #0f766e; font-weight: 700; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
-.abs-kosong-sel { padding: 28px; color: #6b7b76; }
+.abs-kosong-sel { padding: 22px; color: #6b7b76; }
 
 @media (max-width: 900px) {
-    .abs-filter-rekap { padding: 20px; }
-    .abs-tabel-rekap th, .abs-tabel-rekap td { font-size: 14px; padding: 12px 10px; }
+    .abs-filter-rekap { padding: 16px; }
+    .abs-tabel-rekap th, .abs-tabel-rekap td { font-size: 12px; padding: 10px 8px; }
     .abs-bar { width: 70px; }
-}
+}

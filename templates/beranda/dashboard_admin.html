@@ -20,10 +20,19 @@
     <div>
         {# ✏️ DIUBAH (Revisi): label & kalimat motivasi dihapus, cukup sapaan + tanggal #}
         <h2>{{ salam }}, {{ user.nama_lengkap }}<span>.</span></h2>
-        <p class="info-tanggal">
-            <i class="bi bi-calendar3"></i> {{ hari_ini|date:"l, j F Y" }}
-            {% if periode_aktif %} · Tahun ajaran {{ periode_aktif.tahun_ajaran }}{% endif %}
-        </p>
+        {# ✏️ DIUBAH (Kajol): tanggal & tahun ajaran jadi 2 "pil" yang lebih besar, supaya banner tidak terlihat kosong #}
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;">
+            <span style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.7);
+                         border: 1px solid #d3e4da; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 600; color: #2f5d52;">
+                <i class="bi bi-calendar3"></i> {{ hari_ini|date:"l, j F Y" }}
+            </span>
+            {% if periode_aktif %}
+                <span style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.7);
+                             border: 1px solid #d3e4da; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 600; color: #2f5d52;">
+                    <i class="bi bi-mortarboard"></i> {{ periode_aktif.get_semester_display }} · {{ periode_aktif.tahun_ajaran }}
+                </span>
+            {% endif %}
+        </div>
     </div>
     <svg class="banner-gambar" viewBox="0 0 240 150" aria-hidden="true">
         <circle cx="200" cy="30" r="14" fill="#f2d27a"/>
@@ -95,7 +104,7 @@
                         <tr>
                             <td>
                                 <div class="dash-guru">
-                                    <span class="dash-avatar">{% if s.guru %}{{ s.guru.nama_lengkap|slice:":2"|upper }}{% else %}–{% endif %}</span>
+                                    <span class="dash-avatar">{% if s.guru %}{{ s.guru.inisial }}{% else %}–{% endif %}</span>
                                     <div>
                                         <strong>{% if s.guru %}{{ s.guru.nama_lengkap }}{% else %}Belum ada wali kelas{% endif %}</strong>
                                         <span>Wali Kelas {{ s.kelas.nama }}</span>
@@ -121,11 +130,15 @@
                 </tbody>
             </table>
         </div>
-        <p class="dash-catatan"><i class="bi bi-info-circle"></i> {{ jumlah_kelas_selesai }} dari {{ status_guru|length }} kelas sudah melengkapi absensi hari ini.</p>
+        {# ✏️ DIUBAH (Kajol): ikon & tulisan diberi jarak yang cukup, sejajar di tengah #}
+        <p class="dash-catatan" style="display: flex; align-items: center; gap: 8px; padding: 14px 18px;">
+            <i class="bi bi-info-circle" style="font-size: 14px;"></i>
+            <span>{{ jumlah_kelas_selesai }} dari {{ status_guru|length }} kelas sudah melengkapi absensi hari ini.</span>
+        </p>
     </div>
 
     {# 🆕 DIPINDAH dari Monitoring (Revisi Tahap 4): dihitung BULAN INI #}
-    <div class="dash-kartu adm-perhatian">
+    <div class="dash-kartu adm-perhatian" style="align-self: start;">{# ✏️ align-self: start = tinggi kartu ikut isinya, tidak ikut memanjang setinggi tabel di sebelahnya #}
         <i class="bi bi-exclamation-triangle dash-ikon dash-ikon-oranye"></i>
         <h3 class="adm-perhatian-judul">Kelas yang perlu diperhatikan</h3>
         {% if terendah %}

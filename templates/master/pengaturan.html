@@ -1,7 +1,7 @@
 {% extends 'base_admin.html' %}
 {% load static %}
 
-{# Halaman Pengaturan (admin): profil sekolah + daftar periode. Gaya dari data_master.css (class dm-) #}
+{# Halaman Pengaturan (admin): profil sekolah + daftar periode + 🆕 hari libur. Gaya dari data_master.css (class dm-) #}
 {% block title %}Pengaturan{% endblock %}
 {% block remah_roti %}Pengaturan{% endblock %}
 
@@ -140,6 +140,79 @@
     </div>
 </section>
 
+{# ================= 🆕 BARU (Kajol) BAGIAN 4B: KARTU HARI LIBUR ================= #}
+<section class="dm-kartu dm-jarak-atas">
+    <div class="dm-alat">
+        <div>
+            <div class="dm-judul-kartu">Hari Libur</div>
+            <div class="dm-keterangan">Selain hari Minggu: libur nasional, rapat guru, libur semester. Di tanggal ini absensi tidak bisa diisi dan Excel menulis "Libur".</div>
+        </div>
+        <button type="button" class="dm-tombol-hijau" onclick="bukaPopupLibur()"><i class="bi bi-plus-lg"></i> Tambah hari libur</button>
+    </div>
+
+    <div class="dm-tabel-geser">
+        <table class="dm-tabel">
+            <thead>
+                <tr><th>Tanggal</th><th>Lama</th><th>Keterangan</th><th>Aksi</th></tr>
+            </thead>
+            <tbody>
+                {% for l in daftar_libur %}
+                    <tr>
+                        {# Libur 1 hari cukup satu tanggal; libur beberapa hari ditulis "mulai – selesai" #}
+                        <td><strong>
+                            {% if l.tanggal_mulai == l.tanggal_selesai %}{{ l.tanggal_mulai|date:"l, j F Y" }}
+                            {% else %}{{ l.tanggal_mulai|date:"j M Y" }} – {{ l.tanggal_selesai|date:"j M Y" }}{% endif %}
+                        </strong></td>
+                        <td>{{ l.lama }} hari</td>
+                        <td>{{ l.keterangan }}</td>
+                        <td class="dm-aksi">
+                            <button type="button" class="dm-tombol-teks"
+                                    data-id="{{ l.id }}" data-mulai="{{ l.tanggal_mulai|date:'Y-m-d' }}"
+                                    data-selesai="{{ l.tanggal_selesai|date:'Y-m-d' }}" data-keterangan="{{ l.keterangan }}"
+                                    onclick="bukaPopupLibur(this)"><i class="bi bi-pencil"></i> Ubah</button>
+                            <form method="post" action="{% url 'libur_hapus' l.id %}"
+                                  onsubmit="return confirm('Hapus hari libur {{ l.keterangan|escapejs }}?')">
+                                {% csrf_token %}
+                                <button type="submit" class="dm-tombol-hapus" title="Hapus"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="dm-kosong">Belum ada hari libur. Klik "Tambah hari libur".</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# ================= 🆕 BARU (Kajol): POP-UP TAMBAH / UBAH HARI LIBUR ================= #}
+<dialog id="popup-libur" class="dm-popup">
+    <form method="post" action="{% url 'libur_simpan' %}">
+        {% csrf_token %}
+        <input type="hidden" name="id" id="libur-id">   {# kosong = tambah, terisi = ubah #}
+        <div class="dm-popup-kepala">
+            <h3 id="libur-judul">Tambah hari libur</h3>
+            <button type="button" class="dm-tutup" onclick="this.closest('dialog').close()">&times;</button>
+        </div>
+        <div class="dm-popup-isi">
+            <div class="dm-dua-kolom">
+                <label class="dm-isian">Tanggal mulai
+                    <input type="date" name="tanggal_mulai" id="libur-mulai" required onchange="samakanSelesai()"></label>
+                <label class="dm-isian">Tanggal selesai
+                    <input type="date" name="tanggal_selesai" id="libur-selesai" required></label>
+            </div>
+            <label class="dm-isian">Keterangan
+                <input type="text" name="keterangan" id="libur-keterangan" maxlength="100" required
+                       placeholder="contoh: Libur Nasional HUT RI / Rapat Guru"></label>
+            <p class="dm-keterangan">Libur cuma sehari? Tanggal selesai sama dengan tanggal mulai.</p>
+        </div>
+        <div class="dm-popup-kaki">
+            <button type="button" class="dm-tombol-putih" onclick="this.closest('dialog').close()">Batal</button>
+            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-check2"></i> Simpan</button>
+        </div>
+    </form>
+</dialog>
+
 {# ================= BAGIAN 5: POP-UP TAMBAH / UBAH PERIODE ================= #}
 <dialog id="popup-periode" class="dm-popup">
     <form method="post" action="{% url 'periode_simpan' %}">
@@ -223,6 +296,24 @@
         document.getElementById('popup-salin').showModal();
     }
 
+    // 🆕 BARU (Kajol): pop-up hari libur. Tanpa tombol -> TAMBAH, dari tombol Ubah -> isi data lama
+    function bukaPopupLibur(tombol) {
+        const isi = function (id, nilai) { document.getElementById(id).value = nilai; };
+        document.getElementById('libur-judul').textContent = tombol ? 'Ubah hari libur' : 'Tambah hari libur';
+        isi('libur-id', tombol ? tombol.dataset.id : '');
+        isi('libur-mulai', tombol ? tombol.dataset.mulai : '');
+        isi('libur-selesai', tombol ? tombol.dataset.selesai : '');
+        isi('libur-keterangan', tombol ? tombol.dataset.keterangan : '');
+        document.getElementById('popup-libur').showModal();
+    }
+
+    // 🆕 Isi tanggal mulai -> tanggal selesai ikut terisi sama (praktis untuk libur sehari)
+    function samakanSelesai() {
+        const mulai = document.getElementById('libur-mulai').value;
+        const selesai = document.getElementById('libur-selesai');
+        if (!selesai.value || selesai.value < mulai) selesai.value = mulai;
+    }
+
     // Toast hilang sendiri setelah 4 detik
     setTimeout(function () {
         document.querySelectorAll('.dm-toast').forEach(function (toast) {
@@ -231,4 +322,4 @@
         });
     }, 4000);
 </script>
-{% endblock %}
+{% endblock %}

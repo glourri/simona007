@@ -1,7 +1,9 @@
 # =====================================================================
 # 🆕 views_pengaturan.py — HALAMAN PENGATURAN (khusus admin)
 # Isi: profil sekolah + daftar periode (tambah, ubah, aktifkan, hapus, salin jadwal)
+# ✏️ DIUBAH (Kajol): + daftar HARI LIBUR (libur nasional, rapat guru, libur semester, dll.)
 # =====================================================================
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -9,8 +11,18 @@ from django.db.models import Count, ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from absensi.models import HariLibur
+
 from .forms import PeriodeForm, ProfilSekolahForm
 from .models import Jadwal, Periode, ProfilSekolah
+
+
+class HariLiburForm(forms.ModelForm):
+    """🆕 BARU (Kajol): form tambah/ubah hari libur di pop-up.
+    Pengecekan 'tanggal selesai tidak boleh sebelum tanggal mulai' sudah ada di model (HariLibur.clean)."""
+    class Meta:
+        model = HariLibur
+        fields = ['tanggal_mulai', 'tanggal_selesai', 'keterangan']
 
 
 # ---------------------------------------------------------------------
@@ -49,12 +61,18 @@ def pengaturan(request):
         .order_by('-tahun_ajaran', '-semester')          # terbaru di atas
     )
 
+    # 🆕 BARU (Kajol): daftar hari libur (terbaru di atas) + lama liburnya dalam hari
+    daftar_libur = list(HariLibur.objects.order_by('-tanggal_mulai'))
+    for libur in daftar_libur:
+        libur.lama = (libur.tanggal_selesai - libur.tanggal_mulai).days + 1   # 17-17 Agu = 1 hari
+
     konteks = {
         'menu_aktif': 'pengaturan',                        # menu Pengaturan di sidebar jadi hijau
         'form_profil': ProfilSekolahForm(instance=ProfilSekolah.ambil()),   # form sudah terisi data sekolah
         'form_periode': PeriodeForm(),                     # form kosong untuk pop-up tambah periode
         'daftar_periode': daftar_periode,
         'pilihan_semester': Periode.Semester.choices,      # [(1, 'Semester 1'), (2, 'Semester 2')] untuk pop-up
+        'daftar_libur': daftar_libur,                      # 🆕 BARU (Kajol)
     }
     return render(request, 'master/pengaturan.html', konteks)
 
@@ -190,4 +208,45 @@ def salin_jadwal(request, pk):
     Jadwal.objects.bulk_create(salinan)                    # simpan semuanya sekaligus (lebih cepat)
 
     messages.success(request, f'{len(salinan)} jadwal dari {asal} berhasil disalin ke {tujuan}.')
+    return redirect('pengaturan')
+
+
+# ---------------------------------------------------------------------
+# 🆕 BARU (Kajol) 7. TAMBAH / UBAH HARI LIBUR
+# Tanggal yang masuk daftar ini:
+#   - tidak bisa diisi absensinya oleh guru (Isi Absensi menolak)
+#   - ditulis "Libur" (kotak pink) di Excel buku absen, dengan keterangannya di bawah tabel
+# ---------------------------------------------------------------------
+@login_required
+@require_POST
+def libur_simpan(request):
+    if bukan_admin(request):
+        return redirect('dashboard_guru')
+
+    libur_id = request.POST.get('id', '')
+    libur = get_object_or_404(HariLibur, pk=libur_id) if libur_id.isdigit() else None
+
+    form = HariLiburForm(request.POST, instance=libur)     # instance=None -> tambah baru
+    if form.is_valid():
+        baru = form.save()
+        kata = 'diubah' if libur else 'ditambahkan'
+        messages.success(request, f'Hari libur "{baru.keterangan}" berhasil {kata}.')
+    else:
+        messages.error(request, gabung_error(form))
+    return redirect('pengaturan')
+
+
+# ---------------------------------------------------------------------
+# 🆕 BARU (Kajol) 8. HAPUS HARI LIBUR
+# ---------------------------------------------------------------------
+@login_required
+@require_POST
+def libur_hapus(request, pk):
+    if bukan_admin(request):
+        return redirect('dashboard_guru')
+
+    libur = get_object_or_404(HariLibur, pk=pk)
+    nama = libur.keterangan
+    libur.delete()
+    messages.success(request, f'Hari libur "{nama}" dihapus.')
     return redirect('pengaturan')

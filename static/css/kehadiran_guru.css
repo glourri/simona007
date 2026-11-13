@@ -21,12 +21,17 @@
 .kg-selisih.naik { color: #15803d; }
 .kg-selisih.turun { color: #b91c1c; }
 
-/* Ringkasan hari ini: "Hari ini: 15 hadir · 1 sakit" */
-.kg-hari-ini { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2e2dc; font-size: 12px; color: #6b7b76; }
-.kg-h { color: #15803d; font-weight: 600; }
-.kg-s { color: #1d4ed8; font-weight: 600; }
-.kg-i { color: #b45309; font-weight: 600; }
-.kg-a { color: #b91c1c; font-weight: 600; }
+/* ✏️ DIUBAH: ringkasan hari ini = 4 kotak sejajar (Hadir, Sakit, Izin, Alpa) */
+.kg-hari-ini { margin-top: 14px; padding-top: 14px; border-top: 1px solid #efede6; font-size: 12px; color: #6b7b76; }
+.kg-judul-kecil { display: block; font-size: 11px; font-weight: 600; color: #8a9a95; margin-bottom: 8px; }
+.kg-kotak-empat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.kg-kotak { border-radius: 10px; padding: 10px 8px; text-align: center; }
+.kg-kotak strong { display: block; font-size: 20px; font-weight: 800; line-height: 1.1; }
+.kg-kotak span { font-size: 11px; font-weight: 600; }
+.kg-kotak.h { background: #ecfdf3; color: #15803d; }   /* Hadir: hijau */
+.kg-kotak.s { background: #eef4ff; color: #1d4ed8; }   /* Sakit: biru */
+.kg-kotak.i { background: #fff7e6; color: #b45309; }   /* Izin : kuning tua */
+.kg-kotak.a { background: #fef2f2; color: #b91c1c; }   /* Alpa : merah */
 
 /* Wadah grafik tren */
-.kg-grafik { position: relative; height: 220px; margin-top: 12px; }
+.kg-grafik { position: relative; height: 220px; margin-top: 12px; }

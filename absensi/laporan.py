@@ -8,6 +8,7 @@
 #   - ✏️ DIUBAH (Revisi): di atas tabel ada judul (baris 1) + periode (baris 2), tabel mulai baris 4
 #   - kolom: No (S01, S02, ...) | Nama Anak | L/P | tanggal 1..akhir bulan | S | I | A | Jumlah
 #   - isi kotak: H / S / I / A, Minggu = "M", hari libur = "Libur"
+#   - ✏️ DIUBAH (Kajol): di bawah tabel ada daftar keterangan libur bulan itu (dari Pengaturan > Hari Libur)
 #   - S biru, I hijau, A merah (tulisan putih); M & Libur kotak pink tulisan merah tua
 #   - S, I, A, Jumlah pakai RUMUS Excel (COUNTIF), jadi kalau guru membetulkan
 #     isi kotak langsung di Excel, angkanya ikut berubah sendiri
@@ -73,12 +74,16 @@ def isi_sheet(lembar, kelas, tahun, bulan):
     siswa_list = list(
         Siswa.objects.filter(Q(kelas=kelas, aktif=True) | Q(id__in=ada_catatan)).order_by('nama_lengkap')
     )
-    # 3) Tanggal libur di bulan ini (dari menu Hari Libur admin)
-    libur = {
-        awal + datetime.timedelta(days=i)
-        for i in range(jumlah_hari)
-        if HariLibur.cari(awal + datetime.timedelta(days=i))
-    }
+    # 3) ✏️ DIUBAH: hari libur yang menyentuh bulan ini (dari Pengaturan > Hari Libur)
+    #    -> set tanggal libur (untuk kotak "Libur") + daftar keterangannya (untuk ditulis di bawah tabel)
+    daftar_libur = list(HariLibur.objects.filter(tanggal_mulai__lte=akhir, tanggal_selesai__gte=awal)
+                        .order_by('tanggal_mulai'))
+    libur = set()
+    for l in daftar_libur:
+        tgl = max(l.tanggal_mulai, awal)
+        while tgl <= min(l.tanggal_selesai, akhir):
+            libur.add(tgl)
+            tgl += datetime.timedelta(days=1)
 
     # ---------- ✏️ DIUBAH (Revisi): judul & periode di atas tabel ----------
     hari_selesai = len({tgl for _, tgl in status})    # jumlah hari yang absennya sudah Selesai
@@ -125,6 +130,16 @@ def isi_sheet(lembar, kelas, tahun, bulan):
             if sel.column != 2:                       # nama rata kiri, lainnya rata tengah
                 sel.alignment = TENGAH
             warnai(sel, sel.value)
+
+    # ---------- 🆕 BARU (Kajol): keterangan libur di bawah tabel ----------
+    # Contoh: "Libur: 17 Agustus - Libur Nasional HUT RI" / "Libur: 22-24 Desember - Libur Semester"
+    baris_ket = BARIS_KEPALA + len(siswa_list) + 2       # 1 baris kosong setelah siswa terakhir
+    for l in daftar_libur:
+        mulai, selesai = max(l.tanggal_mulai, awal), min(l.tanggal_selesai, akhir)
+        tanggal = f'{mulai.day}' if mulai == selesai else f'{mulai.day}-{selesai.day}'
+        sel = lembar.cell(row=baris_ket, column=2, value=f'Libur: {tanggal} {BULAN[bulan - 1]} - {l.keterangan}')
+        sel.font = Font(italic=True, color='960000')
+        baris_ket += 1
 
     # ---------- Lebar kolom ----------
     lembar.column_dimensions['A'].width = 5

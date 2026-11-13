@@ -7,10 +7,10 @@
 {% block remah_roti %}Rekap Kehadiran{% endblock %}
 {% block css %}
 <link rel="stylesheet" href="{% static 'css/absensi_admin.css' %}">
-{# 🆕 BARU (Revisi Tahap 4): gaya nama yang bisa diklik + pop-up riwayat per siswa #}
+{# 🆕 BARU (Revisi Tahap 4): gaya tombol ⓘ + pop-up riwayat per siswa #}
 <style>
-    .adm-nama-klik { background: none; border: 0; padding: 0; font-family: inherit; color: #0f766e; cursor: pointer; text-align: left; }
-    .adm-nama-klik:hover { text-decoration: underline; }
+    .adm-info-tombol { background: none; border: 0; padding: 4px; font-size: 17px; color: #0f766e; cursor: pointer; line-height: 1; }
+    .adm-info-tombol:hover { color: #0b5650; }
     .adm-popup { margin: auto; border: 0; border-radius: 14px; padding: 0; width: min(440px, calc(100vw - 32px)); box-shadow: 0 20px 50px rgba(15, 30, 40, .25); font-family: inherit; }
     .adm-popup::backdrop { background: rgba(15, 30, 40, .45); }
     .adm-popup-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #efede6; }

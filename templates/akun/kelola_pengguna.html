@@ -7,40 +7,55 @@
 {# Memakai gaya yang sama dengan Data Master (class dm-...) #}
 {% block css %}
     <link rel="stylesheet" href="{% static 'css/data_master.css' %}">
+    {# ✏️ DIUBAH (Kajol): tabel pengguna dirapikan (avatar, satu baris, tombol aksi berupa ikon sejajar) #}
+    <style>
+        .kp-orang { display: flex; align-items: center; gap: 12px; }
+        .kp-avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+                     background: #e4efe9; color: #2f7d66; font-size: 12px; font-weight: 700; }
+        .kp-nama { font-weight: 700; color: #1f3a35; }
+        .kp-anda { font-size: 10px; font-weight: 700; color: #2f7d66; background: #e4efe9; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
+        .kp-user { display: block; font-size: 12px; color: #8a9a95; margin-top: 2px; }
+        .kp-satu-baris { white-space: nowrap; }
+        .kp-abu { color: #8a9a95; }
+        .kp-aksi { display: flex; gap: 6px; justify-content: flex-end; }
+        .kp-aksi form { margin: 0; }
+        .kp-ikon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; cursor: pointer;
+                   border: 1px solid #e2e2dc; background: #fff; color: #2f7d66; font-size: 15px; font-family: inherit; }
+        .kp-ikon:hover { background: #f4f8f6; border-color: #cfe1d8; }
+        .kp-ikon.merah { color: #c0392b; }
+        .kp-ikon.merah:hover { background: #fdf1ef; border-color: #f2c9c2; }
+        .kp-ikon.kosong { visibility: hidden; }          /* pengganti tombol Nonaktifkan di akun sendiri, supaya tetap sejajar */
+    </style>
 {% endblock %}
 
 {% block konten %}
 
 {# ================= BAGIAN 1: JUDUL ================= #}
+{# ✏️ DIUBAH (Kajol): kalimat penjelasan & kotak info password dihapus #}
+{# (catatan password awal tetap ada di pop-up Tambah Akun, tempat yang memang butuh) #}
 <div class="kepala-halaman">
     <div>
         <h1>Kelola Pengguna</h1>
-        <p class="subjudul">Buat akun guru dan admin, reset password, dan nonaktifkan akun.</p>
     </div>
 </div>
 
-{# ================= BAGIAN 2: INFO PASSWORD AWAL ================= #}
-<div class="dm-info">
-    <i class="bi bi-info-circle"></i>
-    <span>Password awal akun baru = <strong>NIP</strong> (kalau NIP kosong, sama dengan <strong>username</strong>).
-          Saat pertama login, pengguna langsung diarahkan untuk menggantinya. Tombol <strong>Reset</strong> mengembalikan password ke password awal.</span>
-</div>
+{# ================= BAGIAN 2: TAB PERAN (✏️ DIUBAH: dulu dropdown, sekarang tab seperti Data Master) ================= #}
+<nav class="dm-tab">
+    <a href="?q={{ q|urlencode }}" class="{% if not peran %}aktif{% endif %}">Semua <span>{{ jumlah.semua }}</span></a>
+    <a href="?peran=guru&q={{ q|urlencode }}" class="{% if peran == 'guru' %}aktif{% endif %}">Guru <span>{{ jumlah.guru }}</span></a>
+    <a href="?peran=admin&q={{ q|urlencode }}" class="{% if peran == 'admin' %}aktif{% endif %}">Administrator <span>{{ jumlah.admin }}</span></a>
+</nav>
 
 {# ================= BAGIAN 3: TABEL PENGGUNA ================= #}
 <section class="dm-kartu">
-    {# 3a. Baris alat: cari, filter peran, tombol tambah #}
+    {# 3a. Baris alat: cari + tombol tambah #}
     <div class="dm-alat">
         <form method="get" class="dm-cari-form">
+            <input type="hidden" name="peran" value="{{ peran }}">   {# supaya tab yang dibuka tidak hilang saat mencari #}
             <label class="dm-cari">
                 <i class="bi bi-search"></i>
                 <input type="text" name="q" value="{{ q }}" placeholder="Cari nama, username, atau NIP...">
             </label>
-            <select name="peran" class="dm-pilih" onchange="this.form.submit()">
-                <option value="">Semua peran</option>
-                {% for nilai, label in pilihan_peran %}
-                    <option value="{{ nilai }}" {% if nilai == peran %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-            </select>
         </form>
         <button type="button" class="dm-tombol-hijau" onclick="bukaPopupPengguna()"><i class="bi bi-plus-lg"></i> Tambah Akun</button>
     </div>
@@ -49,53 +64,63 @@
     <div class="dm-tabel-geser">
         <table class="dm-tabel">
             <thead>
-                <tr><th>No.</th><th>Nama</th><th>NIP</th><th>Peran</th><th>Status</th><th>Terakhir login</th><th>Aksi</th></tr>
+                <tr><th>No.</th><th>Nama</th><th>NIP</th>{% if not peran %}<th>Peran</th>{% endif %}<th>Status</th><th>Terakhir login</th><th style="text-align:right">Aksi</th></tr>
             </thead>
             <tbody>
                 {% for u in daftar_pengguna %}
                     <tr {% if not u.is_active %}class="dm-nonaktif"{% endif %}>
                         <td>{{ forloop.counter }}</td>
+                        {# Nama: avatar inisial + nama (+ label "Anda") + username di bawahnya #}
                         <td>
-                            <strong>{{ u.nama_lengkap|default:u.username }}</strong>
-                            {% if u == user %}<span class="dm-chip">Anda</span>{% endif %}
-                            <span class="dm-sub">{{ u.username }}</span>
+                            <div class="kp-orang">
+                                <span class="kp-avatar">{{ u.inisial }}</span>
+                                <div>
+                                    <span class="kp-nama">{{ u.nama_lengkap|default:u.username }}</span>{% if u == user %}<span class="kp-anda">Anda</span>{% endif %}
+                                    <span class="kp-user">{{ u.username }}</span>
+                                </div>
+                            </div>
                         </td>
-                        <td>{{ u.nip|default:"–" }}</td>
-                        <td><span class="dm-chip">{{ u.get_peran_display }}</span></td>
-                        <td>
+                        <td class="kp-satu-baris">{% if u.nip %}{{ u.nip }}{% else %}<span class="kp-abu">–</span>{% endif %}</td>
+                        {# Kolom Peran hanya di tab Semua (di tab Guru/Admin sudah jelas) #}
+                        {% if not peran %}<td><span class="dm-chip">{{ u.get_peran_display }}</span></td>{% endif %}
+                        <td class="kp-satu-baris">
                             {% if not u.is_active %}<span class="dm-status mati">Nonaktif</span>
                             {% elif u.wajib_ganti_password %}<span class="dm-status kuning">Belum ganti password</span>
                             {% else %}<span class="dm-status ok">Aktif</span>{% endif %}
                         </td>
-                        <td>{{ u.last_login|date:"j M Y, H.i"|default:"Belum pernah" }}</td>
-                        <td class="dm-aksi">
-                            {# Ubah: data dibawa lewat data-* lalu diisikan ke pop-up oleh JavaScript #}
-                            <button type="button" class="dm-tombol-teks"
-                                    data-id="{{ u.id }}" data-username="{{ u.username }}" data-nama="{{ u.nama_lengkap }}"
-                                    data-nip="{{ u.nip }}" data-peran="{{ u.peran }}"
-                                    onclick="bukaPopupPengguna(this)"><i class="bi bi-pencil"></i> Ubah</button>
-                            {# Reset password #}
-                            <form method="post" action="{% url 'pengguna_reset_password' u.id %}"
-                                  onsubmit="return confirm('Reset password {{ u.username|escapejs }} ke password awal?')">
-                                {% csrf_token %}
-                                <input type="hidden" name="kembali" value="{{ kembali }}">
-                                <button type="submit" class="dm-tombol-teks"><i class="bi bi-key"></i> Reset</button>
-                            </form>
-                            {# Nonaktifkan / aktifkan (tidak muncul untuk akun sendiri) #}
-                            {% if u != user %}
-                                <form method="post" action="{% url 'pengguna_ubah_status' u.id %}"
-                                      onsubmit="return confirm('{% if u.is_active %}Nonaktifkan{% else %}Aktifkan kembali{% endif %} akun {{ u.username|escapejs }}?')">
+                        <td class="kp-satu-baris">{% if u.last_login %}{{ u.last_login|date:"j M Y, H.i" }}{% else %}<span class="kp-abu">Belum pernah</span>{% endif %}</td>
+                        {# Aksi: 3 tombol ikon sejajar. Arahkan mouse ke ikon untuk melihat namanya #}
+                        <td>
+                            <div class="kp-aksi">
+                                <button type="button" class="kp-ikon" title="Ubah data akun" aria-label="Ubah"
+                                        data-id="{{ u.id }}" data-username="{{ u.username }}" data-nama="{{ u.nama_lengkap }}"
+                                        data-nip="{{ u.nip }}" data-peran="{{ u.peran }}"
+                                        onclick="bukaPopupPengguna(this)"><i class="bi bi-pencil"></i></button>
+                                <form method="post" action="{% url 'pengguna_reset_password' u.id %}"
+                                      onsubmit="return confirm('Reset password {{ u.username|escapejs }} ke password awal?')">
                                     {% csrf_token %}
                                     <input type="hidden" name="kembali" value="{{ kembali }}">
-                                    <button type="submit" class="dm-tombol-teks {% if u.is_active %}dm-teks-merah{% endif %}">
-                                        {% if u.is_active %}<i class="bi bi-slash-circle"></i> Nonaktifkan{% else %}<i class="bi bi-arrow-counterclockwise"></i> Aktifkan{% endif %}
-                                    </button>
+                                    <button type="submit" class="kp-ikon" title="Reset password" aria-label="Reset password"><i class="bi bi-key"></i></button>
                                 </form>
-                            {% endif %}
+                                {% if u != user %}
+                                    <form method="post" action="{% url 'pengguna_ubah_status' u.id %}"
+                                          onsubmit="return confirm('{% if u.is_active %}Nonaktifkan{% else %}Aktifkan kembali{% endif %} akun {{ u.username|escapejs }}?')">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="kembali" value="{{ kembali }}">
+                                        {% if u.is_active %}
+                                            <button type="submit" class="kp-ikon merah" title="Nonaktifkan akun" aria-label="Nonaktifkan"><i class="bi bi-slash-circle"></i></button>
+                                        {% else %}
+                                            <button type="submit" class="kp-ikon" title="Aktifkan kembali" aria-label="Aktifkan"><i class="bi bi-arrow-counterclockwise"></i></button>
+                                        {% endif %}
+                                    </form>
+                                {% else %}
+                                    <span class="kp-ikon kosong"></span>   {# akun sendiri tidak bisa dinonaktifkan #}
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="dm-kosong">Tidak ada akun yang cocok.</td></tr>
+                    <tr><td colspan="{% if peran %}6{% else %}7{% endif %}" class="dm-kosong">Tidak ada akun yang cocok.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -154,7 +179,7 @@
         isi('akun-nama', tombol ? tombol.dataset.nama : '');
         isi('akun-username', tombol ? tombol.dataset.username : '');
         isi('akun-nip', tombol ? tombol.dataset.nip : '');
-        isi('akun-peran', tombol ? tombol.dataset.peran : 'guru');
+        isi('akun-peran', tombol ? tombol.dataset.peran : '{{ peran|default:"guru" }}');   // akun baru ikut tab yang dibuka
         // Catatan password hanya relevan saat membuat akun baru
         document.getElementById('catatan-password').style.display = tombol ? 'none' : 'block';
         document.getElementById('popup-pengguna').showModal();
@@ -166,4 +191,4 @@
         setTimeout(function () { toast.style.opacity = '0'; setTimeout(function () { toast.remove(); }, 500); }, lama);
     });
 </script>
-{% endblock %}
+{% endblock %}

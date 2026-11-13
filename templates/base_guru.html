@@ -78,7 +78,7 @@
             {# Logout di Django 5 wajib lewat POST, jadi pakai form + tombol #}
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
-                <button type="submit" class="tombol-keluar"><i class="bi bi-box-arrow-left"></i> Keluar <i class="bi bi-arrow-right panah"></i></button>
+                <button type="submit" class="tombol-keluar"><i class="bi bi-box-arrow-left"></i> Keluar</button>{# ✏️ DIUBAH (Kajol): panah kanan dihapus #}
             </form>
         </div>
     </aside>

@@ -4,7 +4,7 @@
 {% block judul %}Dashboard Guru{% endblock %}
 {% block breadcrumb %}Dashboard{% endblock %}
 {# 🆕 BARU (Kajol): gaya kartu & grafik kehadiran #}
-{% block css %}<link rel="stylesheet" href="{% static 'css/kehadiran_guru.css' %}">{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/kehadiran_guru.css' %}?v=2">{% endblock %}
 
 {% block konten %}
 
@@ -79,9 +79,15 @@
         <div class="kosong-kecil">Data kehadiran akan tampil setelah absensi pertama disimpan permanen.</div>
     {% endif %}
     {% if kh_hari_ini %}
+        {# ✏️ DIUBAH (Kajol): ringkasan hari ini jadi 4 kotak sejajar (angka besar + label), selalu tampil walau 0 #}
         <div class="kg-hari-ini">
-            Hari ini:
-            <span class="kg-h">{{ kh_hari_ini.H }} hadir</span>{% if kh_hari_ini.S %} · <span class="kg-s">{{ kh_hari_ini.S }} sakit</span>{% endif %}{% if kh_hari_ini.I %} · <span class="kg-i">{{ kh_hari_ini.I }} izin</span>{% endif %}{% if kh_hari_ini.A %} · <span class="kg-a">{{ kh_hari_ini.A }} alpa</span>{% endif %}
+            <span class="kg-judul-kecil">Hari ini</span>
+            <div class="kg-kotak-empat">
+                <div class="kg-kotak h"><strong>{{ kh_hari_ini.H }}</strong><span>Hadir</span></div>
+                <div class="kg-kotak s"><strong>{{ kh_hari_ini.S }}</strong><span>Sakit</span></div>
+                <div class="kg-kotak i"><strong>{{ kh_hari_ini.I }}</strong><span>Izin</span></div>
+                <div class="kg-kotak a"><strong>{{ kh_hari_ini.A }}</strong><span>Alpa</span></div>
+            </div>
         </div>
     {% elif kh_status == 'belum' %}
         <div class="kg-hari-ini">Hari ini belum diabsen.</div>
@@ -193,4 +199,4 @@
     });
 </script>
 {% endif %}
-{% endblock %}
+{% endblock %}
