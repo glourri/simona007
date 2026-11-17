@@ -248,41 +248,9 @@ def rentang_bulan(tahun, bulan):
 
 
 # ===== FUNGSI BARU: membuat file Excel rekap (sama dengan tabel di layar) =====
-def buat_excel(kelas, label_periode, kode_file, jumlah_hari, rekap):
-    buku = Workbook()
-    lembar = buku.active
-    lembar.title = 'Rekap'
-
-    lembar.append([f'Rekap Kehadiran Kelas {kelas.nama} - SDN 007 Loa Janan'])
-    lembar.append([f'Periode: {label_periode} ({jumlah_hari} hari absen selesai)'])
-    lembar.append([])
-    lembar.append(['No', 'Nama Siswa', 'NIS', 'Hadir', 'Sakit', 'Izin', 'Alpa', '% Hadir'])
-    for nomor, r in enumerate(rekap, start=1):
-        lembar.append([
-            nomor, r['siswa'].nama_lengkap, r['siswa'].nis,
-            r['H'], r['S'], r['I'], r['A'],
-            r['persen'] if r['persen'] is not None else '-',
-        ])
-
-    # Hiasan: judul tebal, baris kepala tabel hijau dengan tulisan putih
-    lembar['A1'].font = Font(bold=True, size=14)
-    for sel in lembar[4]:
-        sel.font = Font(bold=True, color='FFFFFF')
-        sel.fill = PatternFill('solid', fgColor='0F766E')
-        sel.alignment = Alignment(horizontal='center')
-    for kolom, lebar in {'A': 6, 'B': 32, 'C': 14, 'D': 10, 'E': 10, 'F': 10, 'G': 10, 'H': 10}.items():
-        lembar.column_dimensions[kolom].width = lebar
-    lembar.freeze_panes = 'A5'   # kepala tabel tetap terlihat saat di-scroll
-
-    jawaban = HttpResponse(
-        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    )
-    jawaban['Content-Disposition'] = f'attachment; filename="Rekap_Absensi_{kelas.nama}_{kode_file}.xlsx"'
-    buku.save(jawaban)
-    return jawaban
+# ❌ DIHAPUS (Revisi bimbingan): buat_excel() lama. Unduhan sekarang lewat tombol "Unduh Excel" (absensi/laporan.py)
 
 
-# ===== FUNGSI BARU: halaman Riwayat & Rekap Absensi untuk guru =====
 @login_required
 def rekap_absensi(request):
     if request.user.peran != 'guru':
@@ -320,6 +288,13 @@ def rekap_absensi(request):
     }
     if pesan_blokir:
         return render(request, 'absensi/rekap_absensi.html', konteks)
+
+    # 🆕 BARU (Revisi bimbingan): tombol "Unduh Excel" (pengganti menu Laporan). Guru: hanya kelas perwaliannya.
+    from .laporan import proses_unduh          # di-import di sini supaya tidak saling import dengan laporan.py
+    file_excel, data_unduh = proses_unduh(request, daftar_kelas, boleh_semua=False, kelas_awal=kelas)
+    if file_excel:
+        return file_excel
+    konteks.update(data_unduh)
 
     # 2) Ambil sesi absen kelas ini sesuai periode yang dipilih
     sesi_semua = SesiAbsensi.objects.filter(kelas=kelas)
@@ -372,10 +347,6 @@ def rekap_absensi(request):
         rekap.append({'siswa': siswa, 'H': hadir, 'S': sakit, 'I': izin, 'A': alpa,
                       'persen': persen, 'warna': warna})
 
-    # 4) Tombol Excel -> kirim file, bukan halaman
-    if request.GET.get('unduh') == 'excel':
-        return buat_excel(kelas, label_periode, kode_file, jumlah_hari, rekap)
-
     # 5) 4 kartu total + riwayat per hari (Draft juga ditampilkan, diberi label)
     ringkasan = [
         {'kode': kode, 'label': label, 'jumlah': sum(r[kode] for r in rekap)}
@@ -395,4 +366,4 @@ def rekap_absensi(request):
         'ringkasan': ringkasan,
         'riwayat': riwayat,
     })
-    return render(request, 'absensi/rekap_absensi.html', konteks)
+    return render(request, 'absensi/rekap_absensi.html', konteks)

@@ -6,29 +6,30 @@
         <span class="lonceng-angka" id="lonceng-angka" hidden></span>
     </button>
 
+    {# ✏️ DIUBAH (Kajol): panel dibagi 2 kelompok -> "Perlu tindakan" (kuning/merah) & "Info" (hijau/biru) #}
     <div class="lonceng-panel" id="lonceng-panel" hidden>
         <div class="lonceng-kepala">
             <strong>Notifikasi</strong>
-            <span>{{ daftar|length }} pemberitahuan</span>
+            {# Lencana "N baru" diisi JavaScript; kalau semua sudah dibaca, yang tampil jumlah total #}
+            <span class="lonceng-baru" id="lonceng-baru" hidden></span>
+            <span class="lonceng-total" id="lonceng-total">{{ daftar|length }} pemberitahuan</span>
         </div>
         <div class="lonceng-isi">
-            {% for n in daftar %}
-                {# Notifikasi tanpa url (mis. info libur) tetap tampil, tapi tidak bisa diklik #}
-                <a class="lonceng-item" {% if n.url %}href="{{ n.url }}"{% endif %} data-kunci="{{ n.kunci }}">
-                    <span class="lonceng-ikon {{ n.warna }}"><i class="bi bi-{{ n.ikon }}"></i></span>
-                    <span class="lonceng-teks">
-                        <strong>{{ n.judul }}</strong>
-                        <small>{{ n.teks }}</small>
-                        {% if n.waktu %}<em>{{ n.waktu }}</em>{% endif %}
-                    </span>
-                    <span class="lonceng-titik" title="Baru"></span>
-                </a>
-            {% empty %}
+            {% if daftar %}
+                {% for n in daftar %}{% if n.warna == 'kuning' or n.warna == 'merah' %}
+                    {% ifchanged %}<div class="lonceng-grup">Perlu tindakan</div>{% endifchanged %}
+                    {% include 'absensi/_lonceng_item.html' %}
+                {% endif %}{% endfor %}
+                {% for n in daftar %}{% if n.warna != 'kuning' and n.warna != 'merah' %}
+                    {% ifchanged %}<div class="lonceng-grup">Info</div>{% endifchanged %}
+                    {% include 'absensi/_lonceng_item.html' %}
+                {% endif %}{% endfor %}
+            {% else %}
                 <div class="lonceng-kosong">
                     <i class="bi bi-check2-circle"></i>
                     <p>Semua beres! Belum ada pemberitahuan.</p>
                 </div>
-            {% endfor %}
+            {% endif %}
         </div>
     </div>
 </div>
@@ -54,6 +55,10 @@
         if (baru.length) {
             angka.textContent = baru.length > 9 ? '9+' : baru.length;
             angka.hidden = false;
+            // ✏️ DIUBAH: di kepala panel tampil "N baru" (hijau), menggantikan jumlah total
+            document.getElementById('lonceng-baru').textContent = baru.length + ' baru';
+            document.getElementById('lonceng-baru').hidden = false;
+            document.getElementById('lonceng-total').hidden = true;
         }
 
         function tandaiDibaca() {
@@ -76,4 +81,4 @@
         document.addEventListener('click', function (e) { if (!wadah.contains(e.target)) tutup(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
     })();
-</script>
+</script>

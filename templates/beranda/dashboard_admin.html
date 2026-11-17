@@ -16,38 +16,54 @@
 </div>
 
 {# ========== BANNER SALAM ========== #}
-<section class="banner">
+{# ✏️ DIUBAH (Kajol): warna banner disamakan dengan dashboard guru -> navy + hijau neon #}
+<style>
+    .ban-navy {
+        display: flex; justify-content: space-between; align-items: center; gap: 20px;
+        padding: 30px 34px; border-radius: 16px; color: #ffffff; overflow: hidden; margin-bottom: 20px;
+        background: linear-gradient(135deg, #1f3a5f 0%, #2b4f7a 100%);      /* navy sidebar -> navy terang */
+        box-shadow: 0 8px 24px rgba(31, 58, 95, 0.18);
+    }
+    .ban-pil {                                                           /* pil kecil periode di atas sapaan */
+        display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600;
+        color: rgba(255,255,255,.85); background: rgba(255,255,255,.10);
+        border: 1px solid rgba(255,255,255,.20); border-radius: 20px; padding: 5px 12px;
+    }
+    .ban-titik { width: 7px; height: 7px; border-radius: 50%; background: #5bbf9f; }
+    .ban-navy h2 { color: #ffffff; font-size: 28px; font-weight: 800; margin: 14px 0 10px; }
+    .ban-neon { color: #7fd1b9; }                                        /* nama admin hijau muda */
+    .ban-info { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: rgba(255,255,255,.75); }
+    .ban-info i { color: #7fd1b9; margin-right: 6px; }
+    .ban-gambar { width: 240px; flex-shrink: 0; }
+    @media (max-width: 768px) { .ban-gambar { display: none; } .ban-navy { padding: 22px; } .ban-navy h2 { font-size: 22px; } }
+</style>
+<section class="ban-navy">
     <div>
-        {# ✏️ DIUBAH (Revisi): label & kalimat motivasi dihapus, cukup sapaan + tanggal #}
-        <h2>{{ salam }}, {{ user.nama_lengkap }}<span>.</span></h2>
-        {# ✏️ DIUBAH (Kajol): tanggal & tahun ajaran jadi 2 "pil" yang lebih besar, supaya banner tidak terlihat kosong #}
-        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;">
-            <span style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.7);
-                         border: 1px solid #d3e4da; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 600; color: #2f5d52;">
-                <i class="bi bi-calendar3"></i> {{ hari_ini|date:"l, j F Y" }}
-            </span>
-            {% if periode_aktif %}
-                <span style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.7);
-                             border: 1px solid #d3e4da; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 600; color: #2f5d52;">
-                    <i class="bi bi-mortarboard"></i> {{ periode_aktif.get_semester_display }} · {{ periode_aktif.tahun_ajaran }}
-                </span>
-            {% endif %}
+        {% if periode_aktif %}
+            <span class="ban-pil"><span class="ban-titik"></span> {{ periode_aktif.tahun_ajaran }} - {{ periode_aktif.get_semester_display }}</span>
+        {% endif %}
+        <h2>{{ salam }}, <span class="ban-neon">{{ user.nama_lengkap }}</span>.</h2>
+        <div class="ban-info">
+            <span><i class="bi bi-calendar3"></i>{{ hari_ini|date:"l, j F Y" }}</span>
+            <span><i class="bi bi-shield-check"></i>Administrator</span>
         </div>
     </div>
-    <svg class="banner-gambar" viewBox="0 0 240 150" aria-hidden="true">
-        <circle cx="200" cy="30" r="14" fill="#f2d27a"/>
-        <ellipse cx="120" cy="140" rx="110" ry="8" fill="#d5e5dd"/>
-        <circle cx="32" cy="105" r="16" fill="#9cc5b0"/><rect x="30" y="112" width="4" height="26" fill="#8a7a62"/>
-        <circle cx="210" cy="108" r="13" fill="#9cc5b0"/><rect x="208" y="114" width="4" height="24" fill="#8a7a62"/>
-        <polygon points="50,80 120,40 190,80" fill="#3d6e5f"/>
-        <rect x="58" y="78" width="124" height="60" fill="#f4ecd8"/>
-        <rect x="104" y="98" width="32" height="40" rx="14" fill="#3d6e5f"/>
-        <rect x="104" y="64" width="32" height="10" fill="#ffffff" stroke="#3d6e5f"/>
-        <text x="120" y="72" font-size="6" text-anchor="middle" fill="#3d6e5f" font-weight="700">SDN 007</text>
-        <rect x="70" y="92" width="22" height="16" fill="#3d6e5f" opacity="0.8"/>
-        <rect x="148" y="92" width="22" height="16" fill="#3d6e5f" opacity="0.8"/>
-        <line x1="120" y1="40" x2="120" y2="22" stroke="#8a7a62" stroke-width="2"/>
-        <rect x="120" y="22" width="12" height="4" fill="#d9534f"/><rect x="120" y="26" width="12" height="4" fill="#ffffff"/>
+    {# Ilustrasi sekolah versi neon (sama dengan dashboard guru) #}
+    <svg class="ban-gambar" viewBox="0 0 240 150" aria-hidden="true">
+        <circle cx="200" cy="30" r="14" fill="#5bf0b4" opacity="0.9"/>
+        <circle cx="200" cy="30" r="24" fill="#5bf0b4" opacity="0.12"/>
+        <ellipse cx="120" cy="140" rx="110" ry="8" fill="#5bf0b4" opacity="0.12"/>
+        <circle cx="32" cy="105" r="16" fill="#2c6b62"/><rect x="30" y="112" width="4" height="26" fill="#3b5a74"/>
+        <circle cx="210" cy="108" r="13" fill="#2c6b62"/><rect x="208" y="114" width="4" height="24" fill="#3b5a74"/>
+        <polygon points="50,80 120,40 190,80" fill="#5bf0b4"/>
+        <rect x="58" y="78" width="124" height="60" fill="#1c3557" stroke="#5bf0b4" stroke-width="1.5"/>
+        <rect x="104" y="98" width="32" height="40" rx="14" fill="#5bf0b4" opacity="0.85"/>
+        <rect x="104" y="64" width="32" height="10" fill="#0f1e33" stroke="#5bf0b4"/>
+        <text x="120" y="72" font-size="6" text-anchor="middle" fill="#5bf0b4" font-weight="700">SDN 007</text>
+        <rect x="70" y="92" width="22" height="16" fill="#5bf0b4" opacity="0.35"/>
+        <rect x="148" y="92" width="22" height="16" fill="#5bf0b4" opacity="0.35"/>
+        <line x1="120" y1="40" x2="120" y2="22" stroke="#9fb3c8" stroke-width="2"/>
+        <rect x="120" y="22" width="12" height="4" fill="#e5484d"/><rect x="120" y="26" width="12" height="4" fill="#ffffff"/>
     </svg>
 </section>
 
@@ -87,8 +103,32 @@
     </div>
 </section>
 
-{# ========== BARIS 1: STATUS INPUT GURU (kiri) + KELAS YANG PERLU DIPERHATIKAN (kanan) ========== #}
-<section class="dash-dua">
+{# ========== ✏️ DIUBAH (Kajol): KELAS YANG PERLU DIPERHATIKAN jadi PITA memanjang (tidak ada ruang kosong lagi) ========== #}
+{# Dihitung BULAN INI. Kiri: ikon + judul + nama kelas. Kanan: persen besar + tombol #}
+<section class="dash-kartu adm-perhatian" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 16px;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+        <span style="width: 42px; height: 42px; border-radius: 12px; background: #fde9c8; color: #b7792b;
+                     display: grid; place-items: center; font-size: 19px; flex-shrink: 0;"><i class="bi bi-exclamation-triangle"></i></span>
+        <div>
+            <h3 class="adm-perhatian-judul" style="margin: 0;">Kelas yang perlu diperhatikan</h3>
+            {% if terendah %}
+                <p class="adm-perhatian-teks" style="margin: 2px 0 0;"><strong style="color: #1f3a35;">Kelas {{ terendah.kelas.nama }}</strong> · kehadiran terendah bulan ini</p>
+            {% else %}
+                <p class="adm-perhatian-teks" style="margin: 2px 0 0;">Belum ada absen selesai bulan ini.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% if terendah %}
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <span class="adm-persen-besar">{{ terendah.persen|floatformat:0 }}%</span>
+            {# Ke Rekap Kehadiran kelas itu (rentang bawaan rekap = tgl 1 bulan ini s/d hari ini) #}
+            <a class="adm-tombol-putih" href="{% url 'rekap_kehadiran' %}?kelas={{ terendah.kelas.id }}">Lihat Kehadiran Kelas {{ terendah.kelas.nama }}</a>
+        </div>
+    {% endif %}
+</section>
+
+{# ========== BARIS 1: STATUS INPUT GURU (✏️ DIUBAH: sekarang lebar penuh) ========== #}
+<section style="margin-top: 16px;">
     <div class="dash-kartu dash-kartu-tabel">
         <div class="dash-kepala">
             <div>
@@ -137,22 +177,6 @@
         </p>
     </div>
 
-    {# 🆕 DIPINDAH dari Monitoring (Revisi Tahap 4): dihitung BULAN INI #}
-    <div class="dash-kartu adm-perhatian" style="align-self: start;">{# ✏️ align-self: start = tinggi kartu ikut isinya, tidak ikut memanjang setinggi tabel di sebelahnya #}
-        <i class="bi bi-exclamation-triangle dash-ikon dash-ikon-oranye"></i>
-        <h3 class="adm-perhatian-judul">Kelas yang perlu diperhatikan</h3>
-        {% if terendah %}
-            <div class="adm-perhatian-isi">
-                <h4>Kelas {{ terendah.kelas.nama }}</h4>
-                <span class="adm-persen-besar">{{ terendah.persen|floatformat:0 }}%</span>
-            </div>
-            <p class="adm-perhatian-teks">Kehadiran terendah bulan ini.</p>
-            {# Ke Rekap Kehadiran kelas itu (rentang bawaan rekap = tgl 1 bulan ini s/d hari ini) #}
-            <a class="adm-tombol-putih" href="{% url 'rekap_kehadiran' %}?kelas={{ terendah.kelas.id }}">Lihat Kehadiran Kelas {{ terendah.kelas.nama }}</a>
-        {% else %}
-            <p class="adm-perhatian-teks">Belum ada absen selesai bulan ini.</p>
-        {% endif %}
-    </div>
 </section>
 
 {# ========== 🆕 BARIS 2: 10 SISWA YANG PERLU DIPERHATIKAN (dipindah dari Monitoring) ========== #}

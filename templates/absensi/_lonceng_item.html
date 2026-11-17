@@ -1,0 +1,12 @@
+{# 🆕 BARU (Kajol): satu baris notifikasi (dipakai _lonceng.html). Tanpa url = tidak bisa diklik #}
+<a class="lonceng-item" {% if n.url %}href="{{ n.url }}"{% endif %} data-kunci="{{ n.kunci }}">
+    <span class="lonceng-ikon {{ n.warna }}"><i class="bi bi-{{ n.ikon }}"></i></span>
+    <span class="lonceng-teks">
+        <span class="lonceng-baris-judul">
+            <strong>{{ n.judul }}</strong>
+            {% if n.waktu %}<em>{{ n.waktu }}</em>{% endif %}
+        </span>
+        <small>{{ n.teks }}</small>
+    </span>
+    <span class="lonceng-titik" title="Baru"></span>
+</a>

@@ -13,6 +13,8 @@
     <div>
         <h1>Riwayat &amp; Rekap Absensi</h1>
     </div>
+    {# 🆕 BARU (Revisi bimbingan): tombol Unduh Excel (pengganti menu Laporan), hanya untuk wali kelas #}
+    {% if not pesan_blokir %}{% include 'absensi/_unduh_excel.html' %}{% endif %}
 </div>
 
 {% if pesan_blokir %}

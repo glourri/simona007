@@ -6,7 +6,7 @@
 #   1. monitoring_kehadiran : GRAFIK -> tren 6 bulan + perbandingan kehadiran per kelas + pola per hari
 #   2. rekap_kehadiran      : DATA LENGKAP (tabel semua siswa + riwayat per pertemuan)
 #   3. detail_absensi       : lihat isi satu pertemuan (hanya baca, admin tidak mengubah)
-#   Semua unduhan (Excel) ada di menu Laporan.
+#   Unduhan Excel ada di tombol "Unduh Excel" halaman Rekap Kehadiran (menu Laporan dihapus).
 #
 # Aturan hitung (sama dengan sisi guru):
 #   - Yang dihitung HANYA absen berstatus "Selesai" (draft belum dihitung).
@@ -24,6 +24,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from master.models import Kelas, Periode, Siswa
 
+from .laporan import proses_unduh
 from .models import KehadiranSiswa, SesiAbsensi
 
 NAMA_BULAN = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
@@ -365,6 +366,11 @@ def rekap_kehadiran(request):
     semua_kelas = list(Kelas.objects.order_by('nama'))
     kelas = pilihan_kelas(request, semua_kelas)
 
+    # 🆕 BARU (Revisi bimbingan): tombol "Unduh Excel" (pengganti menu Laporan). Admin boleh "Semua kelas".
+    file_excel, data_unduh = proses_unduh(request, semua_kelas, boleh_semua=True, kelas_awal=kelas)
+    if file_excel:
+        return file_excel
+
     # Default: tanggal 1 bulan ini sampai hari ini
     dari = baca_tanggal(request.GET.get('dari'), hari_ini.replace(day=1))
     sampai = baca_tanggal(request.GET.get('sampai'), hari_ini)
@@ -386,6 +392,7 @@ def rekap_kehadiran(request):
         'label_rentang': f'{tanggal_indo(dari)} – {tanggal_indo(sampai)}',
         'baris': rekap_per_siswa(selesai_tampil, [kelas] if kelas else semua_kelas),
         'riwayat': riwayat_pertemuan(sesi_tampil),
+        **data_unduh,                                  # 🆕 isi pop-up Unduh Excel
         # 🆕 BARU (Revisi Tahap 4): isi pop-up "riwayat per siswa" (ikut rentang tanggal yang sama)
         'tidak_hadir': tanggal_tidak_hadir(selesai_tampil),
         'rentang_pendek': rentang_pendek(dari, sampai),

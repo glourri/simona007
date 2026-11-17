@@ -1,0 +1,110 @@
+{% comment %}
+    🆕 BARU (Kajol, Revisi bimbingan) - Tombol "Unduh Excel" + pop-up pilihannya
+    Dipakai di: Rekap Kehadiran (admin) & Riwayat & Rekap Absensi (guru). Menggantikan menu Laporan.
+    Datanya diolah oleh proses_unduh() di absensi/laporan.py
+    (komentar banyak baris WAJIB pakai comment/endcomment; {# #} hanya untuk satu baris)
+{% endcomment %}
+<style>
+    .ux-tombol-buka {
+        display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px;
+        border: 1px solid #0f766e; border-radius: 8px; background: #0f766e; color: #fff;
+        font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .ux-tombol-buka:hover { background: #115e59; }
+    .ux-popup { margin: auto; border: 0; border-radius: 14px; padding: 0; width: min(520px, calc(100vw - 32px));
+                box-shadow: 0 20px 50px rgba(15, 30, 40, .25); font-family: inherit; color: #1f3a35; }
+    .ux-popup::backdrop { background: rgba(15, 30, 40, .45); }
+    .ux-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+                 padding: 18px 22px; border-bottom: 1px solid #efede6; }
+    .ux-kepala h3 { font-size: 16px; font-weight: 800; margin: 0; }
+    .ux-kepala p { font-size: 12px; color: #6b7b76; margin: 4px 0 0; }
+    .ux-tutup { background: none; border: 0; font-size: 24px; line-height: 1; color: #8a9a95; cursor: pointer; }
+    .ux-isi { padding: 18px 22px; display: grid; gap: 14px; }
+    .ux-isian { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5a56; }
+    .ux-isian select { height: 40px; padding: 0 12px; border: 1px solid #d9d7cf; border-radius: 8px;
+                       font-family: inherit; font-size: 13px; color: #1f3a35; background: #fff; }
+    .ux-catatan { font-size: 12px; color: #6b7b76; background: #f7f6f1; border-radius: 8px; padding: 10px 12px; }
+    .ux-kaki { display: flex; gap: 10px; flex-wrap: wrap; padding: 16px 22px; border-top: 1px solid #efede6; }
+    .ux-unduh { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 8px;
+                border: 1px solid #0f766e; background: #fff; color: #0f766e;
+                font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .ux-unduh:hover { background: #eef6f2; }
+    .ux-unduh.utama { background: #0f766e; color: #fff; }
+    .ux-unduh.utama:hover { background: #115e59; }
+</style>
+
+{# Tombol di kanan judul halaman #}
+<button type="button" class="ux-tombol-buka" onclick="document.getElementById('popup-unduh').showModal()">
+    <i class="bi bi-download"></i> Unduh Excel
+</button>
+
+{# Pop-up pilihan unduhan. method=get: pilihan dikirim lewat alamat, lalu views mengirim file Excel #}
+<dialog id="popup-unduh" class="ux-popup">
+    <form method="get">
+        <div class="ux-kepala">
+            <div>
+                <h3>Unduh Excel Kehadiran</h3>
+                <p>Format buku absen: H, S, I, A, M (Minggu), Libur</p>
+            </div>
+            <button type="button" class="ux-tutup" onclick="this.closest('dialog').close()" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="ux-isi">
+            <label class="ux-isian">Kelas
+                <select name="u_kelas" id="u-kelas" onchange="aturCatatanUnduh()">
+                    {% if unduh_boleh_semua %}
+                        <option value="semua" {% if unduh_kelas_awal == 'semua' %}selected{% endif %}>Semua kelas</option>
+                    {% endif %}
+                    {% for k in unduh_kelas %}
+                        <option value="{{ k.pk }}" {% if unduh_kelas_awal == k.pk|stringformat:'s' %}selected{% endif %}>Kelas {{ k.nama }}</option>
+                    {% endfor %}
+                </select></label>
+            <label class="ux-isian">Semester
+                <select name="u_semester" id="u-semester" onchange="isiBulanUnduh()">
+                    {% for p in unduh_periode %}
+                        <option value="{{ p.pk }}" {% if unduh_periode_awal and p.pk == unduh_periode_awal.pk %}selected{% endif %}>
+                            {{ p.get_semester_display }} · {{ p.tahun_ajaran }}{% if p.aktif %} (aktif){% endif %}
+                        </option>
+                    {% empty %}
+                        <option value="">Belum ada periode</option>
+                    {% endfor %}
+                </select></label>
+            <label class="ux-isian">Bulan (untuk Unduh 1 Bulan)
+                <select name="u_bulan" id="u-bulan"></select></label>
+            {# Penjelasan isi file, berubah sesuai pilihan kelas #}
+            <p class="ux-catatan" id="u-catatan"></p>
+        </div>
+
+        <div class="ux-kaki">
+            <button type="submit" name="unduh" value="bulan" class="ux-unduh utama"><i class="bi bi-download"></i> Unduh 1 Bulan</button>
+            <button type="submit" name="unduh" value="semester" class="ux-unduh"><i class="bi bi-download"></i> Unduh 1 Semester (6 bulan)</button>
+        </div>
+    </form>
+</dialog>
+
+{{ unduh_data_bulan|json_script:"data-bulan-unduh" }}
+<script>
+    // Isi dropdown Bulan sesuai semester yang dipilih (tanpa memuat ulang halaman)
+    const dataBulanUnduh = JSON.parse(document.getElementById('data-bulan-unduh').textContent);
+    function isiBulanUnduh(pilihAwal) {
+        const daftar = dataBulanUnduh[document.getElementById('u-semester').value] || [];
+        const kotak = document.getElementById('u-bulan');
+        kotak.innerHTML = '';
+        daftar.forEach(function (b) {
+            const opsi = new Option(b.label, b.nilai);
+            if (b.nilai === pilihAwal) opsi.selected = true;
+            kotak.add(opsi);
+        });
+    }
+
+    // Catatan kecil: menjelaskan isi file yang akan diunduh
+    function aturCatatanUnduh() {
+        const semua = document.getElementById('u-kelas').value === 'semua';
+        document.getElementById('u-catatan').textContent = semua
+            ? 'Semua kelas: 1 sheet per kelas. Unduh 1 Semester = 6 tabel bulan disusun ke bawah di tiap sheet.'
+            : 'Satu kelas: Unduh 1 Bulan = 1 sheet. Unduh 1 Semester = 6 sheet (1 per bulan).';
+    }
+
+    isiBulanUnduh('{{ unduh_bulan_awal }}');
+    aturCatatanUnduh();
+</script>

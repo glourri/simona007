@@ -1,36 +1,37 @@
 # =====================================================================
-# 🆕 BARU (Kajol) - Menu LAPORAN (guru & admin)
+# ✏️ DIUBAH (Kajol, Revisi bimbingan) - UNDUH EXCEL BUKU ABSEN
 #
-# Semua unduhan ada di sini (tombol Excel di halaman lain sudah dihapus).
-# Format Excel absensi = BUKU ABSEN MANUAL, sama persis dengan contoh
-# "data_absen_24_25.xlsx":
-#   - 1 sheet per bulan, nama sheet "November 26"
-#   - ✏️ DIUBAH (Revisi): di atas tabel ada judul (baris 1) + periode (baris 2), tabel mulai baris 4
-#   - kolom: No (S01, S02, ...) | Nama Anak | L/P | tanggal 1..akhir bulan | S | I | A | Jumlah
+# Menu "Laporan" DIHAPUS. Tombol "Unduh Excel" sekarang ada langsung di:
+#   - Admin : Rekap Kehadiran        (boleh pilih 1 kelas ATAU "Semua kelas")
+#   - Guru  : Riwayat & Rekap Absensi (hanya kelas perwaliannya)
+# File ini berisi pembuat Excel + pengolah pilihan unduhan yang dipakai kedua halaman itu.
+#
+# Format Excel = BUKU ABSEN MANUAL (sama dengan contoh "data_absen_24_25.xlsx"):
+#   - judul (baris 1) + periode (baris 2), tabel mulai baris 4
+#   - kolom: No (S01, ...) | Nama Anak | L/P | tanggal 1..akhir bulan | S | I | A | Jumlah
 #   - isi kotak: H / S / I / A, Minggu = "M", hari libur = "Libur"
-#   - ✏️ DIUBAH (Kajol): di bawah tabel ada daftar keterangan libur bulan itu (dari Pengaturan > Hari Libur)
-#   - S biru, I hijau, A merah (tulisan putih); M & Libur kotak pink tulisan merah tua
-#   - S, I, A, Jumlah pakai RUMUS Excel (COUNTIF), jadi kalau guru membetulkan
-#     isi kotak langsung di Excel, angkanya ikut berubah sendiri
+#   - S biru, I hijau, A merah (tulisan putih); M & Libur pink tulisan merah tua
+#   - S, I, A, Jumlah pakai RUMUS Excel (COUNTIF) -> ikut berubah kalau isi kotak dibetulkan di Excel
+#   - di bawah tabel: keterangan libur bulan itu (dari Pengaturan > Hari Libur)
 #
-# Pilihan unduhan:
-#   - 1 Bulan    -> 1 sheet
-#   - 1 Semester -> 6 sheet (Juli-Desember atau Januari-Juni)
+# Isi file yang diunduh:
+#   1 kelas      + 1 Bulan    -> 1 sheet
+#   1 kelas      + 1 Semester -> 6 sheet (1 per bulan)
+#   Semua kelas  + 1 Bulan    -> 1 sheet per kelas
+#   Semua kelas  + 1 Semester -> 1 sheet per kelas, isinya 6 tabel bulan disusun ke bawah
 # Yang ditulis hanya absen berstatus "Selesai" (draft dibiarkan kosong).
 # =====================================================================
 import calendar
 import datetime
 
-from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import HttpResponse
-from django.shortcuts import render
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from master.models import Kelas, Periode, Siswa
+from master.models import Periode, Siswa
 
 from .models import HariLibur, KehadiranSiswa, SesiAbsensi
 from .views import BULAN, bulan_semester
@@ -56,8 +57,12 @@ def warnai(sel, kode):
         sel.font = Font(color=huruf)
 
 
-def isi_sheet(lembar, kelas, tahun, bulan):
-    """Mengisi satu sheet = satu bulan buku absen untuk satu kelas."""
+def isi_tabel(lembar, kelas, tahun, bulan, baris_awal=1):
+    """
+    ✏️ DIUBAH: menulis SATU tabel buku absen (1 kelas, 1 bulan) mulai dari baris_awal.
+    Dibuat begini supaya beberapa tabel bisa disusun ke bawah dalam satu sheet.
+    Hasil: nomor baris kosong pertama setelah tabel (untuk tabel berikutnya).
+    """
     jumlah_hari = calendar.monthrange(tahun, bulan)[1]
     awal, akhir = datetime.date(tahun, bulan, 1), datetime.date(tahun, bulan, jumlah_hari)
 
@@ -74,8 +79,7 @@ def isi_sheet(lembar, kelas, tahun, bulan):
     siswa_list = list(
         Siswa.objects.filter(Q(kelas=kelas, aktif=True) | Q(id__in=ada_catatan)).order_by('nama_lengkap')
     )
-    # 3) ✏️ DIUBAH: hari libur yang menyentuh bulan ini (dari Pengaturan > Hari Libur)
-    #    -> set tanggal libur (untuk kotak "Libur") + daftar keterangannya (untuk ditulis di bawah tabel)
+    # 3) Hari libur yang menyentuh bulan ini -> set tanggal libur + daftar keterangannya
     daftar_libur = list(HariLibur.objects.filter(tanggal_mulai__lte=akhir, tanggal_selesai__gte=awal)
                         .order_by('tanggal_mulai'))
     libur = set()
@@ -85,25 +89,27 @@ def isi_sheet(lembar, kelas, tahun, bulan):
             libur.add(tgl)
             tgl += datetime.timedelta(days=1)
 
-    # ---------- ✏️ DIUBAH (Revisi): judul & periode di atas tabel ----------
-    hari_selesai = len({tgl for _, tgl in status})    # jumlah hari yang absennya sudah Selesai
-    lembar.append([f'Rekap Kehadiran Kelas {kelas.nama} - SDN 007 Loa Janan'])
-    lembar.append([f'Periode: {BULAN[bulan - 1]} {tahun} ({hari_selesai} hari absen selesai)'])
-    lembar.append([])                                 # baris 3 kosong sebagai jarak
-    lembar['A1'].font = Font(bold=True, size=12)
-    BARIS_KEPALA = 4                                  # tabel mulai baris 4
+    # ---------- Judul & periode di atas tabel ----------
+    hari_selesai = len({tgl for _, tgl in status})
+    sel = lembar.cell(row=baris_awal, column=1, value=f'Rekap Kehadiran Kelas {kelas.nama} - SDN 007 Loa Janan')
+    sel.font = Font(bold=True, size=12)
+    lembar.cell(row=baris_awal + 1, column=1,
+                value=f'Periode: {BULAN[bulan - 1]} {tahun} ({hari_selesai} hari absen selesai)')
+    baris_kepala = baris_awal + 3                     # 1 baris kosong sebagai jarak
 
     # ---------- Baris judul kolom ----------
     kepala = ['No', 'Nama Anak', 'L/P'] + list(range(1, jumlah_hari + 1)) + ['S', 'I', 'A', 'Jumlah']
-    lembar.append(kepala)
     kol_s = 3 + jumlah_hari + 1                       # nomor kolom "S"
-    for sel in lembar[BARIS_KEPALA]:
+    for kolom, nilai in enumerate(kepala, start=1):
+        sel = lembar.cell(row=baris_kepala, column=kolom, value=nilai)
         sel.alignment, sel.border = TENGAH, BINGKAI
-        warnai(sel, sel.value if sel.column in (kol_s, kol_s + 1, kol_s + 2) else None)
+        if kolom in (kol_s, kol_s + 1, kol_s + 2):
+            warnai(sel, nilai)
 
     # ---------- Satu baris per siswa ----------
+    kol_awal, kol_akhir = get_column_letter(4), get_column_letter(3 + jumlah_hari)
     for nomor, siswa in enumerate(siswa_list, start=1):
-        baris_ke = BARIS_KEPALA + nomor               # siswa ke-1 di baris 5, dst.
+        baris = baris_kepala + nomor
         isi = [f'S{nomor:02d}', siswa.nama_lengkap, (siswa.jenis_kelamin or '')[:1].upper()]
         for hari in range(1, jumlah_hari + 1):
             tgl = datetime.date(tahun, bulan, hari)
@@ -113,42 +119,38 @@ def isi_sheet(lembar, kelas, tahun, bulan):
                 isi.append('Libur')
             else:
                 isi.append(status.get((siswa.id, tgl), ''))   # kosong = belum diabsen / draft
-        lembar.append(isi)
 
         # Rumus S, I, A, Jumlah (ikut berubah kalau isi kotak diubah di Excel)
-        kol_awal = get_column_letter(4)
-        kol_akhir = get_column_letter(3 + jumlah_hari)
-        rentang = f'{kol_awal}{baris_ke}:{kol_akhir}{baris_ke}'
-        for geser, kode in enumerate(['S', 'I', 'A']):
-            lembar.cell(row=baris_ke, column=kol_s + geser, value=f'=COUNTIF({rentang},"{kode}")')
-        huruf_s = get_column_letter(kol_s)
-        huruf_a = get_column_letter(kol_s + 2)
-        lembar.cell(row=baris_ke, column=kol_s + 3, value=f'=SUM({huruf_s}{baris_ke}:{huruf_a}{baris_ke})')
+        rentang = f'{kol_awal}{baris}:{kol_akhir}{baris}'
+        isi += [f'=COUNTIF({rentang},"{kode}")' for kode in ('S', 'I', 'A')]
+        isi.append(f'=SUM({get_column_letter(kol_s)}{baris}:{get_column_letter(kol_s + 2)}{baris})')
 
-        for sel in lembar[baris_ke]:
+        for kolom, nilai in enumerate(isi, start=1):
+            sel = lembar.cell(row=baris, column=kolom, value=nilai)
             sel.border = BINGKAI
-            if sel.column != 2:                       # nama rata kiri, lainnya rata tengah
+            if kolom != 2:                            # nama rata kiri, lainnya rata tengah
                 sel.alignment = TENGAH
-            warnai(sel, sel.value)
+            warnai(sel, nilai)
 
-    # ---------- 🆕 BARU (Kajol): keterangan libur di bawah tabel ----------
-    # Contoh: "Libur: 17 Agustus - Libur Nasional HUT RI" / "Libur: 22-24 Desember - Libur Semester"
-    baris_ket = BARIS_KEPALA + len(siswa_list) + 2       # 1 baris kosong setelah siswa terakhir
+    # ---------- Keterangan libur di bawah tabel ----------
+    baris = baris_kepala + len(siswa_list) + 2        # 1 baris kosong setelah siswa terakhir
     for l in daftar_libur:
         mulai, selesai = max(l.tanggal_mulai, awal), min(l.tanggal_selesai, akhir)
         tanggal = f'{mulai.day}' if mulai == selesai else f'{mulai.day}-{selesai.day}'
-        sel = lembar.cell(row=baris_ket, column=2, value=f'Libur: {tanggal} {BULAN[bulan - 1]} - {l.keterangan}')
+        sel = lembar.cell(row=baris, column=2, value=f'Libur: {tanggal} {BULAN[bulan - 1]} - {l.keterangan}')
         sel.font = Font(italic=True, color='960000')
-        baris_ket += 1
+        baris += 1
+    return baris
 
-    # ---------- Lebar kolom ----------
+
+def atur_lebar(lembar):
+    """Lebar kolom: No, Nama, L/P, 31 kolom tanggal, S/I/A, Jumlah."""
     lembar.column_dimensions['A'].width = 5
     lembar.column_dimensions['B'].width = 28
     lembar.column_dimensions['C'].width = 4
-    for kolom in range(4, kol_s + 3):
+    for kolom in range(4, 4 + 31 + 3):
         lembar.column_dimensions[get_column_letter(kolom)].width = 4.5
-    lembar.column_dimensions[get_column_letter(kol_s + 3)].width = 8
-    lembar.freeze_panes = 'D5'                        # judul kolom & nama tetap terlihat saat digulir
+    lembar.column_dimensions[get_column_letter(4 + 31 + 3)].width = 8
 
 
 def nama_sheet(tahun, bulan):
@@ -156,12 +158,30 @@ def nama_sheet(tahun, bulan):
     return f'{BULAN[bulan - 1]} {str(tahun)[2:]}'
 
 
-def buku_absen_excel(kelas, daftar_bulan, nama_file):
-    """Satu file Excel, satu sheet per bulan di daftar_bulan [(tahun, bulan), ...]."""
+def buat_file_excel(daftar_kelas, daftar_bulan, nama_file):
+    """
+    🆕 BARU: satu file Excel sesuai pilihan (lihat tabel di atas file ini).
+    daftar_kelas = [kelas] atau semua kelas; daftar_bulan = [(tahun, bulan), ...]
+    """
     buku = Workbook()
     buku.remove(buku.active)
-    for tahun, bulan in daftar_bulan:
-        isi_sheet(buku.create_sheet(nama_sheet(tahun, bulan)), kelas, tahun, bulan)
+
+    if len(daftar_kelas) == 1:
+        # 1 kelas: 1 sheet per bulan
+        for tahun, bulan in daftar_bulan:
+            lembar = buku.create_sheet(nama_sheet(tahun, bulan))
+            isi_tabel(lembar, daftar_kelas[0], tahun, bulan)
+            atur_lebar(lembar)
+            lembar.freeze_panes = 'D5'                # judul kolom & nama tetap terlihat saat digulir
+    else:
+        # Semua kelas: 1 sheet per kelas. Kalau lebih dari 1 bulan -> tabel disusun ke bawah
+        for kelas in daftar_kelas:
+            lembar = buku.create_sheet(f'Kelas {kelas.nama}')
+            baris = 1
+            for tahun, bulan in daftar_bulan:
+                baris = isi_tabel(lembar, kelas, tahun, bulan, baris_awal=baris) + 2   # 2 baris jarak antar bulan
+            atur_lebar(lembar)
+            lembar.freeze_panes = 'D1' if len(daftar_bulan) > 1 else 'D5'
 
     jawaban = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     jawaban['Content-Disposition'] = f'attachment; filename="{nama_file}"'
@@ -170,56 +190,59 @@ def buku_absen_excel(kelas, daftar_bulan, nama_file):
 
 
 # ---------------------------------------------------------------------
-# HALAMAN LAPORAN
+# 🆕 BARU: PENGOLAH POP-UP "UNDUH EXCEL" (dipakai halaman rekap guru & admin)
+# Nama isian diberi awalan "u_" supaya tidak bentrok dengan filter rekap di halaman itu.
+#   u_kelas    : id kelas, atau "semua" (khusus admin)
+#   u_semester : id periode
+#   u_bulan    : "2026-11"
+#   unduh      : "bulan" atau "semester"
+# Hasil: (file Excel atau None, data untuk mengisi pop-up)
 # ---------------------------------------------------------------------
-@login_required
-def laporan(request):
-    pengguna = request.user
+def proses_unduh(request, daftar_kelas, boleh_semua, kelas_awal=None):
     hari_ini = timezone.localdate()
-
-    # Guru hanya boleh kelas perwaliannya, admin boleh semua kelas
-    if pengguna.peran == 'admin':
-        daftar_kelas = list(Kelas.objects.order_by('nama'))
-    else:
-        daftar_kelas = list(pengguna.kelas_perwalian.order_by('nama'))
-    kelas = next((k for k in daftar_kelas if str(k.pk) == request.GET.get('kelas')),
-                 daftar_kelas[0] if daftar_kelas else None)
-
     semua_periode = list(Periode.objects.order_by('-tahun_ajaran', '-semester'))
-    periode = next((p for p in semua_periode if str(p.pk) == request.GET.get('semester')), None)
-    if periode is None:
-        periode = next((p for p in semua_periode if p.aktif), semua_periode[0] if semua_periode else None)
+    periode_aktif = next((p for p in semua_periode if p.aktif), semua_periode[0] if semua_periode else None)
 
-    # Pilihan bulan = 6 bulan di semester yang dipilih
-    daftar_bulan = bulan_semester(periode) if periode else []
-    pilihan_bulan = [{'nilai': f'{t}-{b:02d}', 'label': f'{BULAN[b - 1]} {t}'} for t, b in daftar_bulan]
-    bulan_dipilih = request.GET.get('bulan')
-    if bulan_dipilih not in [p['nilai'] for p in pilihan_bulan]:
-        kunci_ini = hari_ini.strftime('%Y-%m')
-        semua_kunci = [p['nilai'] for p in pilihan_bulan]
-        bulan_dipilih = kunci_ini if kunci_ini in semua_kunci else (semua_kunci[0] if semua_kunci else '')
+    # Pilihan bulan tiap periode -> dikirim ke JavaScript, supaya dropdown Bulan langsung berganti
+    data_bulan, kunci_ini = {}, hari_ini.strftime('%Y-%m')
+    for p in semua_periode:
+        data_bulan[str(p.pk)] = [{'nilai': f'{t}-{b:02d}', 'label': f'{BULAN[b - 1]} {t}'} for t, b in bulan_semester(p)]
 
-    # ---------- Tombol unduh ----------
     unduh = request.GET.get('unduh')
-    if kelas and periode and unduh in ('bulan', 'semester'):
-        nama_kelas = kelas.nama.replace(' ', '')
-        if unduh == 'bulan' and bulan_dipilih:
-            tahun, bulan = map(int, bulan_dipilih.split('-'))
-            return buku_absen_excel(kelas, [(tahun, bulan)],
-                                    f'Absensi_{nama_kelas}_{BULAN[bulan - 1]}_{tahun}.xlsx')
-        if unduh == 'semester':
-            return buku_absen_excel(kelas, daftar_bulan,
-                                    f'Absensi_{nama_kelas}_Semester{periode.semester}_'
-                                    f'{periode.tahun_ajaran.replace("/", "-")}.xlsx')
+    if unduh in ('bulan', 'semester'):
+        # --- Kelas yang diunduh ---
+        pilihan = request.GET.get('u_kelas', '')
+        if boleh_semua and pilihan == 'semua':
+            kelas_unduh, label_kelas = list(daftar_kelas), 'SemuaKelas'
+        else:
+            kelas = next((k for k in daftar_kelas if str(k.pk) == pilihan), None)
+            kelas_unduh, label_kelas = ([kelas], kelas.nama.replace(' ', '')) if kelas else ([], '')
+        # --- Periode & bulan ---
+        periode = next((p for p in semua_periode if str(p.pk) == request.GET.get('u_semester')), periode_aktif)
+        daftar_bulan = bulan_semester(periode) if periode else []
 
-    return render(request, 'absensi/laporan.html', {
-        'menu_aktif': 'laporan',
-        'kerangka': 'base_admin.html' if pengguna.peran == 'admin' else 'base_guru.html',
-        'periode': Periode.objects.filter(aktif=True).first(),   # dipakai sidebar guru
-        'daftar_kelas': daftar_kelas,
-        'kelas': kelas,
-        'semua_periode': semua_periode,
-        'periode_dipilih': periode,
-        'pilihan_bulan': pilihan_bulan,
-        'bulan_dipilih': bulan_dipilih,
-    })
+        if kelas_unduh and daftar_bulan:
+            if unduh == 'semester':
+                nama_file = (f'Absensi_{label_kelas}_Semester{periode.semester}_'
+                             f'{periode.tahun_ajaran.replace("/", "-")}.xlsx')
+                return buat_file_excel(kelas_unduh, daftar_bulan, nama_file), {}
+            sah = {f'{t}-{b:02d}' for t, b in daftar_bulan}
+            if request.GET.get('u_bulan') in sah:
+                tahun, bulan = map(int, request.GET['u_bulan'].split('-'))
+                nama_file = f'Absensi_{label_kelas}_{BULAN[bulan - 1]}_{tahun}.xlsx'
+                return buat_file_excel(kelas_unduh, [(tahun, bulan)], nama_file), {}
+
+    # --- Nilai awal pop-up ---
+    bulan_awal = ''
+    if periode_aktif:
+        kunci = [b['nilai'] for b in data_bulan.get(str(periode_aktif.pk), [])]
+        bulan_awal = kunci_ini if kunci_ini in kunci else (kunci[0] if kunci else '')
+    return None, {
+        'unduh_kelas': daftar_kelas,
+        'unduh_boleh_semua': boleh_semua,
+        'unduh_kelas_awal': str(kelas_awal.pk) if kelas_awal else ('semua' if boleh_semua else ''),
+        'unduh_periode': semua_periode,
+        'unduh_periode_awal': periode_aktif,
+        'unduh_bulan_awal': bulan_awal,
+        'unduh_data_bulan': data_bulan,
+    }
