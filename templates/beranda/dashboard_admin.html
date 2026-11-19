@@ -24,28 +24,30 @@
         background: linear-gradient(135deg, #1f3a5f 0%, #2b4f7a 100%);      /* navy sidebar -> navy terang */
         box-shadow: 0 8px 24px rgba(31, 58, 95, 0.18);
     }
-    .ban-pil {                                                           /* pil kecil periode di atas sapaan */
-        display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600;
-        color: rgba(255,255,255,.85); background: rgba(255,255,255,.10);
-        border: 1px solid rgba(255,255,255,.20); border-radius: 20px; padding: 5px 12px;
-    }
-    .ban-titik { width: 7px; height: 7px; border-radius: 50%; background: #5bbf9f; }
-    .ban-navy h2 { color: #ffffff; font-size: 28px; font-weight: 800; margin: 14px 0 10px; }
+    /* ✏️ DIUBAH (Kajol): periode, tanggal, dan peran dijadikan 3 "chip" sejajar dengan gaya yang sama, teks lebih jelas */
+    .ban-navy h2 { color: #ffffff; font-size: 28px; font-weight: 800; margin: 0 0 18px; }
     .ban-neon { color: #7fd1b9; }                                        /* nama admin hijau muda */
-    .ban-info { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: rgba(255,255,255,.75); }
-    .ban-info i { color: #7fd1b9; margin-right: 6px; }
+    .ban-info { display: flex; flex-wrap: wrap; gap: 10px; }
+    .ban-chip {
+        display: inline-flex; align-items: center; gap: 8px; line-height: 1;
+        font-size: 14px; font-weight: 600; color: #ffffff;
+        background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28);
+        border-radius: 10px; padding: 9px 14px;
+    }
+    .ban-chip i { color: #7fd1b9; font-size: 15px; }
+    .ban-titik { width: 8px; height: 8px; border-radius: 50%; background: #5bf0b4; }
     .ban-gambar { width: 240px; flex-shrink: 0; }
     @media (max-width: 768px) { .ban-gambar { display: none; } .ban-navy { padding: 22px; } .ban-navy h2 { font-size: 22px; } }
 </style>
 <section class="ban-navy">
     <div>
-        {% if periode_aktif %}
-            <span class="ban-pil"><span class="ban-titik"></span> {{ periode_aktif.tahun_ajaran }} - {{ periode_aktif.get_semester_display }}</span>
-        {% endif %}
         <h2>{{ salam }}, <span class="ban-neon">{{ user.nama_lengkap }}</span>.</h2>
         <div class="ban-info">
-            <span><i class="bi bi-calendar3"></i>{{ hari_ini|date:"l, j F Y" }}</span>
-            <span><i class="bi bi-shield-check"></i>Administrator</span>
+            {% if periode_aktif %}
+                <span class="ban-chip"><span class="ban-titik"></span>{{ periode_aktif.tahun_ajaran }} &middot; {{ periode_aktif.get_semester_display }}</span>
+            {% endif %}
+            <span class="ban-chip"><i class="bi bi-calendar3"></i>{{ hari_ini|date:"l, j F Y" }}</span>
+            <span class="ban-chip"><i class="bi bi-shield-check"></i>Administrator</span>
         </div>
     </div>
     {# Ilustrasi sekolah versi neon (sama dengan dashboard guru) #}
