@@ -1,5 +1,5 @@
 # =====================================================================
-# 🆕 hapus_dummy.py - HAPUS SEMUA data dummy, sisakan data asli (siswa April + kelas 5A & 6A)
+# 🆕 hapus_dummy.py - HAPUS SEMUA data dummy, sisakan data asli (siswa April + kelas 6A & 6B)
 #
 # Cara pakai (CMD, folder simona007, Laragon nyala, venv aktif, runserver dimatikan):
 #   1) COBA DULU (tidak menghapus apa pun, hanya menampilkan jumlahnya):
@@ -8,11 +8,11 @@
 #   2) Hapus sungguhan:  tambahkan --jalankan di belakangnya
 #
 # Dianggap DATA ASLI:  siswa dengan nomor identitas berawalan 2425- / 2526- (hasil impor April)
-#                      dan kelas 5A & 6A.
-# Dihapus: semua siswa lain, beserta absensi & nilainya; kelas lain (1A-4B, 6B) beserta
+#                      dan kelas 6A & 6B.
+# Dihapus: semua siswa lain, beserta absensi & nilainya; kelas lain (semua kelas selain 6A & 6B) beserta
 #          jadwal, sesi absensi, dan penilaiannya.
 # Opsi --hapus-guru-dummy: akun guru yang namanya TIDAK ada di file daftar-guru*.xlsx (folder data_april)
-#          ikut dihapus beserta jadwal & penilaian buatan mereka. Akun ADMIN tidak pernah disentuh.
+#          ikut dihapus (semua guru Marvel) beserta jadwal & penilaian buatan mereka. Akun ADMIN tidak pernah disentuh.
 # Tidak disentuh: hari libur, periode, mata pelajaran, profil sekolah.
 # Semua dalam satu transaksi: gagal di tengah = tidak ada yang berubah.
 # =====================================================================
@@ -28,7 +28,9 @@ from akun.models import User
 from master.models import Jadwal, Kelas, Siswa
 from nilai.models import Nilai, Penilaian
 
-KELAS_ASLI = ['5A', '6A']
+KELAS_ASLI = ['6A', '6B']
+# tidak ada akun guru dummy yang dipertahankan: yang tersisa hanya guru asli dari file Dapodik
+GURU_DUMMY_DIPERTAHANKAN = set()
 AWALAN_ASLI = ('2425-', '2526-')
 
 
@@ -37,7 +39,7 @@ class _CobaSaja(Exception):
 
 
 class Command(BaseCommand):
-    help = 'Hapus semua data dummy (kecuali siswa April dan kelas 5A/6A). Tanpa --jalankan = mode coba.'
+    help = 'Hapus semua data dummy (kecuali siswa April dan kelas 6A/6B). Tanpa --jalankan = mode coba.'
 
     def add_arguments(self, parser):
         parser.add_argument('--jalankan', action='store_true')
@@ -86,7 +88,8 @@ class Command(BaseCommand):
 
         if nama_asli is not None:
             guru_dummy = [g for g in User.objects.filter(peran='guru')
-                          if g.nama_lengkap.strip().lower() not in nama_asli]
+                          if g.nama_lengkap.strip().lower() not in nama_asli
+                          and g.username.lower() not in GURU_DUMMY_DIPERTAHANKAN]
             self.stdout.write(f'  guru dummy: {", ".join(g.nama_lengkap for g in guru_dummy) or "-"}')
             self._lapor('penilaian buatan guru dummy', Penilaian.objects.filter(dibuat_oleh__in=guru_dummy).delete()[0])
             self._lapor('jadwal guru dummy', Jadwal.objects.filter(guru__in=guru_dummy).delete()[0])

@@ -8,8 +8,8 @@
 #        python manage.py impor_data_april --hapus-dummy --jalankan
 #
 # Yang dilakukan:
-#   - angkatan 2024/2025 (21 siswa) -> kelas 6A, angkatan 2025/2026 (34 siswa) -> kelas 5A
-#   - --hapus-dummy: siswa lama di kelas 5A & 6A beserta absensi & nilainya DIHAPUS (kelas lain tidak disentuh)
+#   - angkatan 2024/2025 (21 siswa) -> kelas 6A, angkatan 2025/2026 (34 siswa) -> kelas 6B
+#   - --hapus-dummy: siswa lama di kelas 6A & 6B beserta absensi & nilainya DIHAPUS (kelas lain tidak disentuh)
 #   - bikin Periode, Siswa, Sesi Absensi (status Selesai), Kehadiran, dan Hari Libur
 #   - semuanya dalam satu transaksi: kalau ada yang gagal, tidak ada yang tersimpan
 # Yang TIDAK disentuh: wali kelas, guru, jadwal, kelas lain, pengaturan periode aktif.
@@ -29,7 +29,7 @@ from nilai.models import Nilai, Penilaian
 # satu baris = satu angkatan. 'kode' jadi awalan NIS buatan (mis. 2425-S01) supaya tidak kembar antar angkatan
 DAFTAR = [
     {'file': 'data absen 24_25.xlsx', 'tahun': '2024/2025', 'kelas': '6A', 'kode': '2425'},
-    {'file': 'data absen 25_26.xlsx', 'tahun': '2025/2026', 'kelas': '5A', 'kode': '2526'},
+    {'file': 'data absen 25_26.xlsx', 'tahun': '2025/2026', 'kelas': '6B', 'kode': '2526'},
 ]
 # koreksi jenis kelamin: di buku absen asli (foto) tertulis P, di file Excel tertulis L
 KOREKSI_JK = {'Nur Hafisah Fairus': 'P'}
@@ -41,12 +41,12 @@ class _CobaSaja(Exception):
 
 
 class Command(BaseCommand):
-    help = 'Masukkan data absen April (kelas 6A dan 5A) ke SIMONA. Tanpa --jalankan hanya mode coba.'
+    help = 'Masukkan data absen April (kelas 6A dan 6B) ke SIMONA. Tanpa --jalankan hanya mode coba.'
 
     def add_arguments(self, parser):
         parser.add_argument('--jalankan', action='store_true', help='Simpan sungguhan (tanpa ini = mode coba).')
         parser.add_argument('--hapus-dummy', action='store_true',
-                            help='Hapus siswa lama (beserta absensi & nilainya) di kelas 5A dan 6A.')
+                            help='Hapus siswa lama (beserta absensi & nilainya) di kelas 6A dan 6B.')
         parser.add_argument('--folder', default='', help='Folder file Excel (bawaan: ..\\data_april).')
 
     def handle(self, *args, **opsi):
@@ -84,6 +84,15 @@ class Command(BaseCommand):
             self.stdout.write(f'  catatan: {teks}')
 
         kelas, _ = Kelas.objects.get_or_create(nama=item['kelas'])
+
+        # --- 🆕 kalau angkatan ini pernah terimpor ke kelas lain (mis. dulu salah masuk 5A), bersihkan sesinya ---
+        # (siswanya otomatis dipindah ke kelas yang benar oleh update_or_create di bawah)
+        id_sesi_salah = list(SesiAbsensi.objects.exclude(kelas=kelas)
+                             .filter(kehadiran__siswa__nis__startswith=kode + '-')
+                             .values_list('pk', flat=True).distinct())
+        if id_sesi_salah:
+            self.stdout.write(f'  pindah kelas: {len(id_sesi_salah)} sesi absensi angkatan ini di kelas lain dibersihkan')
+            SesiAbsensi.objects.filter(pk__in=id_sesi_salah).delete()
 
         # --- siswa lama (dummy) di kelas ini ---
         lama = Siswa.objects.filter(kelas=kelas).exclude(nis__startswith=kode + '-')
