@@ -1,5 +1,5 @@
 # =====================================================================
-# 🆕 isi_jadwal_dummy.py - Buat JADWAL DUMMY kelas 6A dan 6B, Senin - Jumat (Sabtu libur)
+# 🆕 isi_jadwal_dummy.py - Buat JADWAL DUMMY kelas 6A dan 6B, Senin - Sabtu
 #
 # Cara pakai (CMD, folder simona007, Laragon nyala, venv aktif):
 #   1) COBA DULU:   python manage.py isi_jadwal_dummy
@@ -10,7 +10,8 @@
 # Ganti username-nya sesuai keadaan sebenarnya kalau sudah tahu. Username = nama depan huruf kecil.
 # Urutan jalan: impor_guru_asli -> hapus_dummy -> isi_jadwal_dummy.
 # Yang dibuat:
-#   - 4 jam pelajaran per hari x 5 hari = 20 jam per kelas, TANPA bentrok guru antar kelas
+#   - Senin-Jumat 4 jam pelajaran per hari, Sabtu 3 jam = 23 jam per kelas, TANPA bentrok guru antar kelas
+#   - jam Sabtu & mapelnya CONTOH (data aslinya belum diketahui) - ganti di JADWAL kalau sudah tahu
 #   - wali kelas mengajar Pancasila, B. Indonesia, Matematika, IPAS, Seni Rupa di kelasnya
 #   - guru PAI / PJOK / B. Inggris masing-masing 2 jam per minggu per kelas
 #   - wali kelas 6A dan 6B diatur ulang sesuai WALI di bawah
@@ -42,19 +43,21 @@ MAPEL = {
     'ING':  ('Bahasa Inggris', 'ING'),
 }
 
-# baris = Senin..Jumat, kolom = jam ke-1..4. Disusun supaya guru mapel tidak mengajar
+# baris = Senin..Sabtu (Sabtu hanya 3 jam), kolom = jam ke-1..4. Disusun supaya guru mapel tidak mengajar
 # di dua kelas pada jam yang sama.
 JADWAL = {
     '6A': [['BI', 'BI', 'MTK', 'MTK'],
            ['PAI', 'PAI', 'IPAS', 'IPAS'],
            ['PP', 'PP', 'BI', 'MTK'],
            ['IPAS', 'SR', 'PJOK', 'PJOK'],
-           ['ING', 'ING', 'BI', 'MTK']],
+           ['ING', 'ING', 'BI', 'MTK'],
+           ['PJOK', 'SR', 'IPAS']],
     '6B': [['PAI', 'PAI', 'BI', 'BI'],
            ['BI', 'MTK', 'IPAS', 'IPAS'],
            ['MTK', 'MTK', 'PP', 'PP'],
            ['PJOK', 'PJOK', 'IPAS', 'SR'],
-           ['MTK', 'BI', 'ING', 'ING']],
+           ['MTK', 'BI', 'ING', 'ING'],
+           ['SR', 'PJOK', 'IPAS']],
 }
 # PLACEHOLDER (ganti sesuai kenyataan): wali kelas tiap kelas dan guru pengampu mapel khusus
 WALI = {'6A': 'jumiati', '6B': 'supariah'}
@@ -66,7 +69,7 @@ class _CobaSaja(Exception):
 
 
 class Command(BaseCommand):
-    help = 'Buat jadwal dummy kelas 6A dan 6B (Senin-Jumat). Tanpa --jalankan = mode coba.'
+    help = 'Buat jadwal dummy kelas 6A dan 6B (Senin-Sabtu). Tanpa --jalankan = mode coba.'
 
     def add_arguments(self, parser):
         parser.add_argument('--jalankan', action='store_true')
@@ -107,14 +110,14 @@ class Command(BaseCommand):
             Jadwal.objects.filter(kelas=kelas).delete()                            # bersihkan semua periode, aman diulang
             for periode in periode_semua:
                 baris = []
-                for hari, hari_ini in enumerate(pekan, start=1):                   # 1 = Senin ... 5 = Jumat
+                for hari, hari_ini in enumerate(pekan, start=1):                   # 1 = Senin ... 6 = Sabtu
                     for (mulai, selesai), kode in zip(JAM, hari_ini):
                         guru = wali if kode not in guru_mapel else guru_mapel[kode]
                         baris.append(Jadwal(periode=periode, guru=guru, kelas=kelas, mata_pelajaran=mapel[kode],
                                             hari=hari, jam_mulai=mulai, jam_selesai=selesai))
                 Jadwal.objects.bulk_create(baris)
             self.stdout.write(f'  kelas {nama_kelas}: wali kelas {wali.nama_lengkap}, '
-                              f'{len(pekan) * len(JAM)} jam/pekan, periode {periode_semua[0]}')
+                              f'{sum(len(h) for h in pekan)} jam/pekan, periode {periode_semua[0]}')
 
         # pemeriksaan: tidak boleh ada guru yang mengajar dua kelas pada jam yang sama
         for periode in periode_semua:
