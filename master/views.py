@@ -117,8 +117,12 @@ def data_master(request):
             if periode:
                 pasangan = (Jadwal.objects.filter(guru=guru, periode=periode)
                             .values_list('mata_pelajaran__nama', 'kelas__nama')
-                            .distinct().order_by('kelas__nama', 'mata_pelajaran__nama'))
-                guru.daftar_ajar = [f'{mapel} {kelas}' for mapel, kelas in pasangan]
+                            .distinct().order_by('mata_pelajaran__nama', 'kelas__nama'))
+                # ✏️ DIUBAH (Kajol): kelas digabung per mapel, mis. "PJOK (6A, 6B)" -> label lebih sedikit dan rapi
+                per_mapel = {}
+                for mapel, kelas in pasangan:
+                    per_mapel.setdefault(mapel, []).append(kelas)
+                guru.daftar_ajar = [f'{mapel} ({", ".join(daftar)})' for mapel, daftar in per_mapel.items()]
         konteks['daftar_guru'] = daftar_guru
 
     # ---------- TAB JADWAL (hanya periode aktif) ----------
@@ -401,4 +405,4 @@ def jadwal_hapus(request, pk):
     keterangan = f'{jadwal.mata_pelajaran.nama} kelas {jadwal.kelas.nama}'
     jadwal.delete()                                          # nilai yang sudah diinput TIDAK ikut terhapus
     messages.success(request, f'Jadwal {keterangan} dihapus.')
-    return redirect(alamat_kembali(request, 'jadwal'))
+    return redirect(alamat_kembali(request, 'jadwal'))

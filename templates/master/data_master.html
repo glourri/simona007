@@ -370,15 +370,32 @@
         <span class="dm-keterangan">Daftar guru beserta kelas perwalian dan mapel yang diajar semester ini.
             Akun guru (tambah, nonaktifkan, reset password) diatur di menu <strong>Kelola Pengguna</strong>.</span>
     </div>
+    {# ✏️ DIUBAH (Kajol): tabel guru dirapikan - kolom tetap sejajar, ukuran teks seragam, nama tidak terpotong #}
+    <style>
+        .dm-guru { table-layout: fixed; }
+        .dm-guru th, .dm-guru td { font-size: 13px; text-align: left; }
+        .dm-guru td { vertical-align: middle; }
+        .dm-guru .k-no { width: 50px; color: #8a9a95; }
+        .dm-guru .k-nama { width: 24%; }
+        .dm-guru .k-nip { width: 190px; }
+        .dm-guru .k-wali { width: 90px; }
+        .dm-guru .k-status { width: 90px; }
+        .dm-guru .nama-guru { display: block; font-weight: 700; color: #1f3a35; }
+        .dm-guru .nip-guru { font-variant-numeric: tabular-nums; color: #4b5a56; letter-spacing: .2px; }
+        .dm-guru .dm-abu { font-size: 13px; }
+        .dm-guru .dm-daftar-chip { display: flex; flex-wrap: wrap; gap: 6px; }
+        .dm-guru .dm-chip { font-size: 12px; }
+    </style>
     <div class="dm-tabel-geser">
-        <table class="dm-tabel">
+        <table class="dm-tabel dm-guru">
+            <colgroup><col class="k-no"><col class="k-nama"><col class="k-nip"><col class="k-wali"><col><col class="k-status"></colgroup>
             <thead><tr><th>No.</th><th>Nama guru</th><th>NIP</th><th>Wali kelas</th><th>Mengajar</th><th>Status</th></tr></thead>
             <tbody>
                 {% for g in daftar_guru %}
                     <tr {% if not g.is_active %}class="dm-nonaktif"{% endif %}>
                         <td>{{ forloop.counter }}</td>
-                        <td><strong>{{ g.nama_lengkap|default:g.username }}</strong><span class="dm-sub">{{ g.username }}</span></td>
-                        <td>{{ g.nip|default:"–" }}</td>
+                        <td><span class="nama-guru">{{ g.nama_lengkap|default:g.username|title }}</span><span class="dm-sub">{{ g.username }}</span></td>
+                        <td class="nip-guru">{{ g.nip|default:"–" }}</td>
                         <td>{% for k in g.daftar_wali %}<span class="dm-chip">{{ k }}</span> {% empty %}<span class="dm-abu">–</span>{% endfor %}</td>
                         <td><div class="dm-daftar-chip">{% for a in g.daftar_ajar %}<span class="dm-chip">{{ a }}</span>{% empty %}<span class="dm-abu">Belum ada jadwal</span>{% endfor %}</div></td>
                         <td>{% if g.is_active %}<span class="dm-status ok">Aktif</span>{% else %}<span class="dm-status mati">Nonaktif</span>{% endif %}</td>
