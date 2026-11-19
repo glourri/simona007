@@ -183,11 +183,25 @@
 
 {# ========== 🆕 BARIS 2: 10 SISWA YANG PERLU DIPERHATIKAN (dipindah dari Monitoring) ========== #}
 {# Urutan: alpa terbanyak dulu, lalu total tidak hadir. Siswa yang selalu hadir tidak ditampilkan. #}
-<section class="dash-kartu dash-kartu-tabel adm-jarak">
+{# ✏️ DIUBAH (Kajol): kartu dirapikan. Nomor & kelas tidak lagi berbentuk "tombol", subjudul pakai ikon, dan gaya hanya berlaku di kartu ini #}
+<style>
+    .adm-siswa .adm-kepala-tabel { padding-bottom: 6px; }
+    .adm-siswa .adm-kepala-tabel h3 { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
+    .adm-sub { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: #6b7b76; margin: 0; }
+    .adm-sub i { color: #4b9a82; margin-right: 6px; }
+    .adm-siswa .dash-nomor { width: auto; height: auto; background: none; border-radius: 0; justify-content: flex-start;
+                             font-size: 12px; font-weight: 600; color: #8a9a95; }
+    .adm-siswa .dash-chip { background: none; padding: 0; border-radius: 0; font-size: 13px; font-weight: 700; color: #1f3a35; }
+    .adm-siswa .dash-tabel td { padding: 12px 18px; }
+</style>
+<section class="dash-kartu dash-kartu-tabel adm-jarak adm-siswa">
     <div class="dash-kepala adm-kepala-tabel">
         <div>
             <h3>10 Siswa yang perlu diperhatikan</h3>
-            <p>Semua kelas · {{ label_bulan }}</p>
+            <p class="adm-sub">
+                <span><i class="bi bi-people"></i>Semua kelas</span>
+                <span><i class="bi bi-calendar3"></i>{{ label_bulan }}</span>
+            </p>
         </div>
     </div>
     <div class="dash-gulir">
@@ -203,7 +217,7 @@
                 {% for b in top10 %}
                     <tr>
                         <td><span class="dash-nomor">{{ forloop.counter }}</span></td>
-                        <td><strong class="adm-nama">{{ b.siswa.nama_lengkap }}</strong><span class="adm-nis">NIS {{ b.siswa.nis }}</span></td>
+                        <td><strong class="adm-nama">{{ b.siswa.nama_lengkap }}</strong><span class="adm-nis">ID {{ b.siswa.nis }}</span></td>
                         <td><span class="dash-chip">{{ b.siswa.kelas.nama }}</span></td>
                         <td class="tengah angka-a"><strong>{{ b.A }}</strong></td>
                         <td class="tengah angka-s">{{ b.S }}</td>
