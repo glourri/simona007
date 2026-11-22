@@ -9,17 +9,41 @@
 {% block konten %}
 
 {# ================= 1. BANNER SAPAAN + TOMBOL AKSI (gaya teknologi) ================= #}
+{# ✏️ DIUBAH (Kajol): gaya banner guru - huruf besar, kontras tinggi, tombol besar (ramah lansia). Spesifisitas tinggi supaya menang atas aturan lama di guru.css #}
+<style>
+    .banner-tek h2 { font-size: 32px; line-height: 1.25; margin: 0 0 20px; }
+    .banner-tek .banner-info { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; color: #ffffff; font-size: 17px; }
+    .banner-tek .ban-chip {
+        display: inline-flex; align-items: center; gap: 10px; line-height: 1.2;
+        font-size: 17px; font-weight: 600; color: #ffffff;
+        background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35);
+        border-radius: 12px; padding: 11px 16px;
+    }
+    .banner-tek .ban-chip i { color: #9be8d0; font-size: 19px; margin: 0; }
+    .banner-tek .titik-neon { width: 10px; height: 10px; }
+    .banner-tek .aksi-banner { margin-top: 26px; gap: 14px; }
+    .banner-tek .aksi-banner .tombol-neon,
+    .banner-tek .aksi-banner .tombol-neon-garis {
+        width: 250px; min-height: 58px; padding: 14px 22px; font-size: 18px; font-weight: 800; border-radius: 12px;
+    }
+    .banner-tek .aksi-banner a:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+    @media (max-width: 900px) {
+        .banner-tek h2 { font-size: 26px; }
+        .banner-tek .banner-info { flex-direction: column; align-items: flex-start; }
+        .banner-tek .aksi-banner .tombol-neon,
+        .banner-tek .aksi-banner .tombol-neon-garis { width: 100%; }
+    }
+</style>
 <section class="banner banner-tek">
     <div class="banner-isi">
-        {# Pil kecil di atas: periode aktif, titik neon berkedip #}
-        <span class="pil-neon"><span class="titik-neon"></span> {{ periode|default:"Belum ada periode aktif" }}</span>
-
-        {# Sapaan. Nama guru diberi warna neon #}
-        <h2>{{ sapaan }}, <span class="teks-neon">{{ user.nama_lengkap|default:user.username }}</span>.</h2>
+        {# ✏️ DIUBAH (Kajol): banner dibuat lebih besar & kontras untuk pengguna lansia. #}
+        {# Sapaan di atas, lalu 3 "chip" info (periode, tanggal, wali kelas) berukuran sama. Titik di akhir nama dihapus supaya tidak "A.." #}
+        <h2>{{ sapaan }}, <span class="teks-neon">{{ user.nama_lengkap|default:user.username }}</span></h2>
 
         <div class="banner-info">
-            <span><i class="bi bi-calendar3"></i> {{ sekarang|date:"l, j F Y" }}</span>
-            {% if kelas_wali %}<span><i class="bi bi-people"></i> Wali Kelas {{ kelas_wali.nama }} · {{ jumlah_siswa_wali }} siswa</span>{% endif %}
+            <span class="ban-chip"><span class="titik-neon"></span>{{ periode|default:"Belum ada periode aktif" }}</span>
+            <span class="ban-chip"><i class="bi bi-calendar3"></i>{{ sekarang|date:"l, j F Y" }}</span>
+            {% if kelas_wali %}<span class="ban-chip"><i class="bi bi-people"></i>Wali Kelas {{ kelas_wali.nama }} &middot; {{ jumlah_siswa_wali }} siswa</span>{% endif %}
         </div>
 
         {# ✏️ DIUBAH (Kajol): tulisan tombol dipersingkat.                                    #}
@@ -199,4 +223,4 @@
     });
 </script>
 {% endif %}
-{% endblock %}
+{% endblock %}
