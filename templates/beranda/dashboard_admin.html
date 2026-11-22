@@ -102,28 +102,49 @@
 
 {# ========== ✏️ DIUBAH (Kajol): KELAS YANG PERLU DIPERHATIKAN jadi PITA memanjang (tidak ada ruang kosong lagi) ========== #}
 {# Dihitung BULAN INI. Kiri: ikon + judul + nama kelas. Kanan: persen besar + tombol #}
+{% comment %}
+    DIUBAH (Kajol): kartu tidak lagi ambigu.
+    - Kehadiran kelas terendah DI BAWAH 90 persen -> kartu kuning "Kelas yang perlu diperhatikan"
+    - 90 persen ke atas -> kartu hijau netral "Kehadiran semua kelas baik"
+    - angka diberi keterangan "hadir", nama kelas ditulis jelas di bawah judul
+    Batas 90 bisa diganti: cari angka 90 pada dua baris "terendah.persen" di bawah ini.
+{% endcomment %}
+{% if terendah %}
+    {% if terendah.persen < 90 %}
 <section class="dash-kartu adm-perhatian" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 16px;">
     <div style="display: flex; align-items: center; gap: 14px;">
         <span style="width: 42px; height: 42px; border-radius: 12px; background: #fde9c8; color: #b7792b;
                      display: grid; place-items: center; font-size: 19px; flex-shrink: 0;"><i class="bi bi-exclamation-triangle"></i></span>
         <div>
             <h3 class="adm-perhatian-judul" style="margin: 0;">Kelas yang perlu diperhatikan</h3>
-            {% if terendah %}
-                {# ✏️ DIUBAH (Kajol): titik pemisah dihapus; nama kelas tebal dan gelap, keterangan lebih gelap & agak tebal supaya jelas terbaca #}
-                <p style="margin: 4px 0 0; font-size: 14px; color: #3f4f4b; font-weight: 500;"><strong style="color: #1f3a35; font-weight: 800;">Kelas {{ terendah.kelas.nama }}</strong> memiliki kehadiran terendah bulan ini</p>
-            {% else %}
-                <p class="adm-perhatian-teks" style="margin: 2px 0 0;">Belum ada absen selesai bulan ini.</p>
-            {% endif %}
+            <p style="margin: 4px 0 0; font-size: 13px; color: #5b6b67;">Kelas {{ terendah.kelas.nama }} punya persentase hadir paling rendah bulan ini</p>
         </div>
     </div>
-    {% if terendah %}
-        <div style="display: flex; align-items: center; gap: 16px;">
-            <span class="adm-persen-besar">{{ terendah.persen|floatformat:0 }}%</span>
-            {# Ke Rekap Kehadiran kelas itu (rentang bawaan rekap = tgl 1 bulan ini s/d hari ini) #}
-            <a class="adm-tombol-putih" href="{% url 'rekap_kehadiran' %}?kelas={{ terendah.kelas.id }}">Lihat Kehadiran Kelas {{ terendah.kelas.nama }}</a>
+    {% else %}
+<section class="dash-kartu" style="display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 16px; background: #f1faf5; border-color: #cfe8da;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+        <span style="width: 42px; height: 42px; border-radius: 12px; background: #d8efe3; color: #2f8f6b;
+                     display: grid; place-items: center; font-size: 19px; flex-shrink: 0;"><i class="bi bi-check-circle"></i></span>
+        <div>
+            <h3 class="adm-perhatian-judul" style="margin: 0;">Kehadiran semua kelas baik</h3>
+            <p style="margin: 4px 0 0; font-size: 13px; color: #5b6b67;">Kelas {{ terendah.kelas.nama }} yang paling rendah bulan ini, masih di atas 90%</p>
         </div>
+    </div>
     {% endif %}
+    <div style="display: flex; align-items: center; gap: 16px;">
+        <div style="display: flex; align-items: baseline; gap: 6px;">
+            <span class="adm-persen-besar" {% if terendah.persen >= 90 %}style="color: #2f8f6b;"{% endif %}>{{ terendah.persen|floatformat:0 }}%</span>
+            <span style="font-size: 13px; color: #5b6b67;">hadir</span>
+        </div>
+        {# Ke Rekap Kehadiran kelas itu (rentang bawaan rekap = tgl 1 bulan ini s/d hari ini) #}
+        <a class="adm-tombol-putih" href="{% url 'rekap_kehadiran' %}?kelas={{ terendah.kelas.id }}">Lihat Kehadiran</a>
+    </div>
 </section>
+{% else %}
+<section class="dash-kartu adm-perhatian" style="margin-top: 16px;">
+    <p class="adm-perhatian-teks" style="margin: 2px 0 0;">Belum ada absen selesai bulan ini.</p>
+</section>
+{% endif %}
 
 {# ========== BARIS 1: STATUS INPUT GURU (✏️ DIUBAH: sekarang lebar penuh) ========== #}
 <section style="margin-top: 16px;">
