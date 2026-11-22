@@ -12,7 +12,7 @@
     {# Kumpulan ikon Bootstrap Icons (butuh internet) #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     {# File CSS utama layout admin (buatan Kajol) #}
-    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=3">
     {# (Lulu) Tampilan HP untuk semua halaman admin #}
     <link rel="stylesheet" href="{% static 'css/admin_hp.css' %}">
     {# (Lulu) "lubang" untuk CSS tambahan khusus halaman tertentu, mis. Data Master #}
@@ -114,7 +114,7 @@
             </div>
             <div class="topbar-kanan">
                 {% if periode_aktif %}
-                    <span class="info-periode">● {{ periode_aktif.get_semester_display }} · {{ periode_aktif.tahun_ajaran }}</span>
+                    <span class="info-periode">{{ periode_aktif.tahun_ajaran }} - {{ periode_aktif.get_semester_display }}</span>
                 {% endif %}
                 {# ✏️ DIUBAH (Kajol): tombol "Admin" dihapus (sudah ada di sidebar), lonceng sekarang berfungsi #}
                 {% lonceng %}
@@ -151,4 +151,4 @@
 {# JANGAN DIHAPUS: tanpa ini pop-up dan grafik mati #}
 {% block script %}{% endblock %}
 </body>
-</html>
+</html>

@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     {# ?v=angka -> naikkan setiap kali file CSS diubah, supaya browser mengambil versi baru #}
-    <link rel="stylesheet" href="{% static 'css/guru.css' %}?v=12">
+    <link rel="stylesheet" href="{% static 'css/guru.css' %}?v=13">
     {# 🆕 BARU (Kajol) Tampilan lonceng notifikasi #}
     <link rel="stylesheet" href="{% static 'css/lonceng.css' %}?v=2">
     {# 🆕 (Lulu) Tampilan pop-up tengah #}
@@ -97,7 +97,7 @@
                 <div class="breadcrumb"><a href="{% url 'dashboard_guru' %}">Ruang Guru</a> <span>/</span> <strong>{% block breadcrumb %}Dashboard{% endblock %}</strong></div>
             </div>
             <div class="topbar-kanan">
-                <span class="pil-semester"><span class="titik-hijau"></span> {{ periode|default:"Belum ada periode aktif" }}</span>
+                <span class="pil-semester">{{ periode|default:"Belum ada periode aktif" }}</span>
                 {# ✏️ DIUBAH (Kajol): tombol "Guru" dihapus (sudah ada di sidebar), lonceng sekarang berfungsi #}
                 {% lonceng %}
                 <a class="avatar avatar-kecil" href="{% url 'profil' %}" title="Profil Saya">{% if user.foto %}<img src="{{ user.foto.url }}" alt="">{% else %}{{ user.inisial }}{% endif %}</a>
@@ -156,4 +156,4 @@
 <script src="{% static 'js/popup.js' %}?v=1"></script>
 {% block script %}{% endblock %}
 </body>
-</html>
+</html>
