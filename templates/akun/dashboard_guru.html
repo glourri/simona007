@@ -9,25 +9,31 @@
 {% block konten %}
 
 {# ================= 1. BANNER SAPAAN + TOMBOL AKSI (gaya teknologi) ================= #}
-{# ✏️ DIUBAH (Kajol): ukuran banner dikembalikan seperti semula. Periode, tanggal, wali kelas, dan jumlah siswa memakai gaya PIL yang sama (class pil-neon) #}
+{# ✏️ DIUBAH (Kajol): banner guru disamakan dengan banner admin: sapaan di atas, lalu satu baris chip (periode, tanggal, wali kelas, jumlah siswa) #}
 <style>
-    .banner-tek .banner-info { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .banner-tek .pil-neon i { color: #7fd1b9; font-size: 12px; }
+    .banner-tek h2 { font-size: 28px; font-weight: 800; margin: 0 0 18px; }
+    .banner-tek .banner-info { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+    .banner-tek .ban-chip {
+        display: inline-flex; align-items: center; gap: 8px; line-height: 1;
+        font-size: 14px; font-weight: 600; color: #ffffff;
+        background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28);
+        border-radius: 10px; padding: 9px 14px;
+    }
+    .banner-tek .ban-chip i { color: #7fd1b9; font-size: 15px; margin: 0; }
+    .banner-tek .titik-neon { width: 8px; height: 8px; background: #5bf0b4; }
+    @media (max-width: 900px) { .banner-tek h2 { font-size: 22px; } }
 </style>
 <section class="banner banner-tek">
     <div class="banner-isi">
-        {# Pil periode aktif di atas (titik neon) #}
-        <span class="pil-neon"><span class="titik-neon"></span> {{ periode|default:"Belum ada periode aktif" }}</span>
-
         {# Sapaan. Titik di akhir nama dihapus supaya tidak jadi "A.." #}
         <h2>{{ sapaan }}, <span class="teks-neon">{{ user.nama_lengkap|default:user.username }}</span></h2>
 
-        {# Tiga pil dengan gaya sama seperti periode: tanggal, wali kelas, jumlah siswa. Tanpa titik pemisah. #}
         <div class="banner-info">
-            <span class="pil-neon"><i class="bi bi-calendar3"></i> {{ sekarang|date:"l, j F Y" }}</span>
+            <span class="ban-chip"><span class="titik-neon"></span>{{ periode|default:"Belum ada periode aktif" }}</span>
+            <span class="ban-chip"><i class="bi bi-calendar3"></i>{{ sekarang|date:"l, j F Y" }}</span>
             {% if kelas_wali %}
-                <span class="pil-neon"><i class="bi bi-person-badge"></i> Wali Kelas {{ kelas_wali.nama }}</span>
-                <span class="pil-neon"><i class="bi bi-people"></i> {{ jumlah_siswa_wali }} siswa</span>
+                <span class="ban-chip"><i class="bi bi-person-badge"></i>Wali Kelas {{ kelas_wali.nama }}</span>
+                <span class="ban-chip"><i class="bi bi-people"></i>{{ jumlah_siswa_wali }} siswa</span>
             {% endif %}
         </div>
 

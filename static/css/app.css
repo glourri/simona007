@@ -215,7 +215,13 @@ body {
 }
 
 .info-periode {
-    color: #4b7a6d;
+    /* ✏️ DIUBAH (Kajol): jadi chip hijau lembut berkontras tinggi supaya jelas terlihat; ukuran huruf tetap */
+    color: #1f5e4b;
+    font-weight: 600;
+    background: #e3f1ea;
+    border: 1px solid #bfdccd;
+    border-radius: 20px;
+    padding: 6px 12px;
 }
 
 .lencana-peran {

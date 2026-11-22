@@ -3,17 +3,12 @@
 {# ✏️ DIUBAH (Kajol, Revisi Tahap 4) - Dashboard Admin: hal yang perlu DIURUS admin. Grafik pindah ke Monitoring #}
 
 {% block title %}Dashboard Admin{% endblock %}
-{% block remah_roti %}Dashboard{% endblock %}
+{% block remah_roti %}Dashboard Admin{% endblock %}   {# ✏️ DIUBAH (Kajol): judul pindah ke bar atas #}
 {% block css %}<link rel="stylesheet" href="{% static 'css/absensi_admin.css' %}">{% endblock %}
 
 {% block konten %}
 
-{# ✏️ DIUBAH (Revisi): kalimat pembuka & tombol Unduh Laporan dihapus (unduhan pindah ke menu Laporan) #}
-<div class="kepala-halaman">
-    <div>
-        <h1>Dashboard Admin</h1>
-    </div>
-</div>
+{# ✏️ DIUBAH (Kajol): judul besar "Dashboard Admin" di isi halaman dihapus (sudah ada di bar atas), supaya tidak dobel #}
 
 {# ========== BANNER SALAM ========== #}
 {# ✏️ DIUBAH (Kajol): warna banner disamakan dengan dashboard guru -> navy + hijau neon #}
