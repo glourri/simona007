@@ -39,7 +39,7 @@
         <h2>{{ salam }}, <span class="ban-neon">{{ user.nama_lengkap }}</span>.</h2>
         <div class="ban-info">
             {% if periode_aktif %}
-                <span class="ban-chip"><span class="ban-titik"></span>{{ periode_aktif.tahun_ajaran }} &middot; {{ periode_aktif.get_semester_display }}</span>
+                <span class="ban-chip"><i class="bi bi-journal-bookmark"></i>{{ periode_aktif.tahun_ajaran }} - {{ periode_aktif.get_semester_display }}</span>
             {% endif %}
             <span class="ban-chip"><i class="bi bi-calendar3"></i>{{ hari_ini|date:"l, j F Y" }}</span>
             <span class="ban-chip"><i class="bi bi-shield-check"></i>Administrator</span>
@@ -109,7 +109,8 @@
         <div>
             <h3 class="adm-perhatian-judul" style="margin: 0;">Kelas yang perlu diperhatikan</h3>
             {% if terendah %}
-                <p class="adm-perhatian-teks" style="margin: 2px 0 0;"><strong style="color: #1f3a35;">Kelas {{ terendah.kelas.nama }}</strong> · kehadiran terendah bulan ini</p>
+                {# ✏️ DIUBAH (Kajol): titik pemisah dihapus; nama kelas tebal dan gelap, keterangan lebih gelap & agak tebal supaya jelas terbaca #}
+                <p style="margin: 4px 0 0; font-size: 14px; color: #3f4f4b; font-weight: 500;"><strong style="color: #1f3a35; font-weight: 800;">Kelas {{ terendah.kelas.nama }}</strong> memiliki kehadiran terendah bulan ini</p>
             {% else %}
                 <p class="adm-perhatian-teks" style="margin: 2px 0 0;">Belum ada absen selesai bulan ini.</p>
             {% endif %}

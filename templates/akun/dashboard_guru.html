@@ -29,7 +29,7 @@
         <h2>{{ sapaan }}, <span class="teks-neon">{{ user.nama_lengkap|default:user.username }}</span></h2>
 
         <div class="banner-info">
-            <span class="ban-chip"><span class="titik-neon"></span>{{ periode|default:"Belum ada periode aktif" }}</span>
+            <span class="ban-chip"><i class="bi bi-journal-bookmark"></i>{{ periode|default:"Belum ada periode aktif" }}</span>
             <span class="ban-chip"><i class="bi bi-calendar3"></i>{{ sekarang|date:"l, j F Y" }}</span>
             {% if kelas_wali %}
                 <span class="ban-chip"><i class="bi bi-person-badge"></i>Wali Kelas {{ kelas_wali.nama }}</span>
