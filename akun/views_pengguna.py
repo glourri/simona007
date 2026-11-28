@@ -89,8 +89,8 @@ def pengguna_simpan(request):
             akun.set_password(akun.password_awal())          # password disimpan dalam bentuk acak (hash)
             akun.wajib_ganti_password = True
             akun.save()
-            messages.success(request, f'Akun {akun.username} dibuat. Password awal: {akun.password_awal()} '
-                                      '(wajib diganti saat pertama login).')
+            # ✏️ DIUBAH (Lulu): catatan "(wajib diganti saat pertama login)" dihapus, cukup info pentingnya
+            messages.success(request, f'Akun {akun.username} dibuat. Password awal: {akun.password_awal()}')
         else:
             akun.save()
             messages.success(request, f'Data akun {akun.username} diperbarui.')

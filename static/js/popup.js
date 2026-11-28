@@ -32,12 +32,17 @@
         ikon.innerHTML = '<i class="bi ' + (IKON[opsi.jenis] || IKON.info) + '"></i>';
 
         // Judul + isi pesan (textContent = aman, teks tidak dibaca sebagai kode HTML)
+        // ✏️ DIUBAH (Lulu): pesan BERHASIL/INFO cukup satu kalimat utama yang besar (tanpa catatan kecil).
+        //    Pesan GAGAL/PERHATIAN/KONFIRMASI tetap ada penjelasan kecil, karena dibutuhkan untuk memperbaiki.
+        const ringkas = !opsi.judul && (opsi.jenis === 'success' || opsi.jenis === 'info');
         const judul = document.createElement('h3');
-        judul.textContent = opsi.judul || JUDUL[opsi.jenis] || JUDUL.info;
-        const isi = document.createElement('p');
-        isi.textContent = opsi.teks;
-
-        kotak.append(ikon, judul, isi);
+        judul.textContent = ringkas ? opsi.teks : (opsi.judul || JUDUL[opsi.jenis] || JUDUL.info);
+        kotak.append(ikon, judul);
+        if (!ringkas) {
+            const isi = document.createElement('p');
+            isi.textContent = opsi.teks;
+            kotak.appendChild(isi);
+        }
 
         // Baris tombol
         if (opsi.tombol && opsi.tombol.length) {
@@ -102,7 +107,10 @@
         const pesan = antrean.shift();
 
         // Berhasil & info -> hilang sendiri. Gagal & perhatian -> harus klik tombol
-        const otomatis = pesan.jenis === 'success' || pesan.jenis === 'info';
+        // ✏️ DIUBAH (Lulu): pesan yang menyebut password (akun baru / reset) TIDAK hilang sendiri,
+        //    supaya admin sempat mencatat password awalnya. Harus klik "Oke".
+        const adaPassword = /password/i.test(pesan.teks);
+        const otomatis = (pesan.jenis === 'success' || pesan.jenis === 'info') && !adaPassword;
         let popup;
         function selesai() {
             if (!popup) return;
