@@ -30,33 +30,34 @@
 
 {# ================= BAGIAN 2: FILTER ================= #}
 {# Semua pilihan boleh dikosongkan (= tampilkan semua). Dikirim lewat alamat: ?guru=2&kelas=1 #}
+{# ✏️ DIUBAH (Lulu): tombol "Terapkan" dihapus. onchange="this.form.submit()" = begitu pilihan diganti, langsung diterapkan #}
 <section class="dm-kartu">
     <form method="get" class="dm-alat">
         <div class="dm-cari-form">
-            <input type="date" name="tanggal" value="{{ filter_aktif.tanggal }}" class="dm-pilih dm-tanggal" title="Tanggal penilaian">
+            <input type="date" name="tanggal" value="{{ filter_aktif.tanggal }}" class="dm-pilih dm-tanggal" title="Tanggal penilaian" onchange="this.form.submit()">
 
-            <select name="guru" class="dm-pilih">
+            <select name="guru" class="dm-pilih" onchange="this.form.submit()">
                 <option value="">Semua guru</option>
                 {% for guru in pilihan_guru %}
                     <option value="{{ guru.id }}" {% if guru.id|stringformat:"s" == filter_aktif.guru %}selected{% endif %}>{{ guru.nama_lengkap }}</option>
                 {% endfor %}
             </select>
 
-            <select name="kelas" class="dm-pilih">
+            <select name="kelas" class="dm-pilih" onchange="this.form.submit()">
                 <option value="">Semua kelas</option>
                 {% for k in pilihan_kelas %}
                     <option value="{{ k.id }}" {% if k.id|stringformat:"s" == filter_aktif.kelas %}selected{% endif %}>{{ k.nama }}</option>
                 {% endfor %}
             </select>
 
-            <select name="mapel" class="dm-pilih">
+            <select name="mapel" class="dm-pilih" onchange="this.form.submit()">
                 <option value="">Semua mapel</option>
                 {% for m in pilihan_mapel %}
                     <option value="{{ m.id }}" {% if m.id|stringformat:"s" == filter_aktif.mapel %}selected{% endif %}>{{ m.nama }}</option>
                 {% endfor %}
             </select>
 
-            <select name="jenis" class="dm-pilih">
+            <select name="jenis" class="dm-pilih" onchange="this.form.submit()">
                 <option value="">Semua jenis</option>
                 {% for nilai_jenis, label in pilihan_jenis %}
                     <option value="{{ nilai_jenis }}" {% if nilai_jenis == filter_aktif.jenis %}selected{% endif %}>{{ label }}</option>
@@ -64,10 +65,9 @@
             </select>
         </div>
 
-        {# Tombol Terapkan (kirim filter) dan Reset (kembali ke alamat tanpa filter) #}
+        {# ✏️ DIUBAH (Lulu): tinggal tombol Reset (kembali ke alamat tanpa filter = tampilkan semua) #}
         <div class="dm-ringkas">
-            <button type="submit" class="dm-tombol-hijau"><i class="bi bi-funnel"></i> Terapkan</button>
-            <a href="{% url 'monitoring_nilai' %}" class="dm-tombol-putih">Reset</a>
+            <a href="{% url 'monitoring_nilai' %}" class="dm-tombol-putih"><i class="bi bi-arrow-counterclockwise"></i> Reset</a>
         </div>
     </form>
 </section>
