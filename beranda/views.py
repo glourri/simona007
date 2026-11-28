@@ -3,6 +3,7 @@
 #
 # Dashboard = hal yang perlu DIURUS admin, bukan grafik.
 #   - 4 kartu angka            : total siswa, total guru, kehadiran hari ini, nilai (punya Lulu)
+#     ✏️ DIUBAH (Lulu): kartu ke-4 "Rata-rata Nilai Sekolah" diganti "Kelengkapan Nilai"
 #   - Status Input Guru        : wali kelas mana yang sudah / belum absen hari ini
 #   - 🆕 Kelas yang perlu diperhatikan : kehadiran terendah BULAN INI (dipindah dari Monitoring)
 #   - 🆕 10 Siswa yang perlu diperhatikan : BULAN INI, semua kelas (dipindah dari Monitoring)
@@ -14,6 +15,7 @@
 # =====================================================================
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q                # 🆕 (Lulu) untuk menghitung nilai yang sudah terisi
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
@@ -23,7 +25,53 @@ from absensi.models import SesiAbsensi
 from absensi.views_admin import (
     BULAN_PENDEK, NAMA_BULAN, mundur_bulan, persen_dari_sesi, persen_per_kelas, rekap_per_siswa, top_jarang_masuk,
 )
-from master.models import Kelas, Siswa
+from master.models import Kelas, Periode, Siswa      # ✏️ (Lulu) tambah Periode
+from nilai.models import Penilaian                   # 🆕 (Lulu) data kolom penilaian
+
+
+# =====================================================================
+# 🆕 (Lulu) KARTU "KELENGKAPAN NILAI"
+# Berapa persen nilai WAJIB (ST, ASTS, ASAS) yang sudah diinput guru di periode aktif.
+# Cara hitungnya sama dengan halaman Monitoring Nilai, jadi angkanya pasti cocok:
+#   - setiap kolom penilaian punya "kursi" sebanyak siswa aktif di kelasnya
+#   - terisi = kursi yang sudah ada nilainya
+#   - persen = semua kursi terisi / semua kursi
+# Nilai harian tidak dihitung (sifatnya opsional).
+# =====================================================================
+def hitung_kelengkapan_nilai():
+    periode = Periode.objects.filter(aktif=True).first()
+    if periode is None:
+        return None
+
+    # Jumlah siswa aktif per kelas, contoh: {id_kelas_1A: 10, id_kelas_1B: 10}
+    siswa_per_kelas = dict(
+        Siswa.objects.filter(aktif=True).values('kelas').annotate(jumlah=Count('id')).values_list('kelas', 'jumlah')
+    )
+    # Semua kolom penilaian wajib di periode aktif + jumlah siswa aktif yang sudah punya nilai
+    daftar_penilaian = (
+        Penilaian.objects.filter(periode=periode)
+        .exclude(jenis=Penilaian.Jenis.HARIAN)
+        .annotate(terisi=Count('daftar_nilai', filter=Q(daftar_nilai__siswa__aktif=True)))
+    )
+
+    semua_kursi = kursi_terisi = jumlah_kolom = belum_lengkap = 0
+    for penilaian in daftar_penilaian:
+        jumlah_siswa = siswa_per_kelas.get(penilaian.kelas_id, 0)
+        if jumlah_siswa == 0:
+            continue                                     # kelas tanpa siswa aktif tidak dihitung
+        jumlah_kolom += 1
+        semua_kursi += jumlah_siswa
+        kursi_terisi += min(penilaian.terisi, jumlah_siswa)
+        if penilaian.terisi < jumlah_siswa:
+            belum_lengkap += 1                           # kolom ini masih ada siswa yang belum dinilai
+
+    if semua_kursi == 0:
+        return None                                      # belum ada nilai sama sekali di periode ini
+    return {
+        'persen': round(kursi_terisi * 100 / semua_kursi, 1),
+        'jumlah_kolom': jumlah_kolom,
+        'belum_lengkap': belum_lengkap,
+    }
 
 
 @login_required
@@ -90,4 +138,5 @@ def dashboard_admin(request):
         'label_bulan': label_bulan,
         'terendah': terendah,
         'top10': top10,
+        'kelengkapan_nilai': hitung_kelengkapan_nilai(),   # 🆕 (Lulu) kartu ke-4
     })

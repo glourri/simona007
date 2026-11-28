@@ -93,10 +93,24 @@
             <p class="keterangan">Belum ada absen selesai hari ini</p>
         {% endif %}
     </div>
+    {# ✏️ DIUBAH (Lulu): dulu "Rata-rata Nilai Sekolah" (belum pernah tersambung) -> sekarang "Kelengkapan Nilai" #}
+    {# Persen nilai wajib (ST, ASTS, ASAS) yang sudah diinput guru di periode aktif. Klik "Lihat" -> Monitoring Nilai #}
     <div class="kartu-angka">
-        <div class="kartu-atas"><span>Rata-rata Nilai Sekolah</span><i class="bi bi-book ikon-oranye"></i></div>
-        <div class="angka">–</div>
-        <p class="keterangan">Menunggu data dari fitur nilai</p>
+        <div class="kartu-atas"><span>Kelengkapan Nilai</span><i class="bi bi-journal-check ikon-oranye"></i></div>
+        {% if kelengkapan_nilai %}
+            <div class="angka">{{ kelengkapan_nilai.persen|floatformat:1 }}%</div>
+            <p class="keterangan">
+                {% if kelengkapan_nilai.belum_lengkap %}
+                    {{ kelengkapan_nilai.belum_lengkap }} dari {{ kelengkapan_nilai.jumlah_kolom }} penilaian belum lengkap
+                {% else %}
+                    Semua penilaian sudah lengkap
+                {% endif %}
+                · <a href="{% url 'monitoring_nilai' %}">Lihat</a>
+            </p>
+        {% else %}
+            <div class="angka">–</div>
+            <p class="keterangan">Belum ada nilai yang diinput di periode ini</p>
+        {% endif %}
     </div>
 </section>
 
