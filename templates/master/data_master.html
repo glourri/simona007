@@ -395,7 +395,7 @@
                     <tr {% if not g.is_active %}class="dm-nonaktif"{% endif %}>
                         <td>{{ forloop.counter }}</td>
                         <td><span class="nama-guru">{{ g.nama_lengkap|default:g.username|title }}</span><span class="dm-sub">{{ g.username }}</span></td>
-                        <td class="nip-guru">{{ g.nip|default:"–" }}</td>
+                        <td class="nip-guru">{% if g.nip %}{{ g.nip }}{% else %}<span class="dm-abu">Tidak ada NIP</span>{% endif %}</td>   {# ✏️ DIUBAH (Kajol): guru honorer memang tidak punya NIP, jadi ditulis jelas #}
                         <td>{% for k in g.daftar_wali %}<span class="dm-chip">{{ k }}</span> {% empty %}<span class="dm-abu">–</span>{% endfor %}</td>
                         <td><div class="dm-daftar-chip">{% for a in g.daftar_ajar %}<span class="dm-chip">{{ a }}</span>{% empty %}<span class="dm-abu">Belum ada jadwal</span>{% endfor %}</div></td>
                         <td>{% if g.is_active %}<span class="dm-status ok">Aktif</span>{% else %}<span class="dm-status mati">Nonaktif</span>{% endif %}</td>

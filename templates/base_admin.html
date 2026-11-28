@@ -65,6 +65,13 @@
             <a href="{% url 'rekap_sekolah' %}" class="menu-item {% if menu_aktif == 'rekap_nilai' %}aktif{% endif %}">
                 <i class="bi bi-journal-text"></i> Rekap Nilai Sekolah
             </a>
+            <!-- Menu baru: membuka dashboard deployment Yuna di tab baru -->
+<a href="http://localhost:8501" target="_blank" class="menu-item">
+    <!-- href: alamat dashboard yang sedang berjalan -->
+    <!-- target="_blank": membuka di tab baru -->
+    <!-- class="menu-item": gaya yang sama dengan menu lain di sidebar -->
+    <i class="bi bi-graph-up"></i> Analisis Kehadiran dan Nilai
+</a>
             {# ❌ DIHAPUS (Kajol, Revisi bimbingan): menu Laporan -> tombol Unduh Excel di Rekap Kehadiran #}
             {# ✏️ (Lulu) Pengaturan: sekarang sudah tersambung ke halamannya #}
             <a href="{% url 'pengaturan' %}" class="menu-item {% if menu_aktif == 'pengaturan' %}aktif{% endif %}">

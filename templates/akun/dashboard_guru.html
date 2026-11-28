@@ -13,14 +13,22 @@
 <style>
     .banner-tek h2 { font-size: 28px; font-weight: 800; margin: 0 0 18px; }
     .banner-tek .banner-info { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+    /* ✏️ DIUBAH (Kajol): chip info dirapikan. Lebih kecil supaya 4 chip muat satu baris, chip penting (periode & kelas) lebih terang. */
+    .banner-tek .banner-info { gap: 8px; }
     .banner-tek .ban-chip {
-        display: inline-flex; align-items: center; gap: 8px; line-height: 1;
-        font-size: 14px; font-weight: 600; color: #ffffff;
-        background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28);
-        border-radius: 10px; padding: 9px 14px;
+        display: inline-flex; align-items: center; gap: 7px; line-height: 1; white-space: nowrap;
+        font-size: 13px; font-weight: 600; color: rgba(255,255,255,.88);
+        background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+        border-radius: 999px; padding: 8px 12px;
     }
-    .banner-tek .ban-chip i { color: #7fd1b9; font-size: 15px; margin: 0; }
+    .banner-tek .ban-chip.utama { color: #ffffff; background: rgba(127,209,185,.18); border-color: rgba(127,209,185,.55); }
+    .banner-tek .ban-chip i { color: #7fd1b9; font-size: 14px; margin: 0; }
     .banner-tek .titik-neon { width: 8px; height: 8px; background: #5bf0b4; }
+    /* HP/tablet: chip tersusun dua-dua, rapi, bukan satu-satu berantakan */
+    @media (max-width: 900px) {
+        .banner-tek .banner-info { display: grid; grid-template-columns: 1fr 1fr; }
+        .banner-tek .ban-chip { white-space: normal; }
+    }
     @media (max-width: 900px) { .banner-tek h2 { font-size: 22px; } }
 </style>
 <section class="banner banner-tek">
@@ -29,11 +37,11 @@
         <h2>{{ sapaan }}, <span class="teks-neon">{{ user.nama_lengkap|default:user.username }}</span></h2>
 
         <div class="banner-info">
-            <span class="ban-chip"><i class="bi bi-journal-bookmark"></i>{{ periode|default:"Belum ada periode aktif" }}</span>
+            <span class="ban-chip utama"><i class="bi bi-journal-bookmark"></i>{{ periode|default:"Belum ada periode aktif" }}</span>
             <span class="ban-chip"><i class="bi bi-calendar3"></i>{{ sekarang|date:"l, j F Y" }}</span>
             {% if kelas_wali %}
-                <span class="ban-chip"><i class="bi bi-person-badge"></i>Wali Kelas {{ kelas_wali.nama }}</span>
-                <span class="ban-chip"><i class="bi bi-people"></i>{{ jumlah_siswa_wali }} siswa</span>
+                {# ✏️ DIUBAH (Kajol): wali kelas + jumlah siswa digabung jadi satu chip supaya tidak terlalu banyak kotak #}
+                <span class="ban-chip utama"><i class="bi bi-person-badge"></i>Wali Kelas {{ kelas_wali.nama }} | {{ jumlah_siswa_wali }} siswa</span>
             {% endif %}
         </div>
 
