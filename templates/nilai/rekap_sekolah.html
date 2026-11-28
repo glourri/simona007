@@ -34,11 +34,13 @@
 </div>
 
 {# ================= BAGIAN 3: FILTER (periode, kelas, mapel) ================= #}
-{# Tabel baru muncul kalau ketiganya sudah dipilih #}
+{# Tabel di layar muncul kalau ketiganya dipilih. Unduh Excel sudah bisa kalau periode + kelas dipilih #}
+{# ✏️ DIUBAH (Lulu): tombol "Tampilkan" dihapus. Setiap dropdown diganti -> halaman langsung dimuat ulang #}
+{#    onchange="this.form.submit()" = begitu pilihan berubah, form langsung dikirim (sama seperti tombol Tampilkan) #}
 <section class="dm-kartu">
     <form method="get" class="dm-alat">
         <div class="dm-cari-form">
-            <select name="periode" class="dm-pilih">
+            <select name="periode" class="dm-pilih" onchange="this.form.submit()">
                 {% for p in pilihan_periode %}
                     <option value="{{ p.id }}" {% if periode and p.id == periode.id %}selected{% endif %}>
                         {{ p }}{% if p.aktif %} (aktif){% endif %}
@@ -46,21 +48,20 @@
                 {% endfor %}
             </select>
 
-            <select name="kelas" class="dm-pilih">
+            <select name="kelas" class="dm-pilih" onchange="this.form.submit()">
                 <option value="">Pilih kelas</option>
                 {% for k in pilihan_kelas %}
                     <option value="{{ k.id }}" {% if kelas and k.id == kelas.id %}selected{% endif %}>{{ k.nama }}</option>
                 {% endfor %}
             </select>
 
-            <select name="mapel" class="dm-pilih">
-                <option value="">Pilih mapel</option>
+            <select name="mapel" class="dm-pilih" onchange="this.form.submit()">
+                <option value="">Semua mapel</option>   {# ✏️ DIUBAH (Lulu): dulu "Pilih mapel" #}
                 {% for m in pilihan_mapel %}
                     <option value="{{ m.id }}" {% if mapel and m.id == mapel.id %}selected{% endif %}>{{ m.nama }}</option>
                 {% endfor %}
             </select>
         </div>
-        <button type="submit" class="dm-tombol-hijau"><i class="bi bi-search"></i> Tampilkan</button>
     </form>
 </section>
 
@@ -74,10 +75,17 @@
             <div class="dm-judul-kartu">{{ mapel.nama }} · Kelas {{ kelas.nama }}</div>
             <div class="dm-keterangan">{{ periode }} · {{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap</div>
         </div>
-        {# Tombol unduh membawa pilihan periode, kelas, mapel yang sama ke alamat export #}
-        <a class="dm-tombol-hijau" href="{% url 'export_rekap_sekolah' %}?periode={{ periode.id }}&kelas={{ kelas.id }}&mapel={{ mapel.id }}">
-            <i class="bi bi-file-earmark-excel"></i> Unduh Excel
-        </a>
+        {# ✏️ DIUBAH (Lulu): tombol unduh dikumpulkan di pojok KANAN, diberi label "Unduh Excel" #}
+        {#    style inline: display flex = tombol berjajar, gap = jarak antar tombol, align-items = rata tengah #}
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="dm-keterangan"><i class="bi bi-file-earmark-excel"></i> Unduh Excel:</span>
+            <a class="dm-tombol-putih" href="{% url 'export_rekap_sekolah' %}?periode={{ periode.id }}&kelas={{ kelas.id }}">
+                <i class="bi bi-download"></i> Semua mapel
+            </a>
+            <a class="dm-tombol-hijau" href="{% url 'export_rekap_sekolah' %}?periode={{ periode.id }}&kelas={{ kelas.id }}&mapel={{ mapel.id }}">
+                <i class="bi bi-download"></i> {{ mapel.nama }}
+            </a>
+        </div>
     </div>
 
     {# 4b. Tabel nilai: bisa digeser ke samping di HP #}
@@ -132,11 +140,30 @@
     </div>
 </section>
 
+{% elif periode and kelas %}
+{# ================= 🆕 BAGIAN 4B: KELAS SUDAH DIPILIH, MAPEL "SEMUA" ================= #}
+{# Tabel di layar butuh 1 mapel, tapi Excel semua mapel sudah bisa diunduh #}
+<section class="dm-kartu dm-jarak-atas">
+    <div class="dm-alat">
+        <div>
+            <div class="dm-judul-kartu">Semua mapel · Kelas {{ kelas.nama }}</div>
+            <div class="dm-keterangan">{{ periode }} · Pilih satu mapel di atas untuk melihat tabelnya di layar.</div>
+        </div>
+        {# ✏️ DIUBAH (Lulu): gaya tombol disamakan dengan bagian tabel di atas #}
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="dm-keterangan"><i class="bi bi-file-earmark-excel"></i> Unduh Excel:</span>
+            <a class="dm-tombol-hijau" href="{% url 'export_rekap_sekolah' %}?periode={{ periode.id }}&kelas={{ kelas.id }}">
+                <i class="bi bi-download"></i> Semua mapel
+            </a>
+        </div>
+    </div>
+</section>
+
 {% else %}
 {# ================= BAGIAN 5: BELUM MEMILIH ================= #}
 <section class="dm-kartu dm-segera dm-jarak-atas">
     <i class="bi bi-funnel"></i>
-    <span>Pilih periode, kelas, dan mapel, lalu klik Tampilkan.</span>
+    <span>Pilih kelas di atas untuk melihat nilainya.</span>   {# ✏️ DIUBAH (Lulu): tidak ada lagi tombol Tampilkan #}
 </section>
 {% endif %}
 

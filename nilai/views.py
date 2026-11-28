@@ -157,9 +157,9 @@ def input_nilai(request):
 
             # BARU: pesan pop-up menyebut apa saja yang berubah
             if baru + diubah + dihapus == 0:
-                messages.info(request, 'Tidak ada perubahan. Semua nilai sudah tersimpan sebelumnya.')
+                messages.info(request, 'Tidak ada nilai yang berubah.')                # ✏️ DIUBAH (Lulu): dipersingkat
             else:
-                messages.success(request, f'Nilai berhasil disimpan: {baru} baru, {diubah} diubah, {dihapus} dihapus.')
+                messages.success(request, 'Nilai berhasil disimpan.')                 # ✏️ DIUBAH (Lulu): tanpa rincian baru/diubah/dihapus
             return redirect(alamat_kembali(kelas.id, mapel.id, jenis))
 
     # ---------- SIAPKAN TABEL ----------
@@ -556,16 +556,215 @@ def rekap_sekolah(request):
 
 
 # =====================================================================
-# 🆕 BARU — EXPORT EXCEL: unduh rekap nilai sekolah jadi file .xlsx (khusus admin)
+# DIUBAH (lulu): UNDUH NILAI EXCEL (dipakai guru dan admin)
+# isi file:
+# - sheet ringkasan : nilai akhir semua mapel dalam satu tabel
+# - 1 sheet per mapel : ST per bab, ASTS, ASAS, nilai akhir lalu nilai harian
+# -nilai yangbelum diisi dtulis sel kosong bukan 0
+#
+# siapa dpat apa:
+# - wali kelas : ringkasan + semua mapel kelasnya (periode aktif)
+# - guru mapel : mapel yang dia ajar di kelas itu
+# - admin : pilih periode + kelas = rignkasan + semua mapel, kalau memilih satu mapel = mapel itu saja
 # =====================================================================
+
+
+from .perhitungan import potong_dua_decimal #untuk memotong rata rata
+WARNA_KEPALA = PatternFill('solid', fgColor='DDEFE8') #hijai muda kepala kolom nilai rapor
+WARNA_HARIAN = PatternFill('solid', fgColor='EEEEEE') #abu muda kepala kolom nilai harian
+
+
+def nama_sheet_aman(nama, sudah_dipakai):
+    """Nama sheet maksimal 31 huruf, tidak boleh berisi : \ / ? * [ ] dan tidak boleh dobel. Kalau dobel, tambahkan (2), (3), dst."""
+    for huruf in '/\\?*[]:':
+        nama = nama.replace(huruf, '-')
+    nama = nama[:31] or 'Sheet'
+    dasar, nomor = nama, 2
+    while nama in sudah_dipakai:                          # kembar -> diberi nomor, contoh "IPAS (2)"
+        akhiran = f' ({nomor})'
+        nama = dasar[:31 - len(akhiran)] + akhiran
+        nomor += 1
+    sudah_dipakai.add(nama)
+    return nama
+
+def gaya_kepala(sel, warna):
+    """gaya kepala tabel: huruf tebal, diberi warna latar, rata tengah"""
+    sel.font = Font(bold=True)
+    sel.fill = warna
+    sel.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+
+def isi_sheet_ringkasan(ws, kelas, mapel_list, periode, termasuk_nonaktif):
+    """Sheet ringkasan : nilai akhir semua mapel dalam satu tabel."""
+    ws.append([f'Ringkasan Nilai Akhir - Kelas {kelas.nama}'])
+    ws.append([f'Periode: {periode}'])
+    ws.append([])
+    ws['A1'].font = Font(bold=True, size=14)
+
+    kepala = ['No', 'NIS', 'Nama Siswa'] + [mapel.nama for mapel in mapel_list] + ['Status']
+    if termasuk_nonaktif:
+        kepala.append('Keterangan') #admin tandai siswa nonaktif
+    ws.append(kepala)
+    for sel in ws[ws.max_row]:
+        gaya_kepala(sel, WARNA_KEPALA)
+
+    # siswa : guru > yang aktif saja. admin > semua, yanng aktif di atas (sama seperti di layar)
+    siswa_qs = kelas.siswa.all() if termasuk_nonaktif else kelas.siswa.filter(aktif=True)
+    for nomor, siswa in enumerate(siswa_qs.order_by('-aktif', 'nama_lengkap'), start=1):
+        # Nilai akhir tiap mapel dihitung dengan rumus yang sama dengan halaman Rekap
+        nilai = [hitung_nilai_siswa(siswa, kelas, mapel, periode)['nilai_akhir'] for mapel in mapel_list]
+        status = 'Lengkap' if all(n is not None for n in nilai) else 'Belum lengkap'
+        isi = [nomor, siswa.nis, siswa.nama_lengkap] + nilai + [status]
+        if termasuk_nonaktif:
+            isi.append('' if siswa.aktif else 'Nonaktif')
+        ws.append(isi)
+
+        ws.column_dimensions['A'].width = 5
+    ws.column_dimensions['B'].width = 14
+    ws.column_dimensions['C'].width = 28
+    for nomor_kolom in range(4, len(kepala) + 1):
+        ws.column_dimensions[get_column_letter(nomor_kolom)].width = 15
+    ws.freeze_panes = 'D5'                               # kepala tabel & nama siswa tetap terlihat saat digeser
+
+    ws.append([])
+    ws.append(['Sel kosong = nilai akhir mapel itu belum lengkap (ST, ASTS, atau ASAS belum ada).'])
+
+def isi_sheet_mapel(ws, kelas, mapel, periode, termasuk_nonaktif):
+    """🆕 Satu sheet = satu mapel. Datanya dari susun_rekap, mesin yang sama dengan tabel di layar."""
+    rekap = susun_rekap(kelas, mapel, periode, termasuk_nonaktif=termasuk_nonaktif)
+
+    # Nama guru pengampu dari Jadwal (kalau beberapa guru, dipisah koma)
+    nama_guru = ', '.join(sorted({
+        j.guru.nama_lengkap or j.guru.username
+        for j in Jadwal.objects.filter(kelas=kelas, periode=periode, mata_pelajaran=mapel).select_related('guru')
+    }))
+
+    # 1. Judul di atas tabel
+    ws.append([f'Rekap Nilai {mapel.nama} - Kelas {kelas.nama}'])
+    ws.append([f'Periode: {periode}'])
+    ws.append([f'Guru pengampu: {nama_guru or "-"}'])
+    ws.append([])
+    ws['A1'].font = Font(bold=True, size=14)
+
+    # 2. Kepala tabel. Kiri = komponen nilai rapor, kanan = nilai harian (dipisah 1 kolom kosong)
+    kiri = ['No', 'NIS', 'Nama Siswa']
+    kiri += [f'ST Bab {kolom.bab}' for kolom in rekap['kolom_st']]
+    kiri += ['Rata-rata ST', 'ASTS/PTS', 'ASAS/AAS', 'Nilai Akhir', 'Status']
+    if termasuk_nonaktif:
+        kiri.append('Keterangan')                        # admin: tandai siswa nonaktif
+    kanan = []
+    for kolom in rekap['kolom_harian']:
+        judul = f'Harian {kolom.tanggal:%d/%m}'           # contoh: "Harian 12/11"
+        if kolom.catatan:
+            judul += f'\n{kolom.catatan}'                 # catatan guru di baris kedua, contoh "Latihan soal"
+        kanan.append(judul)
+    pemisah = [None] if kanan else []
+    ws.append(kiri + pemisah + kanan)
+
+    baris_kepala = ws.max_row
+    for nomor_kolom, sel in enumerate(ws[baris_kepala], start=1):
+        if nomor_kolom <= len(kiri):
+            gaya_kepala(sel, WARNA_KEPALA)               # kolom nilai rapor: hijau
+        elif nomor_kolom > len(kiri) + 1:
+            gaya_kepala(sel, WARNA_HARIAN)               # kolom nilai harian: abu
+
+    # 3. Isi: satu baris per siswa
+    for nomor, (utama, harian) in enumerate(zip(rekap['baris_utama'], rekap['baris_harian']), start=1):
+        hasil = utama['hasil']
+        siswa = utama['siswa']
+        isi = [nomor, siswa.nis, siswa.nama_lengkap]
+        isi += utama['nilai_st']                         # None = belum diisi -> sel kosong
+        isi += [potong_dua_decimal(hasil['rata_st']), hasil['asts'], hasil['asas'], hasil['nilai_akhir']]
+        isi += ['Lengkap' if utama['lengkap'] else 'Belum lengkap']
+        if termasuk_nonaktif:
+            isi.append('' if siswa.aktif else 'Nonaktif')
+        if kanan:
+            isi += [None] + harian['nilai']
+        ws.append(isi)
+
+    # 4. Lebar kolom, kunci kepala tabel, catatan rumus
+    ws.column_dimensions['A'].width = 5
+    ws.column_dimensions['B'].width = 14
+    ws.column_dimensions['C'].width = 28
+    for nomor_kolom in range(4, len(kiri) + len(pemisah) + len(kanan) + 1):
+        ws.column_dimensions[get_column_letter(nomor_kolom)].width = 13
+    ws.row_dimensions[baris_kepala].height = 32          # kepala tabel 2 baris (untuk catatan harian)
+    ws.freeze_panes = ws.cell(row=baris_kepala + 1, column=4)
+
+    ws.append([])
+    ws.append(['Nilai Akhir = (rata-rata ST + ASTS + ASAS) / 3, dua angka di belakang koma tanpa pembulatan.'])
+    if kanan:
+        ws.append(['Nilai Harian (kolom abu) hanya catatan perkembangan, TIDAK dihitung ke Nilai Akhir.'])
+
+
+def buat_excel_nilai(kelas, mapel_list, periode, pakai_ringkasan, termasuk_nonaktif):
+    """🆕 PEMBUAT FILE (dipakai guru & admin): susun Workbook lalu kirim ke browser sebagai unduhan."""
+    wb = Workbook()
+    wb.remove(wb.active)                                 # buang sheet kosong bawaan, semua sheet dibuat di bawah
+    nama_terpakai = set()
+    if pakai_ringkasan:
+        ws = wb.create_sheet(nama_sheet_aman('Ringkasan', nama_terpakai))
+        isi_sheet_ringkasan(ws, kelas, mapel_list, periode, termasuk_nonaktif)
+    for mapel in mapel_list:
+        ws = wb.create_sheet(nama_sheet_aman(mapel.nama, nama_terpakai))
+        isi_sheet_mapel(ws, kelas, mapel, periode, termasuk_nonaktif)
+
+    # Nama file. 1 mapel -> nama mapel ikut ditulis
+    bagian_mapel = f'_{mapel_list[0].nama}' if len(mapel_list) == 1 else ''
+    nama_file = f'Nilai_Kelas_{kelas.nama}{bagian_mapel}_{periode.tahun_ajaran}_Smt{periode.semester}.xlsx'
+    nama_file = nama_file.replace(' ', '_').replace('/', '-')   # "/" tidak boleh ada di nama file
+
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+    response['Content-Disposition'] = f'attachment; filename="{nama_file}"'
+    wb.save(response)                                    # tulis isi Excel langsung ke response
+    return response
+
+
+@login_required
+def export_nilai_guru(request):
+    """🆕 GURU: tombol "Unduh Excel" di halaman Rekap & Riwayat Nilai (periode aktif)."""
+    if request.user.peran != 'guru':                     # penjaga pintu: hanya guru
+        return redirect('dashboard_admin')
+
+    periode = Periode.objects.filter(aktif=True).first()
+    if periode is None:
+        messages.error(request, 'Belum ada periode aktif. Hubungi admin.')
+        return redirect('rekap_nilai')
+
+    # Kelas yang boleh diunduh = sama dengan pilihan kelas di halaman Rekap (tidak bisa diakali lewat alamat)
+    tugas = ambil_tugas_guru(request.user, periode)
+    kelas_boleh = {kelas for kelas, mapel in tugas} | set(request.user.kelas_perwalian.all())
+    kelas_id = request.GET.get('kelas', '')
+    kelas = next((k for k in kelas_boleh if str(k.id) == kelas_id), None)
+    if kelas is None:
+        messages.error(request, 'Pilih kelas dulu sebelum mengunduh Excel.')
+        return redirect('rekap_nilai')
+
+    # Wali kelas -> semua mapel di jadwal kelas ini. Guru mapel -> mapelnya sendiri
+    adalah_wali = kelas.wali_kelas_id == request.user.id
+    if adalah_wali:
+        mapel_list = list(
+            MataPelajaran.objects.filter(jadwal__kelas=kelas, jadwal__periode=periode)
+            .distinct()
+            .order_by('nama')
+        )
+    else:
+        mapel_list = [mapel for k, mapel in tugas if k == kelas]
+    if not mapel_list:
+        messages.error(request, 'Belum ada mapel di jadwal kelas ini, jadi belum ada nilai yang bisa diunduh.')
+        return redirect(f"{reverse('rekap_nilai')}?kelas={kelas.id}")
+
+    return buat_excel_nilai(kelas, mapel_list, periode, pakai_ringkasan=adalah_wali, termasuk_nonaktif=False)
+
 
 @login_required
 def export_rekap_sekolah(request):
-    # Penjaga pintu: khusus admin
-    if request.user.peran != 'admin':
+    """✏️ DIUBAH (Lulu) ADMIN: unduh Excel dari halaman Rekap Nilai Sekolah. Formatnya sekarang sama dengan guru."""
+    if request.user.peran != 'admin':                    # penjaga pintu: khusus admin
         return redirect('dashboard_guru')
 
-    # Baca pilihan dari alamat (?periode=..&kelas=..&mapel=..), sama seperti rekap_sekolah
+    # Baca pilihan dari alamat (?periode=..&kelas=..&mapel=..). Mapel boleh kosong
     periode_id = request.GET.get('periode', '')
     kelas_id = request.GET.get('kelas', '')
     mapel_id = request.GET.get('mapel', '')
@@ -573,65 +772,25 @@ def export_rekap_sekolah(request):
     kelas = Kelas.objects.filter(id=kelas_id).first() if kelas_id.isdigit() else None
     mapel = MataPelajaran.objects.filter(id=mapel_id).first() if mapel_id.isdigit() else None
 
-    # Kalau ada yang belum dipilih, kembalikan ke halaman rekap dengan pesan
-    if not (periode and kelas and mapel):
-        messages.error(request, 'Pilih periode, kelas, dan mapel dulu sebelum mengunduh Excel.')
+    if not (periode and kelas):
+        messages.error(request, 'Pilih periode dan kelas dulu sebelum mengunduh Excel.')
         return redirect('rekap_sekolah')
 
-    # Pakai mesin rekap yang sama dengan tabel di layar
-    rekap = susun_rekap(kelas, mapel, periode, termasuk_nonaktif=True)
+    if mapel:
+        # Sudah memilih 1 mapel -> file berisi mapel itu saja (sama dengan tabel di layar)
+        return buat_excel_nilai(kelas, [mapel], periode, pakai_ringkasan=False, termasuk_nonaktif=True)
 
-    # --- Mulai membuat file Excel ---
-    wb = Workbook()            # file Excel baru (masih kosong)
-    ws = wb.active             # sheet pertama
-    ws.title = 'Rekap Nilai'
-
-    # Baris judul di atas tabel
-    ws.append(['Rekap Nilai Siswa - SDN 007 Loa Janan'])
-    ws.append([f'Mata pelajaran: {mapel.nama}'])
-    ws.append([f'Kelas: {kelas.nama}'])
-    ws.append([f'Periode: {periode}'])
-    ws.append([])              # baris kosong sebagai jarak
-    ws['A1'].font = Font(bold=True, size=14)
-
-    # Baris kepala tabel (header)
-    header = ['No', 'NIS', 'Nama Siswa']
-    header += [f'ST Bab {kolom.bab}' for kolom in rekap['kolom_st']]
-    header += ['Rata-rata ST', 'ASTS/PTS', 'ASAS/AAS', 'Nilai Akhir (TP)', 'Status', 'Keterangan']
-    ws.append(header)
-    baris_header = ws.max_row  # nomor baris header (dipakai untuk menebalkan)
-    for sel in ws[baris_header]:
-        sel.font = Font(bold=True)
-        sel.fill = PatternFill('solid', fgColor='DDEFE8')
-        sel.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
-
-    # Isi tabel: satu baris per siswa. Nilai kosong ditulis sel kosong (None), bukan 0
-    for nomor, baris in enumerate(rekap['baris_utama'], start=1):
-        hasil = baris['hasil']
-        isi = [nomor, baris['siswa'].nis, baris['siswa'].nama_lengkap]
-        isi += baris['nilai_st']
-        isi += [hasil['rata_st'], hasil['asts'], hasil['asas'], hasil['nilai_akhir']]
-        isi += ['Lengkap' if baris['lengkap'] else 'Belum lengkap']
-        isi += ['' if baris['siswa'].aktif else 'Nonaktif']
-        ws.append(isi)
-
-    # Lebar kolom supaya tidak sempit
-    ws.column_dimensions['A'].width = 5
-    ws.column_dimensions['B'].width = 12
-    ws.column_dimensions['C'].width = 28
-    for nomor_kolom in range(4, len(header) + 1):
-        ws.column_dimensions[get_column_letter(nomor_kolom)].width = 13
-
-    # Keterangan rumus di bawah tabel
-    ws.append([])
-    ws.append(['Nilai Akhir (TP) = (rata-rata ST + ASTS/PTS + ASAS/AAS) / 3, dua angka di belakang koma tanpa pembulatan.'])
-
-    # --- Kirim file ke browser sebagai unduhan ---
-    nama_file = f'Rekap_{mapel.nama}_{kelas.nama}_{periode.tahun_ajaran}_Smt{periode.semester}.xlsx'
-    nama_file = nama_file.replace(' ', '_').replace('/', '-')   # "/" tidak boleh ada di nama file
-    response = HttpResponse(
-        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    # Belum memilih mapel -> semua mapel kelas itu: yang ada di jadwal ATAU yang sudah punya nilai
+    # (periode lama bisa saja jadwalnya sudah berubah, tapi nilainya tetap ada)
+    mapel_list = list(
+        MataPelajaran.objects.filter(
+            Q(jadwal__kelas=kelas, jadwal__periode=periode) | Q(penilaian__kelas=kelas, penilaian__periode=periode)
+        )
+        .distinct()
+        .order_by('nama')
     )
-    response['Content-Disposition'] = f'attachment; filename="{nama_file}"'
-    wb.save(response)          # tulis isi Excel langsung ke response
-    return response
+    if not mapel_list:
+        messages.error(request, f'Kelas {kelas.nama} belum punya mapel atau nilai di periode {periode}.')
+        return redirect(f"{reverse('rekap_sekolah')}?periode={periode.id}&kelas={kelas.id}")
+
+    return buat_excel_nilai(kelas, mapel_list, periode, pakai_ringkasan=True, termasuk_nonaktif=True)

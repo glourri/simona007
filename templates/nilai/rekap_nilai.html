@@ -59,6 +59,10 @@
                 {{ jumlah_lengkap }} dari {{ jumlah_siswa }} siswa nilainya sudah lengkap
             </span>
         </div>
+        {# 🆕 (Lulu) Tombol unduh Excel: kelas yang sedang dipilih, periode aktif #}
+        {% if kolom_mapel %}
+            <a class="tombol-putih" href="{% url 'export_nilai_guru' %}?kelas={{ kelas.id }}"><i class="bi bi-download"></i> Unduh Excel</a>
+        {% endif %}
     </div>
 
     {% if kolom_mapel %}
