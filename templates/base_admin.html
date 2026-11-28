@@ -18,6 +18,8 @@
     {# (Lulu) "lubang" untuk CSS tambahan khusus halaman tertentu, mis. Data Master #}
     {# 🆕 BARU (Kajol) Tampilan lonceng notifikasi #}
     <link rel="stylesheet" href="{% static 'css/lonceng.css' %}?v=2">
+    {# 🆕 (Lulu) Tampilan pop-up tengah. Sekaligus menyembunyikan kotak merah lama (#dm-toast) #}
+    <link rel="stylesheet" href="{% static 'css/popup.css' %}?v=2">
     {% block css %}{% endblock %}
 </head>
 <body>
@@ -151,6 +153,14 @@
         document.getElementById('lapisan').classList.remove('terbuka');
     }
 </script>
+
+{# 🆕 (Lulu) PESAN DARI DJANGO: disembunyikan (hidden), dibaca popup.js lalu ditampilkan di tengah layar #}
+<div id="data-pesan" hidden>
+    {% for pesan in messages %}<div data-jenis="{{ pesan.tags }}">{{ pesan }}</div>{% endfor %}
+</div>
+
+{# 🆕 (Lulu) Mesin pop-up tengah. Dimuat SEBELUM block script supaya halaman lain bisa memakainya #}
+<script src="{% static 'js/popup.js' %}?v=2"></script>
 
 {# (Lulu & Kajol) "lubang" untuk JavaScript khusus halaman: #}
 {#   - Lulu : pop-up & toast di Data Master, Kelola Pengguna, Pengaturan #}
