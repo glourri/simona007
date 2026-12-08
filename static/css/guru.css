@@ -647,3 +647,97 @@ th.kolom-no, th.kolom-nama { z-index: 3; }
     background: #4fae8f;               /* sedikit lebih gelap saat disorot mouse */
     box-shadow: none;
 }
+
+/* =====================================================================
+   🆕 BAGIAN 21 — MENU BAWAH HP: SIDEBAR TIDAK DOBEL + WARNA BIRU (Lulu)
+   1) Menu yang sudah ada di menu bawah diberi class "ada-di-bawah" di base_guru.html.
+      Di HP, menu itu disembunyikan dari sidebar ☰, jadi ☰ hanya berisi
+      Profil Saya + tahun ajaran + akun + tombol Keluar. Di laptop sidebar tetap lengkap.
+   2) Menu bawah diberi warna biru tua, sama dengan sidebar (menimpa warna putih di BAGIAN 17).
+   ===================================================================== */
+@media (max-width: 900px) {
+    .sidebar .menu a.ada-di-bawah { display: none; }
+
+    .menu-bawah {
+        background: var(--navy);                        /* biru tua, sama dengan sidebar */
+        border-top: none;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.12);
+    }
+    .menu-bawah a { color: rgba(255,255,255,0.65); }    /* putih agak redup untuk menu yang tidak aktif */
+    .menu-bawah a.aktif { color: #12332b; background: var(--hijau-terang); }   /* menu aktif: hijau, sama dengan sidebar */
+}
+
+/* =====================================================================
+   🆕 BAGIAN 22 — BANNER DASHBOARD GURU DI HP (Lulu)
+   Masalah lama: chip dipaksa 2 kolom -> tulisannya patah jadi 2-3 baris,
+   tombol 88% di tengah -> tidak sejajar dengan isi banner.
+   Sekarang: chip 1 baris tulisan (ukurannya ikut panjang tulisan, turun ke bawah
+   kalau tidak muat), dua tombol berdampingan selebar banner.
+   ".konten" di depan supaya MENANG melawan <style> di dashboard_guru.html (punya Kajol).
+   ===================================================================== */
+@media (max-width: 900px) {
+    /* Banner lebih ringkas */
+    .konten .banner-tek { padding: 18px; border-radius: 14px; }
+    .konten .banner-tek h2 { font-size: 19px; line-height: 1.3; margin: 0 0 12px; }   /* 22px -> 19px */
+
+    /* Chip info: berjajar ke samping, turun baris kalau tidak muat, tulisan TIDAK patah */
+    .konten .banner-tek .banner-info {
+        display: flex; flex-direction: row;             /* ke samping (aturan lama BAGIAN 15 membuatnya ke bawah) */
+        flex-wrap: wrap; align-items: flex-start; gap: 6px;
+    }
+    .konten .banner-tek .ban-chip {
+        white-space: nowrap;                            /* tulisan dalam chip tetap 1 baris */
+        font-size: 11px; padding: 6px 10px; gap: 6px; border-radius: 8px;
+    }
+    .konten .banner-tek .ban-chip i { font-size: 12px; }
+
+    /* Dua tombol aksi: berdampingan 2 kolom, selebar banner */
+    .konten .aksi-banner {
+        display: grid; grid-template-columns: 1fr 1fr;  /* 2 kolom sama lebar */
+        gap: 8px; margin-top: 14px;
+    }
+    .konten .aksi-banner a {
+        width: 100%;                                    /* isi penuh kolomnya (bukan 88% di tengah) */
+        padding: 11px 6px; font-size: 12px; gap: 6px; border-radius: 10px;
+        justify-content: center; text-align: center;    /* ikon + tulisan di tengah tombol */
+    }
+}
+
+
+/* =====================================================================
+   🆕 BAGIAN 23 — HALAMAN TIDAK BISA DIGESER KE SAMPING DI HP + MENU BAWAH LEBIH RAMPING (Lulu)
+   Masalah: grafik tren (Chart.js) punya lebar sendiri. Kolom grid "1fr" tidak mau
+   lebih sempit dari isinya, jadi kartu grafik melebar keluar layar -> halaman
+   bisa digeser ke samping.
+   Solusi: "minmax(0, 1fr)" + "min-width: 0" = kolom & kartu BOLEH menyempit
+   mengikuti layar, grafik ikut mengecil.
+   ===================================================================== */
+@media (max-width: 900px) {
+    .baris-kartu, .baris-dua { grid-template-columns: minmax(0, 1fr); }   /* 1 kolom yang boleh menyempit */
+    .konten > *, .kartu { min-width: 0; }                /* kartu tidak boleh lebih lebar dari layar */
+    .kg-grafik canvas { max-width: 100%; }               /* grafik ikut lebar kartu */
+    body { overflow-x: hidden; }                         /* pengaman terakhir: tidak ada geser ke samping */
+
+    /* Menu bawah lebih ramping (sebelumnya ikon 19px, jarak 6px) */
+    .menu-bawah { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
+    .menu-bawah a { padding: 5px 0; gap: 1px; font-size: 10px; }
+    .menu-bawah a i { font-size: 17px; }
+    .konten { padding-bottom: 80px; }                    /* jarak bawah disesuaikan tinggi menu baru */
+}
+
+
+/* =====================================================================
+   🆕 BAGIAN 24 — JUDUL HALAMAN ABSENSI DI HP (Lulu)
+   Masalah: judul "Riwayat & Rekap Absensi" dan tombol "Unduh Excel" berdampingan,
+   judulnya jadi patah 3 baris.
+   Sekarang (HP saja): judul di atas, tombol Unduh Excel turun ke bawahnya.
+   ".konten" di depan supaya menang melawan absensi.css (punya Kajol).
+   ===================================================================== */
+@media (max-width: 900px) {
+    .konten .abs-kepala {
+        flex-direction: column;        /* susun ke bawah: judul dulu, lalu tombol */
+        align-items: flex-start;       /* tombol rata kiri, lebarnya ikut tulisan (tidak melar) */
+        gap: 10px; margin-bottom: 14px;
+    }
+    .konten .abs-kepala h1 { font-size: 20px; }   /* 22px -> 20px, sama dengan judul halaman admin */
+}

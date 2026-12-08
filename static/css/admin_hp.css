@@ -2,15 +2,18 @@
    admin_hp.css — TAMPILAN HP & TABLET UNTUK SEMUA HALAMAN ADMIN
    File terpisah dari app.css (milik Kajol) supaya tidak bentrok.
    Dipakai oleh: templates/base_admin.html
+   Semua aturan di dalam @media (max-width: 900px) HANYA berlaku di HP/tablet.
+   Di laptop tampilan tetap seperti biasa.
    ===================================================================== */
 
-/* ===== BAGIAN 1 — Tombol ☰ & lapisan gelap: TIDAK tampil di laptop ===== */
+/* ===== BAGIAN 1 — Tombol ☰, lapisan gelap & menu bawah: TIDAK tampil di laptop ===== */
 .tombol-menu {                                          /* tombol garis tiga di kiri topbar */
     display: none; width: 36px; height: 36px; flex-shrink: 0;
     background: none; border: none; font-size: 24px; cursor: pointer; color: #1f3a35;
 }
 .lapisan { display: none; }                             /* latar gelap di belakang sidebar saat dibuka */
 .sidebar { overflow-y: auto; }                          /* menu bisa di-scroll kalau layar pendek */
+.menu-bawah { display: none; }                          /* 🆕 menu bawah: di laptop disembunyikan */
 
 /* ===== BAGIAN 2 — LAYAR KECIL (900px ke bawah) ===== */
 @media (max-width: 900px) {
@@ -25,17 +28,119 @@
     .tombol-menu { display: block; }                    /* tombol ☰ muncul */
 
     /* 2b. Topbar lebih rapat; info yang kurang penting disembunyikan */
-    .topbar { padding: 12px 16px; gap: 10px; }
-    .remah-roti { margin-right: auto; }
+    .topbar { padding: 10px 16px; gap: 10px; }
+    .remah-roti { margin-right: auto; font-size: 14px; }  /* ✏️ judul halaman di bar atas sedikit lebih kecil */
     .info-periode, .lencana-peran { display: none; }
 
     /* 2c. Isi halaman: jarak pinggir lebih kecil, judul & tombol tersusun ke bawah */
-    .konten { padding: 20px 16px; }
+    .konten { padding: 16px 14px; }                     /* ✏️ jarak pinggir lebih tipis */
     .kepala-halaman { flex-direction: column; gap: 10px; }
-    .kepala-halaman h1 { font-size: 22px; }
+    .kepala-halaman h1 { font-size: 20px; }             /* ✏️ 22px -> 20px */
 
-    /* 2d. Dashboard admin: kartu angka 1 kolom, banner tanpa ilustrasi */
-    .kumpulan-kartu { grid-template-columns: 1fr; }
+    /* 2d. Dashboard admin: banner tanpa ilustrasi */
     .banner { flex-direction: column; align-items: flex-start; padding: 20px; }
     .ilustrasi-sementara { display: none; }
+}
+
+/* =====================================================================
+   🆕 BAGIAN 3 — MENU BAWAH (HP) + SIDEBAR TIDAK DOBEL
+   Menu bawah berisi 5 menu yang paling sering dibuka admin.
+   Menu yang sudah ada di bawah diberi class "ada-di-bawah" di base_admin.html,
+   lalu disembunyikan dari sidebar ☰. Jadi ☰ hanya berisi menu sisanya
+   (Rekap, Analisis, Pengaturan) + tahun ajaran, akun, tombol Keluar.
+   ===================================================================== */
+@media (max-width: 900px) {
+    .sidebar .menu-item.ada-di-bawah { display: none; }   /* sembunyikan menu yang sudah ada di bawah */
+
+    .menu-bawah {
+        display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;   /* menempel di dasar layar */
+        background: #1f3a5f;                              /* ✏️ biru tua, sama dengan sidebar */
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.12);
+        padding: 6px 4px calc(6px + env(safe-area-inset-bottom));   /* env(...) = jarak aman HP berponi/garis bawah */
+    }
+    .menu-bawah a {                                       /* satu ikon + tulisan kecil */
+        flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+        padding: 6px 0; border-radius: 8px; text-decoration: none;
+        font-size: 10px; font-weight: 600;
+        color: rgba(255,255,255,0.65);                   /* ✏️ putih agak redup untuk menu yang tidak aktif */
+    }
+    .menu-bawah a i { font-size: 19px; }
+    .menu-bawah a.aktif { color: #0f3d33; background: #5cc8a8; }   /* ✏️ menu aktif: hijau, sama dengan menu aktif sidebar */
+
+    /* Isi halaman diberi jarak bawah supaya baris terakhir tidak tertutup menu bawah */
+    .konten { padding-bottom: 90px; }
+}
+
+/* =====================================================================
+   🆕 BAGIAN 4 — UKURAN DASHBOARD ADMIN DI HP
+   Banner & kartu angka dibuat lebih ringkas supaya tidak "kegedean".
+   ".konten" ditulis di depan supaya aturan ini MENANG melawan <style>
+   bawaan di dashboard_admin.html (punya Kajol), tanpa mengubah file itu.
+   ===================================================================== */
+@media (max-width: 900px) {
+    /* 4a. Banner salam */
+    .konten .ban-navy { padding: 18px; border-radius: 14px; margin-bottom: 14px; }
+    .konten .ban-navy h2 { font-size: 19px; margin-bottom: 12px; line-height: 1.3; }   /* 28px -> 19px */
+    .konten .ban-info { gap: 6px; }
+    .konten .ban-chip { font-size: 12px; padding: 6px 10px; gap: 6px; border-radius: 8px; }
+    .konten .ban-chip i { font-size: 13px; }
+
+    /* 4b. 4 kartu angka: 2 kolom (2x2), bukan 1 kartu selebar layar */
+    .kumpulan-kartu { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kartu-angka { padding: 12px; border-radius: 10px; }
+    .kartu-atas { font-size: 11px; margin-bottom: 6px; gap: 6px; }
+    .kartu-atas i { width: 26px; height: 26px; font-size: 13px; flex-shrink: 0; }
+    .angka { font-size: 22px; }                          /* 30px -> 22px */
+    .angka small { font-size: 11px; }
+    .keterangan { font-size: 10px; margin-top: 4px; }
+}
+
+/* =====================================================================
+   🆕 BAGIAN 5 — KOTAK FILTER DI HP (Monitoring Nilai, Rekap Nilai Sekolah,
+   Data Master, Kelola Pengguna)
+   Masalah lama: tiap dropdown lebarnya beda-beda dan tersusun 1 kolom panjang.
+   Sekarang: 2 per baris dengan lebar sama. Kalau di satu baris sisa 1 kotak,
+   kotak itu otomatis melebar penuh (jadi tidak ada kotak "setengah" yang menggantung).
+   Kotak tanggal & kotak cari selalu selebar penuh.
+   ".konten" di depan supaya menang melawan aturan lama di data_master.css.
+   ===================================================================== */
+@media (max-width: 900px) {
+    .konten .dm-cari-form { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+    .konten .dm-cari-form > * {                          /* semua isi filter (dropdown, tanggal, cari, tombol) */
+        flex: 1 1 calc(50% - 4px);                      /* jatah setengah baris, boleh melebar kalau sendirian */
+        min-width: 0; max-width: none; height: 38px; font-size: 12px;
+    }
+    .konten .dm-cari-form .dm-tanggal,
+    .konten .dm-cari-form .dm-cari { flex-basis: 100%; }   /* tanggal & cari: selalu satu baris penuh */
+    .konten .dm-cari-form .dm-tombol-hijau { justify-content: center; }
+
+    .konten .dm-alat { padding: 14px; gap: 10px; }      /* jarak dalam kartu filter lebih rapat */
+    .konten form.dm-alat > .dm-ringkas { justify-content: flex-end; }   /* tombol Reset di kanan (hanya di kartu filter) */
+    .konten form.dm-alat > .dm-ringkas .dm-tombol-putih { padding: 8px 14px; font-size: 12px; }
+}
+
+/* =====================================================================
+   🆕 BAGIAN 6 — TABEL GURU DI DATA MASTER (HP)
+   Masalah: tabel guru (buatan Kajol) memakai lebar kolom tetap (table-layout: fixed),
+   jadi di HP semua kolom dipaksa muat selebar layar -> kolom Nama sempit
+   dan NIP yang panjang menumpuk ke kolom sebelahnya.
+   Solusi: di HP tabel diberi lebar minimal, lalu digeser ke samping pakai jari
+   (pembungkusnya .dm-tabel-geser sudah bisa digeser).
+   ===================================================================== */
+@media (max-width: 900px) {
+    .konten .dm-guru { min-width: 760px; }              /* lebar minimal tabel guru -> sisanya digeser */
+    .konten .dm-guru .nip-guru { white-space: nowrap; } /* NIP tetap satu baris, tidak menumpuk */
+}
+
+
+/* =====================================================================
+   🆕 BAGIAN 7 — MENU BAWAH LEBIH RAMPING + HALAMAN TIDAK BISA DIGESER KE SAMPING (HP)
+   Ukuran menu bawah disamakan dengan menu bawah guru.
+   ===================================================================== */
+@media (max-width: 900px) {
+    .menu-bawah { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
+    .menu-bawah a { padding: 5px 0; gap: 1px; }
+    .menu-bawah a i { font-size: 17px; }
+    .konten { padding-bottom: 80px; }
+    body { overflow-x: hidden; }                         /* pengaman: halaman tidak bisa digeser ke samping */
 }

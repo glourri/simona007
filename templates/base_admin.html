@@ -14,7 +14,8 @@
     {# File CSS utama layout admin (buatan Kajol) #}
     <link rel="stylesheet" href="{% static 'css/app.css' %}?v=3">
     {# (Lulu) Tampilan HP untuk semua halaman admin #}
-    <link rel="stylesheet" href="{% static 'css/admin_hp.css' %}">
+    {# ✏️ DIUBAH (Lulu): ?v=2 supaya browser HP mengambil versi baru (ada menu bawah) #}
+    <link rel="stylesheet" href="{% static 'css/admin_hp.css' %}?v=2">
     {# (Lulu) "lubang" untuk CSS tambahan khusus halaman tertentu, mis. Data Master #}
     {# 🆕 BARU (Kajol) Tampilan lonceng notifikasi #}
     <link rel="stylesheet" href="{% static 'css/lonceng.css' %}?v=2">
@@ -41,27 +42,30 @@
         {# ❌ DIHAPUS (Kajol): label "RUANG ADMIN" + lencana "Admin" (peran sudah terlihat di kartu pengguna bawah) #}
 
         {# Daftar menu. Menu yang sedang dibuka diberi kelas "aktif" (warna hijau) #}
+        {# ✏️ DIUBAH (Lulu): menu yang SUDAH ADA di menu bawah HP diberi class "ada-di-bawah" #}
+        {#   -> di HP disembunyikan dari sidebar (admin_hp.css BAGIAN 3), supaya tidak dobel #}
+        {#   -> di laptop tetap tampil seperti biasa #}
         <nav class="menu">
-            <a href="{% url 'dashboard_admin' %}" class="menu-item {% if menu_aktif == 'dashboard' %}aktif{% endif %}">
+            <a href="{% url 'dashboard_admin' %}" class="menu-item {% if menu_aktif == 'dashboard' %}aktif{% endif %} ada-di-bawah">
                 <i class="bi bi-grid"></i> Dashboard
             </a>
             {# (Lulu) Data Master #}
-            <a href="{% url 'data_master' %}" class="menu-item {% if menu_aktif == 'data_master' %}aktif{% endif %}">
+            <a href="{% url 'data_master' %}" class="menu-item {% if menu_aktif == 'data_master' %}aktif{% endif %} ada-di-bawah">
                 <i class="bi bi-database"></i> Data Master
             </a>
             {# (Lulu) Kelola Pengguna #}
-            <a href="{% url 'kelola_pengguna' %}" class="menu-item {% if menu_aktif == 'pengguna' %}aktif{% endif %}">
+            <a href="{% url 'kelola_pengguna' %}" class="menu-item {% if menu_aktif == 'pengguna' %}aktif{% endif %} ada-di-bawah">
                 <i class="bi bi-people"></i> Kelola Pengguna
             </a>
             {# (Kajol) ✏️ DIUBAH: menu absensi sekarang sudah tersambung ke halamannya #}
-            <a href="{% url 'monitoring_kehadiran' %}" class="menu-item {% if menu_aktif == 'monitoring_kehadiran' %}aktif{% endif %}">
+            <a href="{% url 'monitoring_kehadiran' %}" class="menu-item {% if menu_aktif == 'monitoring_kehadiran' %}aktif{% endif %} ada-di-bawah">
                 <i class="bi bi-calendar-check"></i> Monitoring Kehadiran
             </a>
             <a href="{% url 'rekap_kehadiran' %}" class="menu-item {% if menu_aktif == 'rekap_kehadiran' %}aktif{% endif %}">
                 <i class="bi bi-bar-chart"></i> Rekap Kehadiran
             </a>
             {# (Lulu) Monitoring Nilai & Rekap Nilai Sekolah #}
-            <a href="{% url 'monitoring_nilai' %}" class="menu-item {% if menu_aktif == 'monitoring_nilai' %}aktif{% endif %}">
+            <a href="{% url 'monitoring_nilai' %}" class="menu-item {% if menu_aktif == 'monitoring_nilai' %}aktif{% endif %} ada-di-bawah">
                 <i class="bi bi-clipboard-data"></i> Monitoring Nilai
             </a>
             <a href="{% url 'rekap_sekolah' %}" class="menu-item {% if menu_aktif == 'rekap_nilai' %}aktif{% endif %}">
@@ -138,6 +142,16 @@
     </div>
 
 </div>
+
+{# ================= 🆕 MENU BAWAH (Lulu): hanya tampil di HP, diatur admin_hp.css BAGIAN 3 ================= #}
+{# 5 menu yang paling sering dibuka admin. Sisanya (Rekap, Analisis, Pengaturan, Keluar) ada di tombol ☰ #}
+<nav class="menu-bawah">
+    <a href="{% url 'dashboard_admin' %}" class="{% if menu_aktif == 'dashboard' %}aktif{% endif %}"><i class="bi bi-house"></i><span>Beranda</span></a>
+    <a href="{% url 'monitoring_kehadiran' %}" class="{% if menu_aktif == 'monitoring_kehadiran' %}aktif{% endif %}"><i class="bi bi-calendar-check"></i><span>Kehadiran</span></a>
+    <a href="{% url 'monitoring_nilai' %}" class="{% if menu_aktif == 'monitoring_nilai' %}aktif{% endif %}"><i class="bi bi-clipboard-data"></i><span>Nilai</span></a>
+    <a href="{% url 'data_master' %}" class="{% if menu_aktif == 'data_master' %}aktif{% endif %}"><i class="bi bi-database"></i><span>Data</span></a>
+    <a href="{% url 'kelola_pengguna' %}" class="{% if menu_aktif == 'pengguna' %}aktif{% endif %}"><i class="bi bi-people"></i><span>Akun</span></a>
+</nav>
 
 {# Lapisan gelap di belakang sidebar saat dibuka di HP. Diklik -> sidebar tertutup #}
 <div class="lapisan" id="lapisan" onclick="tutupSidebar()"></div>
